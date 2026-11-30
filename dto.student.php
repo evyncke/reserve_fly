@@ -35,19 +35,32 @@ if ($userId == $student_id)
 	journalise($userId, "I", "Student looking his/her flights") ;
 
 if (isset($_POST['action']) and $_POST['action'] == 'upload') {
-    if (!isset($_FILES['file']) or !isset($_FILES['file']['name']) or $_FILES['file']['size'] == 0)
-        die('Please select a file. <button onclick="window.history.back();">Try again</button>') ;
+    if (!isset($_FILES['file']) or $_FILES['file']['error'] !== UPLOAD_ERR_OK or $_FILES['file']['size'] == 0)
+        journalise($userId, 'F', 'Please select a file. <button onclick="window.history.back();">Try again</button>') ;
+
+    // Allow-list: extension AND real content type (never trust the client-supplied name or MIME type)
+    $allowed = [
+        'pdf'  => 'application/pdf',
+        'jpg'  => 'image/jpeg',
+        'jpeg' => 'image/jpeg',
+        'png'  => 'image/png',
+    ] ;
     $source_file = $_FILES['file']['tmp_name'] ;
+    $extension = strtolower(pathinfo($_FILES['file']['name'], PATHINFO_EXTENSION)) ;
+    $real_mime = (new finfo(FILEINFO_MIME_TYPE))->file($source_file) ;
+    if (!isset($allowed[$extension]) or $allowed[$extension] !== $real_mime or $_FILES['file']['size'] > 10 * 1024 * 1024) {
+        journalise($userId, 'E', "Rejected upload '" . $_FILES['file']['name'] . "' (ext=$extension, mime=$real_mime)") ;
+        die('Only PDF, JPG or PNG files up to 10 MB are accepted. <button onclick="window.history.back();">Try again</button>') ;
+    }
     $path_info = pathinfo($_FILES['file']['name']) ;
-    $extension = $path_info['extension'] ;
     $hashed_filename = sha1($source_file . $shared_secret) . ".$extension";
     if (!move_uploaded_file($source_file, "dto_files/$hashed_filename")) {
         journalise($userId, 'E', "Unable to move to dto_files/$hash_filename: $source_file") ;
     }
     $document = new StudentDocument() ;
     $document->hashedFilename = $hashed_filename ;
-    $document->originalFilename = $_FILES['file']['name'] ;
-    $document->originalMIMEType = $_FILES['file']['type'] ;
+    $document->originalFilename = basename($_FILES['file']['name']) ;
+    $document->originalMIMEType = $real_mime ;
     $document->size = $_FILES['file']['size'] ;
     $document->studentId = $student_id ;
     $document->save() ;
@@ -296,10 +309,12 @@ foreach ($documents as $document) {
 ?>
 <tr>
     <td><?=$document->originalFilename?>
-        <a href="dto_files/<?=$document->hashedFilename?>" download="<?=$document->originalFilename?>" type="<?=$document->originalMIMEType?>">
+        <a href="dto_files/<?=htmlspecialchars($document->hashedFilename, ENT_QUOTES)?>"
+            download="<?=htmlspecialchars($document->originalFilename, ENT_QUOTES)?>"
+            type="<?=htmlspecialchars($document->originalMIMEType, ENT_QUOTES)?>">
         <i class="bi bi-file-earmark-arrow-down-fill"></i></a>
         <!-- should also use the dto.file.php to have the right MIME type and filename -->
-        <a href="dto.file.php?action=delete&file=<?=$document->hashedFilename?>" rel="noopener" target="_blank"><i class="bi bi-trash3-fill text-danger"></i></a></td>
+        <a href="dto.file.php?action=delete&file=<?=htmlspecialchars($document->hashedFilename, ENT_QUOTES)?>" rel="noopener" target="_blank"><i class="bi bi-trash3-fill text-danger"></i></a></td>
     <td class="d-none d-lg-table-cell"><?=$document->size?></td>
     <td class="d-none d-lg-table-cell"><?=$document->when?></td>
     <td class="d-none d-lg-table-cell"><?="<b>$document->whoLastName</b> $document->whoFirstName"?></td>
