@@ -24,51 +24,72 @@ include_once 'dbi.php' ;
 
 // TODO add some authentication...
 
-$icao24 = mysqli_real_escape_string($mysqli_link, trim($_REQUEST['icao24'] ?? '')) ;
+// All values are bound with prepared statements (no string interpolation in SQL)
+$numericOrNull = function($value) {
+	$value = trim((string) $value) ;
+	return (is_numeric($value)) ? $value : null ; // 'None', '' or garbage => NULL
+} ;
+
+$icao24 = trim($_REQUEST['icao24'] ?? '') ;
 if ($icao24 == 'None') $icao24 = "" ;
 if (isset($_REQUEST['tail_number']))
-	$tail_number = mysqli_real_escape_string($mysqli_link, str_replace('-', '', trim($_REQUEST['tail_number']))) ;
+	$tail_number = str_replace('-', '', trim($_REQUEST['tail_number'])) ;
 else
 	$tail_number = $icao24 ;
-$daytime = mysqli_real_escape_string($mysqli_link, trim($_REQUEST['daytime'])) ;
-$longitude = floatval(mysqli_real_escape_string($mysqli_link, trim($_REQUEST['longitude']))) ;
-$latitude = floatval(mysqli_real_escape_string($mysqli_link, trim($_REQUEST['latitude']))) ;
-$altitude = mysqli_real_escape_string($mysqli_link, trim($_REQUEST['altitude'])) ;
-if ($altitude == 'None') $altitude = "NULL" ;
-$velocity = mysqli_real_escape_string($mysqli_link, trim($_REQUEST['velocity'])) ;
-if ($velocity == 'None') $velocity = "NULL" ;
-$track = mysqli_real_escape_string($mysqli_link, trim($_REQUEST['track'])) ;
-if ($track == '' or $track == 'None') $track = "NULL" ;
-$squawk = (isset($_REQUEST['squawk'])) ? mysqli_real_escape_string($mysqli_link, trim($_REQUEST['squawk'])) : '' ;
-$sensor = (isset($_REQUEST['sensor'])) ? mysqli_real_escape_string($mysqli_link, trim($_REQUEST['sensor'])) : '' ;
-$source = (isset($_REQUEST['source'])) ? mysqli_real_escape_string($mysqli_link, trim($_REQUEST['source'])) : '' ;
+$daytime = trim($_REQUEST['daytime'] ?? '') ;
+$longitude = floatval(trim($_REQUEST['longitude'] ?? '')) ;
+$latitude = floatval(trim($_REQUEST['latitude'] ?? '')) ;
+$altitude = $numericOrNull($_REQUEST['altitude'] ?? '') ;
+$velocity = $numericOrNull($_REQUEST['velocity'] ?? '') ;
+$track = $numericOrNull($_REQUEST['track'] ?? '') ;
+$squawk = trim($_REQUEST['squawk'] ?? '') ;
+$sensor = $numericOrNull($_REQUEST['sensor'] ?? '') ;
+$source = trim($_REQUEST['source'] ?? '') ;
+
+// Run a prepared statement; returns the MySQL error number (0 = success)
+function executePrepared(mysqli $link, string $sql, string $types, array $params): int {
+	try {
+		$stmt = mysqli_prepare($link, $sql) ;
+		if ($stmt === false) return mysqli_errno($link) ?: -1 ;
+		mysqli_stmt_bind_param($stmt, $types, ...$params) ;
+		$ok = mysqli_stmt_execute($stmt) ;
+		$errno = $ok ? 0 : mysqli_stmt_errno($stmt) ;
+		mysqli_stmt_close($stmt) ;
+		return $errno ;
+	} catch (mysqli_sql_exception $e) {
+		return $e->getCode() ?: -1 ;
+	}
+}
 
 if (isset($_REQUEST['latest']) and $_REQUEST['latest'] == 'yes') {
-	$rc = mysqli_query($mysqli_link, "UPDATE $table_planes SET last_seen = '$daytime', last_longitude = $longitude, last_latitude = $latitude
-			WHERE icao24 = '$icao24'") ;
-	if ($rc == 0)
-		journalise(0, 'E', "Cannot update latest position for $icao24 (RC=" . mysqli_errno($mysqli_link) . "): " . mysqli_error($mysqli_link)) ; 
+	$errno = executePrepared($mysqli_link, "UPDATE $table_planes SET last_seen = ?, last_longitude = ?, last_latitude = ? WHERE icao24 = ?",
+		'sdds', [$daytime, $longitude, $latitude, $icao24]) ;
+	if ($errno != 0)
+		journalise(0, 'E', "Cannot update latest position for $icao24 (RC=$errno): " . mysqli_error($mysqli_link)) ; 
 	exit(0) ;
 }
 
 if (! isset($_REQUEST['local']) or $_REQUEST['local'] != 'yes') {
-	$rc = mysqli_query($mysqli_link, "INSERT IGNORE INTO $table_tracks (t_icao24, t_time, t_longitude, t_latitude, t_altitude, t_velocity, t_squawk, t_sensor, t_source)
-			VALUES('$icao24', '$daytime', $longitude, $latitude, $altitude, $velocity, '$squawk', $sensor, '$source')") ;
-	if ($rc == 0 and mysqli_errno($mysqli_link) != 1062) # Ignore duplicate entries
-		journalise(0, 'E', "Cannot insert track for $icao24 (RC=" . mysqli_errno($mysqli_link) . "): " . mysqli_error($mysqli_link)) ; 
+	$errno = executePrepared($mysqli_link, "INSERT IGNORE INTO $table_tracks (t_icao24, t_time, t_longitude, t_latitude, t_altitude, t_velocity, t_squawk, t_sensor, t_source)
+			VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)",
+		'ssddsssss', [$icao24, $daytime, $longitude, $latitude, $altitude, $velocity, $squawk, $sensor, $source]) ;
+	if ($errno != 0 and $errno != 1062) # Ignore duplicate entries
+		journalise(0, 'E', "Cannot insert track for $icao24 (RC=$errno): " . mysqli_error($mysqli_link)) ; 
 }
 
 // If flight is near the default airport, then add the track to $table_local_tracks
 
-if (abs($longitude - $apt_longitude) <= $local_longitude_bound*2.0 and abs($latitude - $apt_latitude) <= $local_latitude_bound*2.0 and $altitude <= $local_altimeter_bound) {
-	$rc = mysqli_query($mysqli_link, "INSERT IGNORE INTO $table_local_tracks (lt_timestamp, lt_longitude, lt_latitude, lt_altitude, lt_velocity, lt_track, lt_icao24, lt_tail_number, lt_source)
-		VALUES('$daytime', $longitude, $latitude, $altitude, $velocity, $track, '$icao24', '$tail_number', '$source')") ;
-	if ($rc == 0 and mysqli_errno($mysqli_link) != 1062) # Ignore duplicate entries
-		journalise(0, 'E', "Cannot insert local track for $icao24/$tail_number (RC=" . mysqli_errno($mysqli_link) . "): " . mysqli_error($mysqli_link)) ; 
+$local_sql = "INSERT IGNORE INTO $table_local_tracks (lt_timestamp, lt_longitude, lt_latitude, lt_altitude, lt_velocity, lt_track, lt_icao24, lt_tail_number, lt_source)
+		VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)" ;
+$local_params = [$daytime, $longitude, $latitude, $altitude, $velocity, $track, $icao24, $tail_number, $source] ;
+
+if (abs($longitude - $apt_longitude) <= $local_longitude_bound*2.0 and abs($latitude - $apt_latitude) <= $local_latitude_bound*2.0 and $altitude !== null and $altitude <= $local_altimeter_bound) {
+	$errno = executePrepared($mysqli_link, $local_sql, 'sddssssss', $local_params) ;
+	if ($errno != 0 and $errno != 1062) # Ignore duplicate entries
+		journalise(0, 'E', "Cannot insert local track for $icao24/$tail_number (RC=$errno): " . mysqli_error($mysqli_link)) ; 
 } else if (in_array($tail_number, $tracked_planes)) { // Mainly for rallye Air Spa
-	$rc = mysqli_query($mysqli_link, "INSERT IGNORE INTO $table_local_tracks (lt_timestamp, lt_longitude, lt_latitude, lt_altitude, lt_velocity, lt_track, lt_icao24, lt_tail_number, lt_source)
-		VALUES('$daytime', $longitude, $latitude, $altitude, $velocity, $track, '$icao24', '$tail_number', '$source')") ;
-	if ($rc == 0 and mysqli_errno($mysqli_link) != 1062) # Ignore duplicate entries
-		journalise(0, 'E', "Cannot insert local track for tracked $icao24/$tail_number (RC=" . mysqli_errno($mysqli_link) . "): " . mysqli_error($mysqli_link)) ; 
+	$errno = executePrepared($mysqli_link, $local_sql, 'sddssssss', $local_params) ;
+	if ($errno != 0 and $errno != 1062) # Ignore duplicate entries
+		journalise(0, 'E', "Cannot insert local track for tracked $icao24/$tail_number (RC=$errno): " . mysqli_error($mysqli_link)) ; 
 }
 ?>
