@@ -39,16 +39,12 @@
 </head>
 <body style="background-color:#103B5C;">
 <?php
-//require_once "../voldecouverte/action_tools.php";
+
 require_once ('/home/spaavie/www/resa/dbi.php');
 require ('/home/spaavie/www/resa/wpcode/confirmation_tools.php');
 require_once ('/home/spaavie/www/resa/mobile_tools.php');
 
-
-
 print("<h1 class=\"display-6 fw-bold mt-4 mb-2\" style=\"color:white;\">Confirmation d'un bon cadeau</h1>");
-
-
 print('<div class="container">');
 rapcs_offrir_confirmation();
 print('</div>');
@@ -58,17 +54,6 @@ print('</div>');
 
 <?php
 function rapcs_offrir_confirmation() {
-  //print('<div style="color:white;"');
-  //var_dump(smtp_mail ( "patrick.reginster@me.com", "Test smtp mail", "Message smtp"));
-  //print("Mail envoye<br>");
-  //echo "<br>wpcode_reservation_confirmation:started<br>"; 
-   if(0){
-      $_POST=$_REQUEST;
-   } 
-  //print("Post=");
-  //var_dump($_POST);
-  //print("FIN</br>");
-  //print("</div>");
 
   // Get Inputs
   $language=cleanInput($_POST["form_language"]);
@@ -406,21 +391,20 @@ function createOutputMessage(
                       <div class="fw-semibold">'.$numberofpassagers.'</div>
                     </div>
                   </div>';
-    }
     $htmlString.='<div class="col-12 col-md-6">
                     <div class="h-100 border rounded-3 bg-light p-3">
                       <div class="small text-secondary text-uppercase fw-semibold">Circuit</div>
                       <div class="fw-semibold">'.$circuit.'</div>
                     </div>
-                  </div>
-                  <div class="col-12 col-md-6">
+                  </div>';
+  }
+  $htmlString.='<div class="col-12 col-md-6">
                     <div class="h-100 border rounded-3 bg-light p-3">
                       <div class="small text-secondary text-uppercase fw-semibold">Valeur du bon</div>
                       <div class="fw-semibold">'.$valeur_versement.' €</div>
                     </div>
                   </div>
                 </div>';
-
 
   $htmlString.='<h2 class="h4 text-primary fw-bold mb-3">Demandeur du cadeau</h2>
                 <div class="list-group mb-4">

@@ -22,6 +22,8 @@ function offrir_page_loaded() {
     check_field("id_typeofgift");
     document.getElementById("id_rue").onchange = function() {check_field("id_rue");check_submit();};
     check_field("id_rue");
+    document.getElementById("id_circuit").onchange = function() {check_field("id_circuit");check_submit();};
+    check_field("id_firstname1");
     document.getElementById("id_firstname1").onchange = function() {check_field("id_firstname1");check_submit();};
     check_field("id_firstname1");
     document.getElementById("id_lastname1").onchange = function() {check_field("id_lastname1");check_submit();};
@@ -58,7 +60,12 @@ function check_fields() {
         sendErrorMessage("Le type de cadeau n'est pas sélectionné!")
         return false;
     }
-     if(!check_field("id_firstname1")) {
+    var typeOfGift=document.getElementById("id_typeofgift").value;
+    if(typeOfGift=="vol_decouverte" && !check_field("id_circuit")) {
+        sendErrorMessage("Sélectionnez un circuit!")
+        return false;
+    }
+    if(!check_field("id_firstname1")) {
         sendErrorMessage("Votre prénom n'est pas introduit!")
         return false;
     }
