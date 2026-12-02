@@ -35,9 +35,10 @@ header('Link: </' . SITE_PATH . '/js/mobile.js>;rel=preload;as=script,</' . SITE
 # Handle the toggle between dark/light themes
 if (isset($_GET['theme']) and $_GET['theme'] != '') {
   $theme = $_GET['theme'] ;
+  if (! in_array($theme, ['light', 'dark'], true)) $theme = 'light' ;
   journalise($userId, "D", "Switching to theme $theme") ;
 } else
-  $theme = (isset($_COOKIE['theme'])) ? $_COOKIE['theme'] : 'light' ;
+  $theme = (isset($_COOKIE['theme']) and in_array($_COOKIE['theme'], ['light', 'dark'], true)) ? $_COOKIE['theme'] : 'light' ;
 setcookie('theme', $theme, time()+60*60*24*30, '/', $_SERVER['HTTP_HOST'], true) ;
 
 # Check the value of user
@@ -50,7 +51,7 @@ $today_day = date('d') ;
 
 $base_url = 'https://' . $_SERVER['HTTP_HOST'] . dirname($_SERVER['SCRIPT_NAME']) . '/' ;
 
-$christmas_theme = ($today_month == '12' and $today_day >= '15') or ($today_month == '01' and $today_day <= '08') ;
+$christmas_theme = ($today_month == '12' && $today_day >= '10') || ($today_month == '01' && $today_day <= '08') ;
 
 ?><!DOCTYPE html>
 <html lang="fr" data-bs-theme="<?=$theme?>">
@@ -152,7 +153,7 @@ if (!isset($_REQUEST['kiosk'])) { // No matomo analytics in kiosk mode
 // If user is logged-in then call 'setUserId'
 // $userId variable must be set by the server when the user has successfully authenticated to your app.
 	if (isset($userId) and $userId > 0) {
-     print("  _paq.push(['setUserId', '" . json_encode($userName) . "']);\n");
+     print("  _paq.push(['setUserId', " . json_encode($userName) . "]);\n");
 }
 ?>
   /* tracker methods like "setCustomDimension" should be called before "trackPageView" */
@@ -186,7 +187,7 @@ $body_attributes = (isset($body_attributes)) ? $body_attributes : 'onload="init(
 <body <?=$body_attributes?>>
 <?php
 if (isset($_REQUEST['user']) and ($_REQUEST['user'] != '')) // Let's try to keep this value
-  print("<input type=\"hidden\" name=\"user\" value\"$_REQUEST[user]\">\n") ;
+  print("<input type=\"hidden\" name=\"user\" value=\"$_REQUEST[user]\">\n") ;
 // Add a black overlay box on the top to mimick a screen saving when airport is closed to save power
   if (isset($_REQUEST['kiosk'])) {
     if (time() <= airport_opening_local_time(date('Y'), date('n'), date('j')) or airport_closing_local_time(date('Y'), date('n'), date('j')) <= time()) {
@@ -276,21 +277,21 @@ if ($christmas_theme and strpos($_SERVER['SCRIPT_NAME'], 'mobile_webcam') === fa
         <i class="navbar-toggler-icon"></i>
       </button>
       <!-- below in the <a the navbar-collapse widen the space by adding right margin !!! -->
-      <a class="navbar-brand multi-collapse hidden-md collapse navbar-collapse" href="https://www.spa-aviation.be" style="max-width: 40px;">
+      <a class="navbar-brand multi-collapse collapse navbar-collapse" href="https://www.spa-aviation.be" style="max-width: 40px;">
         <img src="/logo_rapcs_256x256_white.png" width="24px" height="24px">
         <?=  SITE_ICON ?>
       </a>
-      <ul class="nav navbar-nav multi-collapse collapse navbar-collapse"><!-- nav-bar left with most of the dropdown -->
-        <li class="navbar-item me-auto me-md-0">
+      <ul class="navbar-nav multi-collapse collapse navbar-collapse"><!-- nav-bar left with most of the dropdown -->
+        <li class="nav-item me-auto me-md-0">
           <a class="nav-link text-white" href="mobile_welcome.php">Home</a>
         </li> <!-- dropdown Home-->
 <?php
 if ($userIsAdmin or $userIsInstructor or $userIsBoardMember) {
 ?>
   <li class="nav-item dropdown me-auto me-md-0">
-    <a class="nav-link dropdown-toggle text-warning" href="#" role="button" data-bs-toggle="dropdown">Administration<span class="caret"></span></a>
+    <a class="nav-link dropdown-toggle text-warning" href="#" role="button" data-bs-toggle="dropdown">Administration</a>
     <ul class="dropdown-menu">
-      <li><h6 class="dropdown-header class-primary">Réservé aux administrateurs/comptables</h6></li>
+      <li><h6 class="dropdown-header">Réservé aux administrateurs/comptables</h6></li>
       <li><a class="dropdown-item" href="mobile_journal.php">Journal système</a></li>
       <li><a class="dropdown-item" href="gestionMembres.php">Gestion membres</a></li>
       <li><a class="dropdown-item" href="odoo_inscription.php">Introduction d'un nouveau membre</a></li>
@@ -299,7 +300,7 @@ if ($userIsAdmin or $userIsInstructor or $userIsBoardMember) {
       <li><a class="dropdown-item" href="mobile_members_list.php">Listes spécifiques des membres</a></li>
       <li><a class="dropdown-item" href="mobile_tilea.php">Taxe TILEA</a></li>
       <li><a class="dropdown-item" href="flight_home.php">Vols découvertes <i class="bi bi-box-arrow-up-right"></i></a></li>
-      <li><a class="dropdown-item" href="http://old.spa-aviation.be" target="_blank>Ancien site <i class="bi bi-box-arrow-up-right"></i></a></li>
+      <li><a class="dropdown-item" href="http://old.spa-aviation.be" target="_blank" rel="noopener noreferrer">Ancien site <i class="bi bi-box-arrow-up-right"></i></a></li>
 <?php
   if ($userId == 62 or $userId == 66 or $userId == 46) { // IT Speciaslits
 ?>
@@ -322,7 +323,7 @@ if ($userIsAdmin or $userIsInstructor or $userIsBoardMember) {
   if ($userId == 62 or $userId == 66 or $userId == 92 or $userId == 348 or $userId == 306) { // Odoo users
 ?>
   <li class="nav-item dropdown me-auto me-md-0">
-    <a class="nav-link dropdown-toggle text-warning" href="#" role="button" data-bs-toggle="dropdown">Compta<span class="caret"></span></a>
+    <a class="nav-link dropdown-toggle text-warning" href="#" role="button" data-bs-toggle="dropdown">Compta</a>
     <ul class="dropdown-menu">
       <li><h6 class="dropdown-header">Intégration Odoo</h6></li>
       <li><a class="dropdown-item" href="https://<?=$odoo_host?>/">Connexion au site Odoo <i class="bi bi-box-arrow-up-right"></i></a></li>
@@ -332,7 +333,7 @@ if ($userIsAdmin or $userIsInstructor or $userIsBoardMember) {
       <li><a class="dropdown-item" href="odoo_gen_membership.php">Cotisations des membres</a></li>
       <li><a class="dropdown-item" href="odoo_checkboncadeau.php">Bons cadeaux payés</a></li>
       <li><h6 class="dropdown-header">Réservé aux gars IT</h6></li>
-      <li><i><a class="dropdown-item" href="odoo_model.php">Exploration des modèles</a></i></li>
+      <li><a class="dropdown-item fst-italic" href="odoo_model.php">Exploration des modèles</a></li>
       <li><a class="dropdown-item" href="odoo_config.php">Configuration (choix DB)</a></li>
     </ul>
   </li> <!-- dropdown compta-->
@@ -344,7 +345,7 @@ if ($userIsAdmin or $userIsInstructor or $userIsBoardMember) {
 if ($userIsAdmin or $userIsInstructor or $userIsBoardMember) {
 ?>
   <li class="nav-item dropdown me-auto me-md-0">
-    <a class="nav-link dropdown-toggle text-warning" href="#" role="button" data-bs-toggle="dropdown">École<span class="caret"></span></a>
+    <a class="nav-link dropdown-toggle text-warning" href="#" role="button" data-bs-toggle="dropdown">École</a>
     <ul class="dropdown-menu">
       <li><h6 class="dropdown-header">Réservé aux FIs & admins</h6></li>
       <li><a class="dropdown-item" href="dto.students.php">Liste des élèves</a></li>
@@ -358,8 +359,8 @@ if ($userIsAdmin or $userIsInstructor or $userIsBoardMember) {
 ?>
       <li><hr class="dropdown-divider"/></li>
       <li><h6 class="dropdown-header">Réservé aux FIs</h6></li>
-      <li><i><a class="dropdown-item" href="dto.students.php?fi=<?=$userId?>">Mes élèves</a></i></li>
-      <li><i><a class="dropdown-item" href="dto.flights.php?fi=<?=$userId?>">Mes derniers vols</a></i></li>
+      <li><a class="dropdown-item fst-italic" href="dto.students.php?fi=<?=$userId?>">Mes élèves</a></li>
+      <li><a class="dropdown-item fst-italic" href="dto.flights.php?fi=<?=$userId?>">Mes derniers vols</a></li>
 <?php
 }
 ?>
@@ -368,50 +369,51 @@ if ($userIsAdmin or $userIsInstructor or $userIsBoardMember) {
 <?php
 }
 
-if ($userIsFlightManager || $userIsFlightPilot || $userIsInstructor) {
+if ($userIsFlightManager || $userIsFlightPilot || $userIsInstructor || $userIsBoardMember) {
 ?>
   <li class="nav-item dropdown me-auto me-md-0"> <!-- dropdown vol IF/INI -->
-    <a class="nav-link dropdown-toggle text-warning" href="#" role="button" data-bs-toggle="dropdown">Vols IF/INIT<span class="caret"></span></a>
+    <a class="nav-link dropdown-toggle text-warning" href="#" role="button" data-bs-toggle="dropdown">Vols IF/INIT</a>
     <ul class="dropdown-menu">
     <li><h6 class="dropdown-header">Réservé aux pilotes vols IF/INIT</h6></li>
-    <li><a class="dropdown-item" href="flight_list.php?completed=false">Menus Vol IF</a></li>
-    <li><a class="dropdown-item" href="https://1drv.ms/x/c/73f33d534cbe15a0/IQBlgaCC_BVWRpkyNHbASYcvAQ3-d5xOuQ8R5TxUvYeqL0c?e=Q28nGb">Planning Vols IF</a></li>
-    <li><a class="dropdown-item" href="https://1drv.ms/x/c/73f33d534cbe15a0/IQCgFb5MUz3zIIBz3mkAAAAAAfdhUQTfOQarOpmG73a6NIM?e=BlrYk5">Membres invités DHF</a></li> 
-    <!--Fichier onedrive dans Vols_INI_IF_SHARED Panning_Vols_INIT.xlsx-->
-    <li><a class="dropdown-item" href="https://1drv.ms/x/c/73f33d534cbe15a0/IQCgFb5MUz3zIIBzmVgAAAAAAc9yRjPJoW-oJJTozJGxBTI?e=bqbtMk">Planning vols INIT</a></li> 
-   </ul>
-  </li> <!-- dropdown vols IF/INIT-->
-<?php  
-}
-
-if ($userIsFlightManager && $userId == 62) {
-?>
-  <li class="nav-item dropdown me-auto me-md-0">
-    <a class="nav-link dropdown-toggle text-warning" href="#" role="button" data-bs-toggle="dropdown">Vols IF/INIT<span class="caret"></span></a>
-    <ul class="dropdown-menu">
-    <li><h6 class="dropdown-header">Réservé admins des vols IF/INIT</h6></li>
-    <li><h6 class="dropdown-header">En cours de migration par Eric NE PAS UTILISER</h6></li>
-    <li><a class="dropdown-item" href="flight_create.php">Nouveau</a></li>
+    <li><a class="dropdown-item" href="flight_list.php?completed=false">Menus Vol IF/INIT</a></li>
     <li><a class="dropdown-item" href="flight_list.php?completed=false">Vols prévus</a></li>
-    <li><a class="dropdown-item" href="flight_list.php?completed=true">Vols terminés</a></li>
+    <li><a class="dropdown-item" href="https://1drv.ms/x/c/73f33d534cbe15a0/IQBlgaCC_BVWRpkyNHbASYcvAQ3-d5xOuQ8R5TxUvYeqL0c?e=Q28nGb" target="_blank" rel="noopener noreferrer">Planning Vols IF <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a></li>
+    <li><a class="dropdown-item" href="https://1drv.ms/x/c/73f33d534cbe15a0/IQCgFb5MUz3zIIBz3mkAAAAAAfdhUQTfOQarOpmG73a6NIM?e=BlrYk5" target="_blank" rel="noopener noreferrer">Membres invités DHF <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a></li> 
+<?php
+if ($userIsFlightManager || $userIsInstructor || $userIsBoardMember) {
+ ?>
+    <li><h6 class="dropdown-header">Réservé aux pilotes vols INIT</h6></li>
+    <!--Fichier onedrive dans Vols_INI_IF_SHARED Panning_Vols_INIT.xlsx-->
+    <li><a class="dropdown-item" href="https://1drv.ms/x/c/73f33d534cbe15a0/IQCgFb5MUz3zIIBzmVgAAAAAAc9yRjPJoW-oJJTozJGxBTI?e=bqbtMk" target="_blank" rel="noopener noreferrer">Planning vols INIT <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a></li> 
+<?php
+}
+?>
+<?php
+if ($userIsFlightManager ||  $userIsBoardMember) {
+ ?>
+    <li><h6 class="dropdown-header">Réservé aux administrateurs</h6></li>
+    <li><a class="dropdown-item" href="flight_create.php">Nouveau vol IF/INIT</a></li>
     <li><a class="dropdown-item" href="odoo_checkboncadeau.php">Bons cadeaux payés</a></li>
     <li><a class="dropdown-item" href="if_init_folio.php">Folio vols IF-INIT</a></li>
     <li><a class="dropdown-item" href="flight_bon_management.php">Désactiver bons</a></li>
     <li><a class="dropdown-item" href="flight_odoo.php">Export des bons vers Odoo</a></li>
     <li><a class="dropdown-item" href="flight_stats.php">Statistiques mensuelles</a></li>
+<?php
+}
+?>
     <li><a class="dropdown-item" href="https://www.tripadvisor.fr/Attraction_Review-g230026-d26689532-Reviews-Spa_Aviation-Spa_Liege_Province_The_Ardennes_Wallonia.html"><img src="https://static.tacdn.com/img2/brand_refresh/Tripadvisor_lockup_horizontal_secondary_registered.svg" height="15px"> &boxbox;</a></li>
-    </ul>
+   </ul>
   </li> <!-- dropdown vols IF/INIT-->
 <?php  
 }
-?> 
+?>
         <li class="nav-item dropdown me-auto me-md-0">
-          <a class="nav-link dropdown-toggle text-white" href="#" role="button" data-bs-toggle="dropdown">Réservations<span class="caret"></span></a>
+          <a class="nav-link dropdown-toggle text-white" href="#" role="button" data-bs-toggle="dropdown">Réservations</a>
           <ul class="dropdown-menu">
 <?php
 if ($userId > 0) {
 ?>
-            <li><a class="dropdown-item" href="mobile_reservation.php"><i class="bi bi-display"></i> Toutes les réservations (calendrier)</a></i></li>
+            <li><a class="dropdown-item" href="mobile_reservation.php"><i class="bi bi-display"></i> Toutes les réservations (calendrier)</a></li>
             <li><a class="dropdown-item" href="mobile_today.php">&#128241; Toutes les réservations par heure (smartphone)</a></li>
             <li><a class="dropdown-item" href="mobile_resa_by_plane.php"><i class="bi bi-airplane"></i> Toutes les réservations par avion (smartphone)</a></li>
             <li><a class="dropdown-item" href="mobile.php"><i class="bi bi-file-person-fill"></i> Mes réservations</a></li>
@@ -424,14 +426,14 @@ if ($userId > 0) {
           </ul>
         </li>
         <li class="nav-item dropdown me-auto me-md-0">
-          <a class="nav-link dropdown-toggle text-white" href="#" role="button" data-bs-toggle="dropdown">Avions<span class="caret"></span></a>
+          <a class="nav-link dropdown-toggle text-white" href="#" role="button" data-bs-toggle="dropdown">Avions</a>
           <ul class="dropdown-menu" id="planesDropdown">
             <li><a class="dropdown-item" href="mobile_wnb.php">Masse et centrage</a></li>
             <li><a class="dropdown-item" href="mobile_performance.php">Performances</a></li>
 <?php
   if ($userId == 66) { // Glider menus
 ?>
-           <li><i><a class="dropdown-item" href="mobile_planeur.php">Glider</a></i></li>
+           <li><a class="dropdown-item fst-italic" href="mobile_planeur.php">Glider</a></li>
 <?php
 }
 ?>
@@ -439,9 +441,9 @@ if ($userId > 0) {
 if ($userIsAdmin or $userIsInstructor or $userIsBoardMember) {
 ?>
           <li><h6 class="dropdown-header">Disponible pour les FIs et administrateurs</h6></li>
-          <li><i><a class="dropdown-item text-warning" href="mobile_plane_planning.php">Echéances des avions</a></i></li>
-          <li><i><a class="dropdown-item text-warning" href="mobile_plane_4_camo.php">Rapport hebdomadaire des avions pour CAMO</a></i></li>
-          <li><i><a class="dropdown-item text-warning" href="mobile_shared_flights.php">Vols en codes partagés</a></i></li>
+          <li><a class="dropdown-item text-warning fst-italic" href="mobile_plane_planning.php">Echéances des avions</a></li>
+          <li><a class="dropdown-item text-warning fst-italic" href="mobile_plane_4_camo.php">Rapport hebdomadaire des avions pour CAMO</a></li>
+          <li><a class="dropdown-item text-warning fst-italic" href="mobile_shared_flights.php">Vols en codes partagés</a></li>
 <?php
 }
 if ($userId > 0) {
@@ -449,7 +451,7 @@ if ($userId > 0) {
             <li><h6 class="dropdown-header">Disponible pour tous les membres</h6></li>
             <li><a class="dropdown-item" href="mobile_planelog.php?plane=OO-FMX">Carnets de routes</a></li>
             <li><a class="dropdown-item" href="mobile_incidents.php">Aircraft Tech Logs</a></li>
-            <li><a class="dropdown-item" href="IntroCarnetVol.php">Encodage compteurs <i class="bi bi-box-arrow-up-right"></i></span></a></li>
+            <li><a class="dropdown-item" href="IntroCarnetVol.php">Encodage compteurs <i class="bi bi-box-arrow-up-right"></i></a></li>
             <li><a class="dropdown-item" href="mobile_logbook_summary.php">Résumé vols club</a></li>
             <li><a class="dropdown-item" href="mobile_fleet_map.php">Ces dernières 24 heures</a></li>
             <li><a class="dropdown-item" href="mobile_fleet_map.php?latest">Dernières localisations</a></li>
@@ -460,7 +462,7 @@ if ($userId > 0) {
             </ul>
         </li>
         <li class="nav-item dropdown me-auto me-md-0">
-          <a class="nav-link dropdown-toggle text-white" href="#" role="button" data-bs-toggle="dropdown">Aéroport<span class="caret"></span></a>
+          <a class="nav-link dropdown-toggle text-white" href="#" role="button" data-bs-toggle="dropdown">Aéroport</a>
           <ul class="dropdown-menu">
             <li><a class="dropdown-item" href="mobile_ephemerides.php">Ephémérides</a></li>
 <?php
@@ -491,8 +493,8 @@ if ($userIsAdmin or $userIsInstructor) {
             <li><hr class="dropdown-divider"/></li>
             <li><h6 class="dropdown-header">Pour les admins & FI</h6></li>
             <li><a class="dropdown-item text-warning" href="mobile_streaming.php?webcam=both">Webcams <?= SITE_SHORT_NAME ?> (Apron and hangars) streaming</a></li>
-            <li><a class="dropdown-item text-warning" href="http://kiosk.spa-aviation.be:8001/hls/index-lowres.html" target="_blank">Webcams <?= SITE_SHORT_NAME ?> 48 heures basse résolution <i class="bi bi-box-arrow-up-right"></i></a></li>
-            <li><a class="dropdown-item text-warning" href="http://192.168.129.3:8001/hls/index-highres.html" target="_blank">Webcams <?= SITE_SHORT_NAME ?> 48 heures depuis le club <i class="bi bi-box-arrow-up-right"></i></a></li>
+            <li><a class="dropdown-item text-warning" href="http://kiosk.spa-aviation.be:8001/hls/index-lowres.html" target="_blank" rel="noopener noreferrer">Webcams <?= SITE_SHORT_NAME ?> 48 heures basse résolution <i class="bi bi-box-arrow-up-right"></i></a></li>
+            <li><a class="dropdown-item text-warning" href="http://192.168.129.3:8001/hls/index-highres.html" target="_blank" rel="noopener noreferrer">Webcams <?= SITE_SHORT_NAME ?> 48 heures depuis le club <i class="bi bi-box-arrow-up-right"></i></a></li>
 <?php
 }
 if ($userId > 0) {
@@ -515,7 +517,7 @@ if ($userId > 0) {
 }
 ?>
         <li class="nav-item dropdown me-auto">
-            <a class="nav-link dropdown-toggle text-white" href="#" role="button" data-bs-toggle="dropdown">À propos<span class="caret"></span></a>
+            <a class="nav-link dropdown-toggle text-white" href="#" role="button" data-bs-toggle="dropdown">À propos</a>
             <ul class="dropdown-menu">
               <li>
                 <a class="dropdown-item" href="mobile_help.php"> 
@@ -556,55 +558,52 @@ if ($userId > 0) {
       </div>
   </div>
 <!-- navbar right -->
-<ul class="nav navbar-nav">
+<ul class="navbar-nav">
 <?php
 if ($userId <= 0) {
 ?>
-        <li class="navbar-item" id="loginElem">
+        <li class="nav-item" id="loginElem">
           <a class="nav-link text-white" href="mobile_login.php?news"><i class="bi bi-box-arrow-in-right"></i> Se connecter</a>
         </li>
 <?php
 } else {
 ?>  
         <li class="nav-item dropdown multi-collapse collapse navbar-collapse">
-          <a class="nav-link dropdown-toggle text-white" href="#" role="button" data-bs-toggle="dropdown"><i class="bi bi-person"></i> <span id="userNameSpan"><?="$userFullName ($userName)"?></span><span class="caret"></span></a>
+          <a class="nav-link dropdown-toggle text-white" href="#" role="button" data-bs-toggle="dropdown"><i class="bi bi-person"></i> <span id="userNameSpan"><?="$userFullName ($userName)"?></span></a>
           <ul class="dropdown-menu">
-              <li id="logoutElem">
-              <a class="dropdown-item text-danger" href="mobile_logout.php"><i class="bi bi-box-arrow-right"></i> Se déconnecter</a>
-              <a class="dropdown-item" href="mobile_web_o_auth.php"><i class="bi bi-shield"></i> Mes connexions</a>
-              <a class="dropdown-item" href="?theme=dark"><i class="bi bi-moon-stars-fill"></i> Mode nuit</a>
-              <a class="dropdown-item" href="?theme=light"><i class="bi bi-sun-fill"></i> Mode jour</a>
-              <a class="dropdown-item" href="mobile_mylog.php"><i class="bi bi-journals"></i> Mon carnet de vols</a>
-              <a class="dropdown-item" href="mobile_mymap.php"><i class="bi bi-globe-europe-africa"></i> Mes vols sur une carte</a>
+              <li id="logoutElem"><a class="dropdown-item text-danger" href="mobile_logout.php"><i class="bi bi-box-arrow-right"></i> Se déconnecter</a></li>
+              <li><a class="dropdown-item" href="mobile_web_o_auth.php"><i class="bi bi-shield"></i> Mes connexions</a></li>
+              <li><a class="dropdown-item" href="?theme=dark"><i class="bi bi-moon-stars-fill"></i> Mode nuit</a></li>
+              <li><a class="dropdown-item" href="?theme=light"><i class="bi bi-sun-fill"></i> Mode jour</a></li>
+              <li><a class="dropdown-item" href="mobile_mylog.php"><i class="bi bi-journals"></i> Mon carnet de vols</a></li>
+              <li><a class="dropdown-item" href="mobile_mymap.php"><i class="bi bi-globe-europe-africa"></i> Mes vols sur une carte</a></li>
               <li><hr class="dropdown-divider"/></li>
               <li><h6 class="dropdown-header">Situation comptable</h6></li>
-              <a class="dropdown-item" href="mobile_folio.php">Mon folio</a>
-              <a class="dropdown-item" href="mobile_invoices.php">Mes factures</a>
-              <a class="dropdown-item" href="mobile_ledger.php">Mes opérations comptables</a>
-              <a class="dropdown-item" href="notedefrais.php">Note de frais</a>
+              <li><a class="dropdown-item" href="mobile_folio.php">Mon folio</a></li>
+              <li><a class="dropdown-item" href="mobile_invoices.php">Mes factures</a></li>
+              <li><a class="dropdown-item" href="mobile_ledger.php">Mes opérations comptables</a></li>
+              <li><a class="dropdown-item" href="notedefrais.php">Note de frais</a></li>
 <?php
 if ($userIsBoardMember or $userIsInstructor or $userIsManualManager) {
 ?>
-              <a class="dropdown-item text-warning" href="bondecommande.php"><i class="bi bi-bag-fill"></i> Bon de Commande</a>
+              <li><a class="dropdown-item text-warning" href="bondecommande.php"><i class="bi bi-bag-fill"></i> Bon de Commande</a></li>
 <?php
 }
 ?>
               <li><hr class="dropdown-divider"/></li>
               <li><h6 class="dropdown-header">Données personnelles</h6></li>
-              <a class="dropdown-item" href="mobile_groups.php"><i class="bi bi-people-fill"></i> Mes groupes</a>
-              <a class="dropdown-item" href="mobile_profile.php"><i class="bi bi-person-circle"></i> Mon profil</a>
-
+              <li><a class="dropdown-item" href="mobile_groups.php"><i class="bi bi-people-fill"></i> Mes groupes</a></li>
+              <li><a class="dropdown-item" href="mobile_profile.php"><i class="bi bi-person-circle"></i> Mon profil</a></li>
 <?php
   if ($userIsStudent)
-      print("<a class=\"dropdown-item\" href=\"dto.student.php?student=$userId\"><i class=\"bi bi-clipboard2-pulse-fill\"></i> Ma progression</a>") ;
+      print("<li><a class=\"dropdown-item\" href=\"dto.student.php?student=$userId\"><i class=\"bi bi-clipboard2-pulse-fill\"></i> Ma progression</a></li>") ;
 ?>
-              </li>
           </ul>
         </li> <!-- dropdown -->
 <?php
 }
 ?>
-        <li class="navbar-item d-none d-md-block">
+        <li class="nav-item d-none d-md-block">
           <a class="nav-link text-white" href="mobile_metar.php?kiosk" title="Lancer un kiosque des pages publiques"><i class="bi bi-file-slides"></i></a>
         </li>
       </ul><!-- navbar right -->
