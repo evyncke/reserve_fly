@@ -72,7 +72,8 @@ switch ($circuit) {
     $selectedcircuit="selected";
 }
 ?>
-<form action="https://www.spa-aviation.be/resa/voldecouverte/action_offrir.php" method="POST">
+<form action="https://www.spa-aviation.be/resa/wpcode/action_offrir_confirmation.php" method="POST">
+<!---<form action="https://www.spa-aviation.be/resa/voldecouverte/action_offrir.php" method="POST">-->
 <input id="id_form_language" style="width: 85%;" name="form_language" type="text" value="french" />
 <table style="width: 100%; border-color: #000000; margin-left: auto; margin-right: auto;" cellspacing="2" cellpadding="2"><caption> </caption>
 <tbody>
