@@ -22,7 +22,11 @@ function offrir_page_loaded() {
     check_field("id_typeofgift");
     document.getElementById("id_rue").onchange = function() {check_field("id_rue");check_submit();};
     check_field("id_rue");
-    document.getElementById("id_circuit").onchange = function() {check_field("id_circuit");check_submit();};
+    document.getElementById("id_circuit").onchange = function() {
+        check_field("id_circuit");
+        check_submit();
+        compute_tarifs("id_circuit");
+    };
     check_field("id_firstname1");
     document.getElementById("id_firstname1").onchange = function() {check_field("id_firstname1");check_submit();};
     check_field("id_firstname1");
