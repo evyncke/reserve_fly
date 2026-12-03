@@ -289,7 +289,7 @@ function sendConfirmationMails($reference, $typeofgift, $contactmail, $htmlConfi
 {
   //print('<p style="color:white;">sendConfirmationMails($reference, $typeofgift, $contactmail, $htmlConfirmation) </p>');
   //if(1) return;
-  $subject = 'Bon cadeau: Type '.$typeofgift. '(TEST)';
+  $subject = 'Bon cadeau: Type '.$typeofgift;
   // Mail adresses
   $from='reservation@spa-aviation.be';
   $to = 'reservation@spa-aviation.be';
