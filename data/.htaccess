@@ -1,5 +1,5 @@
 DirectoryIndex disabled
-Options +Indexes
+Options -Indexes
 
 # 1 hour for JS as they keep changing
 <filesMatch ".(js)$">

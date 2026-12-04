@@ -1,2 +1,2 @@
 DirectoryIndex disabled
-Options +Indexes
+Options -Indexes
