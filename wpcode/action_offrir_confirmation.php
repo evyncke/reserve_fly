@@ -55,6 +55,13 @@ print('</div>');
 <?php
 function rapcs_offrir_confirmation() {
 
+  //var_dump($_POST);
+  //print("<br>");
+  if(count($_POST)==0) {
+    journalise(0, 'D', "Discovery flight: No inputs : aborted") ;
+    smtp_mail("patrick.reginster@gmail.com", "Offrir flight: No inputs : aborted", "Offrir flight: No inputs : aborted action_offrir_confirmation.php");
+    return;
+  }
   // Get Inputs
   $language=cleanInput($_POST["form_language"]);
   $typeofgift=cleanInput($_POST["typeofgift"]);
@@ -102,7 +109,25 @@ function rapcs_offrir_confirmation() {
 /* Date= tommorow */
 
   // Check Inputs
-  chechFlyInputs();
+  if(!chechFlyInputs(
+      $typeofgift,
+      $lastname1, $firstname1,
+      $lastname2, $firstname2,
+      $contactmail,
+      $contactphone,
+      $destinatairemail,
+      $destinatairephone,
+      $numberofpassagers,
+      $circuitnumber,
+      $remarque,
+      $messageforgift,
+      $rue,
+      $codepostal,
+      $ville,
+      $pays)) {
+        journalise(0, 'D', "Discovery flight ($typeofgift) Bad input : aborted") ;
+        return;
+      }
 
   //Store in Tables
   $reference=storeFlyInTables( 
@@ -151,9 +176,28 @@ function rapcs_offrir_confirmation() {
 }
 
 //Check Inputs
-function chechFlyInputs() 
+function chechFlyInputs(
+      $typeofgift,
+      $lastname1, $firstname1,
+      $lastname2, $firstname2,
+      $contactmail,
+      $contactphone,
+      $destinatairemail,
+      $destinatairephone,
+      $numberofpassagers,
+      $circuitnumber,
+      $remarque,
+      $messageforgift,
+      $rue,
+      $codepostal,
+      $ville,
+      $pays
+) 
 {
-    //print('<p style="color:white;">chechFlyInputs() </p>');
+    if($typeofgift=="") {
+      return false;
+    }
+    return true;
 }
 //Create output message 
 function storeFlyInTables(
@@ -175,7 +219,7 @@ function storeFlyInTables(
     ) 
 {
   global $mysqli_link,$table_pax,$table_flight,$table_pax_role;
-  //if(1) return "";
+  if($typeofgift == "") return "";
   //print('<p style="color:white;">storeFlyInTables() </p>');
     	// Now let's try to insert the data in the data base
 	journalise(0, 'D', "Discovery flight ($typeofgift) about to be created for $contactmail $lastname1 $firstname1 ($remarque)") ;
@@ -349,7 +393,7 @@ function createOutputMessage(
                   <div class="col-12 col-xl-9 col-xxl-8">
                     <header class="bg-success bg-gradient text-white rounded-top-4 p-4 p-md-5">
                       <div class="d-flex align-items-center gap-3">
-                        <div class="alert alert-success text-primary rounded-3 p-1 fs-3" aria-hidden="true"><img width="70px" height="70px" src="http://www.spa-aviation.be/logo_rapcs_512x512.png"></img></div>
+                        <div class="alert alert-success text-primary rounded-3 p-1 fs-3" aria-hidden="true"><img width="70px" height="70px" src="https://www.spa-aviation.be/logo_rapcs_512x512.png"></img></div>
                         <div>
                           <div class="fw-bold text-uppercase">Royal Aéro Para Club de Spa asbl</div>
                           <div class="fw-bold text-white-50 small">BON CADEAU</div>
