@@ -118,7 +118,7 @@ var
 		nowTimestamp = <?=time()?>,
 		utcOffset = Number(<?=date('Z')/3600?>),
 		userId = <?=$userId?>,
-		selectedUserId = <?=(isset($_REQUEST['user']) and $_REQUEST['user'] != '') ? $_REQUEST['user'] : $userId?>,
+		selectedUserId = <?=(isset($_REQUEST['user']) and $_REQUEST['user'] != '' and ctype_digit($_REQUEST['user'])) ? intval($_REQUEST['user']) : $userId?>,
 		userName = <?=json_encode($userName)?>,
 		userFullName = <?=json_encode($userFullName)?>,
 		userIsPilot = <?= ($userIsPilot) ? 'true' : 'false' ?>,
@@ -186,7 +186,7 @@ $body_attributes = (isset($body_attributes)) ? $body_attributes : 'onload="init(
 </head>
 <body <?=$body_attributes?>>
 <?php
-if (isset($_REQUEST['user']) and ($_REQUEST['user'] != '')) // Let's try to keep this value
+if (isset($_REQUEST['user']) and ($_REQUEST['user'] != '') and (ctype_digit($_REQUEST['user']))) // Let's try to keep this value
   print("<input type=\"hidden\" name=\"user\" value=\"$_REQUEST[user]\">\n") ;
 // Add a black overlay box on the top to mimick a screen saving when airport is closed to save power
   if (isset($_REQUEST['kiosk'])) {
