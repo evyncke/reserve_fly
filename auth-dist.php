@@ -48,6 +48,10 @@ $gmap_api_key = '*your secret*' ;
 $fb_app_id = '*your secret*' ;
 $fb_app_secret = '*your secret*' ;
 
+// Facebook Ads
+define('META_PIXEL_ID', 'YOUR_PIXEL_ID');
+define('META_CAPI_TOKEN', 'YOUR_ACCESS_TOKEN'); // from Events Manager → Settings → Conversions API
+
 // Google OAuth credentials
 $google_client_id = '*your secret*' ;
 $google_client_secret = '*your secret*' ;
