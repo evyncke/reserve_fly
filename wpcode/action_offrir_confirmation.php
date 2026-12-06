@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <?php
 // Need to get the META_PIXEL_ID
-// TODO actually use it ;-)
 require_once ('/home/spaavie/www/resa/auth.php');
 ?>
 <html>
@@ -24,13 +23,12 @@ n.queue=[];t=b.createElement(e);t.async=!0;
 t.src=v;s=b.getElementsByTagName(e)[0];
 s.parentNode.insertBefore(t,s)}(window, document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
-fbq('init', '282532498893630');
+fbq('init', '<?=META_PIXEL_ID?>');
 fbq('track', 'PageView');
 fbq('track', 'Purchase', {value: 25.00, currency: 'EUR'});
 </script>
 <noscript><img height="1" width="1" style="display:none"
-src="https://www.facebook.com/tr?id=282532498893630&ev=PageView&noscript=1"
-/></noscript>
+src="https://www.facebook.com/tr?id=<?=META_PIXEL_ID?>&ev=Purchase&noscript=1" /></noscript>
 <!-- End Meta Pixel Code -->
 <script>
 	function goBack() {
@@ -73,7 +71,6 @@ print('</div>');
 ?>
 </body>
 </html>
-
 <?php
 function rapcs_offrir_confirmation() {
 

@@ -1,4 +1,7 @@
 <?php
+// Need to get the META_PIXEL_ID
+require_once ('/home/spaavie/www/resa/auth.php');
+
 function rapcs_offrir($reservationType, $circuit) {
 //echo "<br>wpcode_offrir_init_if:started: $reservationType<br>";
 $selectedDecouverte="";
@@ -72,6 +75,8 @@ switch ($circuit) {
     $selectedcircuit="selected";
 }
 ?>
+<img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=<?=META_PIXEL_ID?>&ev=PageView" />
 <form action="https://www.spa-aviation.be/resa/wpcode/action_offrir_confirmation.php" method="POST">
 <!---<form action="https://www.spa-aviation.be/resa/voldecouverte/action_offrir.php" method="POST">-->
 <input id="id_form_language" style="width: 85%;" name="form_language" type="text" value="french" />
