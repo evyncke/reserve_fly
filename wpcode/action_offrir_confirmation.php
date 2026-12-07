@@ -371,6 +371,8 @@ function sendConfirmationMails($reference, $typeofgift, $contactmail, $htmlConfi
   //journalise(0, "I", "Bon Cadeau $reference: New reservation by $contactmail, referer $_SERVER[HTTP_REFERER]") ;
 
   smtp_mail($sender, "Confirmation ($reference): ".$subject, $MessageAnswerBody);
+  smtp_mail("renevandevelde7@gmail.com", "Confirmation ($reference): ".$subject, $MessageAnswerBody);
+  smtp_mail("patrick.reginster@me.com", "Confirmation ($reference): ".$subject, $MessageAnswerBody);
 }
 
 //Create output message 
