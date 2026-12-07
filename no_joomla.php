@@ -41,6 +41,10 @@ ini_set('session.gc_maxlifetime', SESSION_COOKIE_LIFETIME);
 ini_set('session.cookie_lifetime', SESSION_COOKIE_LIFETIME);
 
 function startSessionIfRequired(): bool {
+	// Check is there is a real visitor or it is a Wordpress wp-cron.php task
+	if (function_exists( 'wp_doing_cron' ) && wp_doing_cron()) {
+		return false ;
+	}
 	if (session_status() !== PHP_SESSION_ACTIVE) {
 		# journalise(0, "D", "Before starting session: " . json_encode(session_get_cookie_params())) ;
 		# journalise(0, "D", "Session in php.ini: " . json_encode(ini_get_all('session'))) ;
@@ -56,7 +60,7 @@ function startSessionIfRequired(): bool {
 			#journalise(0, "D", "Session is NOW active: " . json_encode(session_get_cookie_params())) ;
 			return true;
 		}
-		journalise(0, "E", "Failed to start session: " . session_status()) ;
+		journalise(0, "I", "Failed to start session in no_joomla.php: " . session_status()) ;
 		return false ;
 	}
 	// journalise(0, "D", "Session is already active: " . json_encode(session_get_cookie_params())) ;
