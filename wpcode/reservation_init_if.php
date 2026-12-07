@@ -1,4 +1,7 @@
 <?php
+
+require_once '/home/spaavie/www/resa/dbi.php' ;   // defines check_ad_markers()
+
 function rapcs_reservation($reservationType, $circuit) {
 //echo "<br>wpcode_reservation_if_init:started: $reservationType<br>";
 $selectedDecouverte="";
@@ -67,6 +70,8 @@ switch ($circuit) {
   default:
     $selectedcircuit="selected";
 }
+// Check and log whether this page was reached via an AD campaign
+check_ad_markers() ;
 ?>
 <form id="id_form" action="https://www.spa-aviation.be/resa/voldecouverte/action_reservation.php" method="POST">
 <input id="id_form_language" style="width: 85%;" name="form_language" type="text" value="french" />
