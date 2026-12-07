@@ -678,7 +678,8 @@ function check_ad_markers() {
     // Exact marker names
     $markers = [ 'fbclid', 'gclid', 'wbraid', 'gbraid', 'dclid', 'msclkid', 'ttclid' ];
     // Prefix markers (any utm_* parameter)
-    $prefixes = [ 'utm_' ];
+    //$prefixes = [ 'utm_' ];
+	$prefixes = [] ;
 
     foreach ( $_GET as $key => $value ) {
 	    $is_marker = in_array( $key, $markers, true );
