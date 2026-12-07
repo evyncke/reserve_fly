@@ -5,14 +5,6 @@ require_once ('/home/spaavie/www/resa/auth.php');
 ?>
 <html>
 <head>
-<!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=AW-17776877434"></script>
-<script>
-	window.dataLayer = window.dataLayer || [];
-	function gtag(){dataLayer.push(arguments);}
-	gtag('js', new Date());
-	gtag('config', 'AW-17776877434');
-</script>
 <!-- Meta Pixel Code -->
 <script>
 !function(f,b,e,v,n,t,s)
@@ -25,11 +17,18 @@ s.parentNode.insertBefore(t,s)}(window, document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
 fbq('init', '<?=META_PIXEL_ID?>');
 fbq('track', 'PageView');
-fbq('track', 'Purchase', {value: 25.00, currency: 'EUR'});
 </script>
 <noscript><img height="1" width="1" style="display:none"
-src="https://www.facebook.com/tr?id=<?=META_PIXEL_ID?>&ev=Purchase&noscript=1" /></noscript>
+src="https://www.facebook.com/tr?id=<?=META_PIXEL_ID?>&ev=PageView&noscript=1" /></noscript>
 <!-- End Meta Pixel Code -->
+<!-- Google tag (gtag.js) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=AW-17776877434"></script>
+<script>
+	window.dataLayer = window.dataLayer || [];
+	function gtag(){dataLayer.push(arguments);}
+	gtag('js', new Date());
+	gtag('config', 'AW-17776877434');
+</script>
 <script>
 	function goBack() {
 		window.history.back();
@@ -167,6 +166,12 @@ function rapcs_offrir_confirmation() {
       $pays
       );
 
+  // Trigger a Meta pixel purchase event
+  if ($reference != '') {
+    print("<script>fbq('track', 'Purchase', " .
+            json_encode(['value' => (float)$valeur_versement, 'currency' => 'EUR']) .
+            ", {eventID: " . json_encode($reference) . "});</script>");
+  }
   //Create output message 
   $htmlConfirmation=createOutputMessage(
     $typeofgift,

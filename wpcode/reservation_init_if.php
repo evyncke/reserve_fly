@@ -86,7 +86,7 @@ switch ($circuit) {
 </tr>
 <tr>
 <td style="width: 20%;">Passagers</td>
-<td style="width: 80%;">Prénom-Nom-Age-Poids</td>
+<td style="width: 80%;">Prénom-Nom-Âge-Poids</td>
 </tr>
 <tr>
 <td style="width: 20%; vertical-align: top;">Passager principal</td>
@@ -191,6 +191,9 @@ switch ($circuit) {
 <br> Un mail vous sera envoyé. Vérifiez vos spams.<br>Nous vous contacterons dans les plus brefs délais.</p>
 <p id="id_pleaseWait" style="font-size: 16pt; color: #ff0000;">Please wait</p>
 </form>
+<script>
+  fbq('track', 'ViewContent') ;
+</script>
 <script src="https://www.spa-aviation.be/resa/voldecouverte/script_reservation.js">
 function submitFunction1() {
     alert("The form was submitted");

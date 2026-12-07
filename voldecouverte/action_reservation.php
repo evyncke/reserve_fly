@@ -298,10 +298,10 @@ t.src=v;s=b.getElementsByTagName(e)[0];
 s.parentNode.insertBefore(t,s)}(window, document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
 fbq('init', '282532498893630');
-fbq('track', 'PageView');
+fbq('track', 'ViewContent');
 </script>
 <noscript><img height="1" width="1" style="display:none"
-src="https://www.facebook.com/tr?id=282532498893630&ev=PageView&noscript=1"
+src="https://www.facebook.com/tr?id=282532498893630&ev=ViewContent&noscript=1"
 /></noscript>
 <!-- End Meta Pixel Code -->
 <!-- Matomo -->
@@ -325,12 +325,16 @@ src="https://www.facebook.com/tr?id=282532498893630&ev=PageView&noscript=1"
 <!-- End Matomo Code -->
 		</head>
 		<body>
-		<h2><?php if($language=="french") {
+		<h2>
+<?php 
+		if($language=="french") {
 			echo("R&eacute;sum&eacute; de votre demande");
 		}
 		else {
 			echo("Request summary");			
-		} ?></h2>
+		} 
+?>
+		</h2>
 		<p>
 		<?php 
 		if(empty($errormessage)) {
@@ -512,5 +516,9 @@ src="https://www.facebook.com/tr?id=282532498893630&ev=PageView&noscript=1"
 	mail_attachment($to, $sender, "", $contactmail, "Reservation.csv:".$subject." ".$flight_reference, $message,$filename, $filepath, $filecontent);
 	mail_attachment($contactmail, $sender, "", $replyto, "Confirmation: ".$subject." ".$flight_reference, $MessageAnswerBody,"", "", "");
 	journalise(0, "I", "Vol decouverte: New reservation from $contactmail") ;
-		
+    print("<script>fbq('track', 'Purchase', " .
+            json_encode(['value' => (float) 25.00, 'currency' => 'EUR']) .
+        ");</script>");
 ?>
+</body>
+</html>

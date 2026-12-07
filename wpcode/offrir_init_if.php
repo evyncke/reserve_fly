@@ -86,7 +86,7 @@ src="https://www.facebook.com/tr?id=<?=META_PIXEL_ID?>&ev=PageView" />
 <td style="width: 27%; vertical-align: middle;"> Je désire offrir</td>
 <td style="width: 72%; vertical-align: middle;"> <select id="id_typeofgift" name="typeofgift" onchange="compute_tarifs('id_typeofgift')">
 <option disabled="disabled" value="">Choisissez votre cadeau</option>
-<option value="vol_initiation" <?=$selectedInitiation?>>vol d'initiation</option>
+<option value="vol_initiation" <?=$selectedInitiation?>>Vol d'initiation</option>
 <option value="vol_decouverte" <?=$selectedDecouverte?>>Promenade aérienne</option>
 <option value="bon_valeur" <?=$selectedBon?>>Bon valeur</option>
 </select></td>
@@ -210,6 +210,9 @@ src="https://www.facebook.com/tr?id=<?=META_PIXEL_ID?>&ev=PageView" />
 <script src="https://www.spa-aviation.be/resa/voldecouverte/offrir_circuits.js"></script>
 <script src="https://www.spa-aviation.be/resa/voldecouverte/tarifs.js"></script>
 <script src="https://www.spa-aviation.be/resa/voldecouverte/script_offrir.js"></script>
+<script>
+  fbq('track', 'ViewContent') ;
+</script>
 <?php
 }
 ?>
