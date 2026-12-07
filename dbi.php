@@ -67,6 +67,7 @@ require_once('auth.php') ;
 // MySQL Credentials & configuration are in auth.php
 // Some common initializations
 
+global $mysqli_link ; // Ensure to be global even if file was included in a function (like with Wordpress)
 $mysqli_link = mysqli_connect($db_host, $db_user, $db_password) ; 
 if (! $mysqli_link) die("Impossible de se connecter a MySQL:" . mysqli_connect_error()) ;
 if (! mysqli_select_db($mysqli_link, $db_name)) die("Impossible d'ouvrir la base de donnees:" . mysqli_error($mysqli_link)) ;
@@ -158,6 +159,7 @@ $joomla_effectif_group = 25 ;
 $use_joomla_authentication = false ; // Test by eric 2026/10/02 0740 LT
 
 require_once 'no_joomla.php' ;
+global $userId, $userName, $userFullName, $joomla_user ; // Ensure these are global variable even if dbi.php is included in a function
 $joomla_user = getJoomlaSessionUser() ;
 if ($joomla_user === false) {
 	$userId = 0 ;
@@ -464,7 +466,8 @@ function journalise(int $userId, string $severity, string $message) {
 	
 	if ($table_journal == '') $table_journal = 'rapcs_journal' ;
 
-	if (! is_resource($mysqli_link)) { // Naive ? attempt to reconnect in case of lost connection...
+	if (! ($mysqli_link instanceof mysqli)) { // Naive ? attempt to reconnect in case of lost connection... or Wordpress wpcode 'non-global'
+		require_once ('/home/spaavie/www/resa/auth.php');
 		$mysqli_link = mysqli_connect($db_host, $db_user, $db_password) ;
 		if (! $mysqli_link) die("Impossible de se connecter a MySQL: " . mysqli_connect_error()) ;
 		if (! mysqli_select_db($mysqli_link, $db_name)) die("Impossible d'ouvrir la base de donnees: " . mysqli_error($mysqli_link)) ;
@@ -576,6 +579,8 @@ $mime_preferences = array(
     "line-break-chars" => "\n"
 );
 
+global $amtp_info, $mime_preferences, $mail ; // Ensure that this variable is really global even when dbi.php was included in a function... (e.g, wpcode in Wordpress)
+
 function smtp_mail(string $smtp_to, string $smtp_subject, string $smtp_body, ?string $str_headers = null) {
 	require_once 'PEAR.php';
 	require_once 'Mail.php';
@@ -583,10 +588,17 @@ function smtp_mail(string $smtp_to, string $smtp_subject, string $smtp_body, ?st
 	global $smtp_from, $smtp_return_path, $smtp_info, $mime_preferences ;
 	global $mail, $userId, $originUserId ;
 	
+	if ($smtp_to == 'reservation@spa-aviation.be') journalise($userId, 'D', 'Start of smtp_mail() for reservation@spa-aviation.be') ;
 	$str_headers = $str_headers ?? '';
 
-	if (! isset($mail) or $mail == NULL or $smtp_info['persist'] == False) 
-		$mail = Mail::factory('smtp', $smtp_info); // Create the mail object using the Mail::factory method
+	if (! isset($mail) or $mail == NULL or $smtp_info['persist'] == False) {
+		$mail = Mail::factory('smtp', $smtp_info) ;
+		if (PEAR::isError($mail)) {
+			journalise($userId, 'E', "Mail::factory() failed: " . $mail->getMessage()) ;
+			$mail = NULL ; // otherwise the persisted error object would be reused on the next call
+			return false ;
+		}
+	}
 	PEAR::setErrorHandling(PEAR_ERROR_EXCEPTION) ; // Force an exception to be trapped
 
 	// $smtp_to could be an array, so, let flatten it in to ',' separated email address
@@ -647,7 +659,9 @@ function smtp_mail(string $smtp_to, string $smtp_subject, string $smtp_body, ?st
 			print_r($headers) ;
 			print("Enveloppe To: $smtp_to\n") ;
 	}
-	
+
+	if ($smtp_to == 'reservation@spa-aviation.be') journalise($userId, 'D', 'About to mail->send() reservation@spa-aviation.be') ;
+
 	try {
 		# $smtp_to an array or a string with comma separated recipients.
 		$mail->send($smtp_to, $headers, $smtp_body);
@@ -658,6 +672,35 @@ function smtp_mail(string $smtp_to, string $smtp_subject, string $smtp_body, ?st
 	}
 	journalise($userId, "D", "Email sent to '$smtp_to' with subject: '" . $headers['Subject'] . "'") ;
 	return True ;
+}
+
+function check_ad_markers() {
+    // Exact marker names
+    $markers = [ 'fbclid', 'gclid', 'wbraid', 'gbraid', 'dclid', 'msclkid', 'ttclid' ];
+    // Prefix markers (any utm_* parameter)
+    $prefixes = [ 'utm_' ];
+
+    foreach ( $_GET as $key => $value ) {
+	    $is_marker = in_array( $key, $markers, true );
+        if ( ! $is_marker ) {
+            foreach ( $prefixes as $prefix ) {
+                if ( strpos( $key, $prefix ) === 0 ) {
+                    $is_marker = true;
+                    break;
+                }
+            }
+        }
+        if ( ! $is_marker || is_array( $value ) ) {
+            continue;
+        }
+        // Clean the values so they can't inject line breaks or huge strings into the log
+        $clean_key   = preg_replace( '/[^a-z0-9_]/i', '', $key );
+        $clean_value = substr( preg_replace( '/[\x00-\x1F\x7F]/', '', $value), 0, 200 );
+        // journalise(0, "I", "Ad campaign marker $clean_key=$clean_value" );
+		// When called from Wordpress, it seems that DB connection is lost...
+		//return ;
+		journalise(0, "I", "Ad campaign marker seen $clean_key=$clean_value") ;
+    }
 }
 
 //Try to sanitize input
