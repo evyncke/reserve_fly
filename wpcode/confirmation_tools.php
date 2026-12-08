@@ -15,7 +15,7 @@ function circuit_name($circuitnumber)
 	//var_dump($array); // print array
 	//echo("circuit_name:len=".count($array)."<br/>");
 	//echo("circuit_name:name=".$array[$circuitnumber]."<br/>");	
-	$name=$array[$circuitnumber];
+	$name=$array[$circuitnumber] ?? '';
 	return $name;
 }
 
