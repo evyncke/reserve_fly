@@ -310,6 +310,7 @@ if ($userIsAdmin or $userIsInstructor or $userIsBoardMember) {
       <li><a class="dropdown-item" href="mobile_admin_export.php">Export de la base de données</a></li>
       <li><a class="dropdown-item" href="mobile_admin_import.php">Import de la base de données</a></li>
       <li><a class="dropdown-item" href="mobile_admin_phpinfo.php">PHP info</a></li>
+      <li><a class="dropdown-item" href="mobile_test_email.php">Test envoi email</a></li>
       <li><a class="dropdown-item" href="http://kiosk.spa-aviation.be:8001/screenshot.png">Kiosque screenshot</a></li>
       <!-- <li><a class="dropdown-item" href="mobile_admin_sql.php">Exécution SQL</a></li> -->
 

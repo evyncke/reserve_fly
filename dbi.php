@@ -667,6 +667,7 @@ function smtp_mail(string $smtp_to, string $smtp_subject, string $smtp_body, ?st
 		$mail->send($smtp_to, $headers, $smtp_body);
 	} 
 	catch(Exception $e) {
+		journalise(0, 'D', 'Cannot send mail') ;
   		journalise($originUserId, 'E', "Cannot send mail to '$smtp_to': " . $e->getMessage() . '(' . $e->getCode() . ')');
   		return False ;
 	}
