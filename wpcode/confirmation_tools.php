@@ -15,10 +15,39 @@ function circuit_name($circuitnumber)
 	//var_dump($array); // print array
 	//echo("circuit_name:len=".count($array)."<br/>");
 	//echo("circuit_name:name=".$array[$circuitnumber]."<br/>");	
-	$name=$array[$circuitnumber] ?? '';
+	$name=$array[$circuitnumber];
 	return $name;
 }
-
+function compute_date($date)
+{
+	// On some browser: date = yyyy-mm-dd and other dd-mm-yyyy
+	//echo("compute_date:fligtdate=".$date."<br/>");
+	$computeddate=$date;
+	if(!empty($date)) {
+		$separator=substr($date,2,1);
+		//echo("compute_date:separator=".$separator."<br/>");
+		if($separator!="-" && $separator!="/") {
+	       $computeddate=substr($date,8,2)."-".substr($date,5,2)."-".substr($date,0,4);
+	    }
+		else {
+ 	       $computeddate=substr($date,0,2)."-".substr($date,3,2)."-".substr($date,6,4);			
+		}
+	}
+	//echo("compute_date:2fligtdate=".$computeddate."<br/>");
+	return $computeddate;
+}
+function plages_horaire($plageshorairenumber)
+{
+	// Get the contents of the JSON file 
+	$strJsonFileContents = file_get_contents("/home/spaavie/www/resa/voldecouverte/plageshoraire.js");
+	// Convert to array 
+	$array = json_decode($strJsonFileContents, true);
+	//var_dump($array); // print array
+	//echo("circuit_name:len=".count($array)."<br/>");
+	//echo("circuit_name:name=".$array[$circuitnumber]."<br/>");	
+	$name=$array[$plageshorairenumber];
+	return $name;
+}
 function wp_mail_attachment($mailto, $from_mail, $from_name, $replyto, $subject, $message,
     					 $filename, $path, $filecontent) 
 {
