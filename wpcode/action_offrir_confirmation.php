@@ -1,8 +1,9 @@
-<!DOCTYPE html>
 <?php
 // Need to get the META_PIXEL_ID
-require_once ('/home/spaavie/www/resa/auth.php');
-?>
+require_once ('/home/spaavie/www/resa/dbi.php');
+require ('/home/spaavie/www/resa/wpcode/confirmation_tools.php');
+require_once ('/home/spaavie/www/resa/mobile_tools.php');?>
+<!DOCTYPE html>
 <html>
 <head>
 <!-- Meta Pixel Code -->
@@ -59,9 +60,7 @@ src="https://www.facebook.com/tr?id=<?=META_PIXEL_ID?>&ev=PageView&noscript=1" /
 <body style="background-color:#103B5C;">
 <?php
 
-require_once ('/home/spaavie/www/resa/dbi.php');
-require ('/home/spaavie/www/resa/wpcode/confirmation_tools.php');
-require_once ('/home/spaavie/www/resa/mobile_tools.php');
+
 
 print("<h1 class=\"display-6 fw-bold mt-4 mb-2\" style=\"color:white;\">Confirmation d'un bon cadeau</h1>");
 print('<div class="container">');
@@ -81,41 +80,46 @@ function rapcs_offrir_confirmation() {
     return;
   }
   // Get Inputs
-  $language=cleanInput($_POST["form_language"]);
-  $typeofgift=cleanInput($_POST["typeofgift"]);
-  $numberofpassagers=$_POST["numberofpassagers"];
-  $firstname1=cleanInput($_POST["firstname1"]);
-  $lastname1=cleanInput($_POST["lastname1"]);
+  // Safe access to $_POST: returns '' when the key is missing or is not a plain string
+  $post = function(string $key): string {
+    return (isset($_POST[$key]) and is_string($_POST[$key])) ? $_POST[$key] : '' ;
+  } ;
+  $language=cleanInput($post("form_language"));
+  $typeofgift=cleanInput($post("typeofgift"));
+  $numberofpassagers=$post("numberofpassagers");
+  $firstname1=cleanInput($post("firstname1"));
+  $lastname1=cleanInput($post("lastname1"));
   $nomdemandeur=$firstname1." ".$lastname1;
-  $firstname2=cleanInput($_POST["firstname2"]);
-  $lastname2=cleanInput($_POST["lastname2"]);
+  $firstname2=cleanInput($post("firstname2"));
+  $lastname2=cleanInput($post("lastname2"));
   $nomdestinataire=$firstname2." ".$lastname2;
   $circuitnumber=0;
-  if(isset($_POST["circuit"])) {
-    $circuitnumber=$_POST["circuit"]+1;
+  if($post("circuit") !== "") {
+    // Non-numeric values would throw a TypeError in PHP 8
+    $circuitnumber=(is_numeric($post("circuit"))) ? intval($post("circuit"))+1 : 0;
   }
   $circuit=circuit_name($circuitnumber);
   $valeur_bon=0.0;
-  if(isset($_POST["valeur_bon"])) {
-    $valeur_bon=$_POST["valeur_bon"];
+  if($post("valeur_bon") !== "") {
+    $valeur_bon=$post("valeur_bon");
   }
-  $valeur_bon_libre=$_POST["valeur_bon_libre"];
-  $valeur_versement=$_POST["valeur_virement"];
+  $valeur_bon_libre=$post("valeur_bon_libre");
+  $valeur_versement=$post("valeur_virement");
   $destinataire_option_name="";
-  if(isset($_POST["nom_destinataire"])) {
-    $destinataire_option_name=cleanInput($_POST["nom_destinataire"]);
+  if($post("nom_destinataire") !== "") {
+    $destinataire_option_name=cleanInput($post("nom_destinataire"));
   }
-  $rue=cleanInput($_POST["rue"]);
-  $codepostal=cleanInput($_POST["codepostal"]);
-  $ville=cleanInput($_POST["ville"]);
-  $pays=cleanInput($_POST["pays"]);
-  $contactmail=cleanInput($_POST["contactmail"]);
-  $contactphone=cleanInput($_POST["contactphone"]);
-  $destinatairemail=cleanInput($_POST["destinatairemail"]);
-  $destinatairephone=cleanInput($_POST["destinatairephone"]);
-  $voldansles12mois=$_POST["voldansles12mois"];
-  $remarque=cleanInput($_POST["remarque"]);
-  $messageforgift=cleanInput($_POST["message"]);
+  $rue=cleanInput($post("rue"));
+  $codepostal=cleanInput($post("codepostal"));
+  $ville=cleanInput($post("ville"));
+  $pays=cleanInput($post("pays"));
+  $contactmail=cleanInput($post("contactmail"));
+  $contactphone=cleanInput($post("contactphone"));
+  $destinatairemail=cleanInput($post("destinatairemail"));
+  $destinatairephone=cleanInput($post("destinatairephone"));
+  $voldansles12mois=$post("voldansles12mois");
+  $remarque=cleanInput($post("remarque"));
+  $messageforgift=cleanInput($post("message"));
   $rapcsmember="non";
   if($voldansles12mois=="oui") {
     $rapcsmember="oui";
@@ -143,7 +147,8 @@ function rapcs_offrir_confirmation() {
       $codepostal,
       $ville,
       $pays)) {
-        journalise(0, 'D', "Discovery flight ($typeofgift) Bad input : aborted") ;
+        journalise(0, 'D', "Discovery flight ($typeofgift) Bad input : aborted (contact mail=" . substr($contactmail, 0, 100) . ")") ;
+        print('<div class="alert alert-danger" role="alert">Votre demande n\'a pas pu être traitée : vérifiez le type de bon et les adresses e-mail, puis réessayez. Ou contactez reservation@spa-aviation.be</div>') ;
         return;
       }
 
@@ -219,6 +224,14 @@ function chechFlyInputs(
 ) 
 {
     if($typeofgift=="") {
+      return false;
+    }
+    // The customer's address is used as SMTP recipient: it must be one single, valid address
+    // (FILTER_VALIDATE_EMAIL rejects commas, spaces and line breaks => no recipient/header injection)
+    if(filter_var($contactmail, FILTER_VALIDATE_EMAIL) === false) {
+      return false;
+    }
+    if($destinatairemail != "" and filter_var($destinatairemail, FILTER_VALIDATE_EMAIL) === false) {
       return false;
     }
     return true;
@@ -363,16 +376,20 @@ function sendConfirmationMails($reference, $typeofgift, $contactmail, $htmlConfi
   $to = 'reservation@spa-aviation.be';
   $replyto='reservation@spa-aviation.be';
   $sender='reservation@spa-aviation.be';
+  // Let's have clean MIME headers
+  $smtp_headers = "From: $from\r\nTo: $to\r\nReply-To: $replyto\r\n";
+  $smtp_headers .= "MIME-Version: 1.0\r\nContent-Type: text/html; charset=UTF-8\r\n" ;
 
-  $head='<head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"></head>';
-  $MessageAnswerBody='<html>'.$head.'<body><p></p>'.$htmlConfirmation."<p>/<p></body></html>";
+  $html_head='<head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"></head>';
+  $MessageAnswerBody='<html>'.$html_head.'<body><p></p>'.$htmlConfirmation."<p>/<p></body></html>";
   smtp_mail($contactmail, "Confirmation ($reference): ".$subject, $MessageAnswerBody);
   //wp_mail_attachment($contactmail, $sender, "", $replyto, "Confirmation ($reference): ".$subject, $MessageAnswerBody,"", "", "");
-  //journalise(0, "I", "Bon Cadeau $reference: New reservation by $contactmail, referer $_SERVER[HTTP_REFERER]") ;
+  journalise(0, "I", "Bon Cadeau $reference: New reservation by $contactmail, referer " . ($_SERVER['HTTP_REFERER'] ?? '')) ;
 
-  smtp_mail($sender, "Confirmation ($reference): ".$subject, $MessageAnswerBody);
-  smtp_mail("renevandevelde7@gmail.com", "Confirmation ($reference): ".$subject, $MessageAnswerBody);
-  smtp_mail("patrick.reginster@me.com", "Confirmation ($reference): ".$subject, $MessageAnswerBody);
+  smtp_mail($sender, "Confirmation ($reference): ".$subject, $MessageAnswerBody, $smtp_headers);
+  smtp_mail("renevandevelde7@gmail.com", "Confirmation ($reference): ".$subject, $MessageAnswerBody, $smtp_headers);
+  smtp_mail("patrick.reginster@me.com", "Confirmation ($reference): ".$subject, $MessageAnswerBody, $smtp_headers);
+  smtp_mail("eric.vyncke@uliege.be", "Confirmation ($reference): ".$subject, $MessageAnswerBody, $smtp_headers);
 }
 
 //Create output message 
