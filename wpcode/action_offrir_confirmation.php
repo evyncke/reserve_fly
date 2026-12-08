@@ -59,9 +59,6 @@ src="https://www.facebook.com/tr?id=<?=META_PIXEL_ID?>&ev=PageView&noscript=1" /
 </head>
 <body style="background-color:#103B5C;">
 <?php
-
-
-
 print("<h1 class=\"display-6 fw-bold mt-4 mb-2\" style=\"color:white;\">Confirmation d'un bon cadeau</h1>");
 print('<div class="container">');
 rapcs_offrir_confirmation();
@@ -174,7 +171,7 @@ function rapcs_offrir_confirmation() {
   // Trigger a Meta pixel purchase event
   if ($reference != '') {
     print("<script>fbq('track', 'Purchase', " .
-            json_encode(['value' => (float)$valeur_versement, 'currency' => 'EUR']) .
+            json_encode(['value' => (float) $valeur_versement, 'currency' => 'EUR']) .
             ", {eventID: " . json_encode($reference) . "});</script>");
   }
   //Create output message 
@@ -389,7 +386,8 @@ function sendConfirmationMails($reference, $typeofgift, $contactmail, $htmlConfi
   smtp_mail($sender, "Confirmation ($reference): ".$subject, $MessageAnswerBody, $smtp_headers);
   smtp_mail("renevandevelde7@gmail.com", "Confirmation ($reference): ".$subject, $MessageAnswerBody, $smtp_headers);
   smtp_mail("patrick.reginster@me.com", "Confirmation ($reference): ".$subject, $MessageAnswerBody, $smtp_headers);
-  smtp_mail("eric.vyncke@uliege.be", "Confirmation ($reference): ".$subject, $MessageAnswerBody, $smtp_headers);
+  smtp_mail("eric.vyncke@uliege.be", "Copie Confirmation ($reference): ".$subject, $MessageAnswerBody, $smtp_headers);
+  smtp_mail($to, "Simplified Confirmation ($reference)", "Vous avez une nouvelle reservation", "From: $from\r\nTo: $to\r\nMIME-Version: 1.0\r\nContent-Type: text/plain\r\n");
 }
 
 //Create output message 
