@@ -467,7 +467,7 @@ function journalise(int $userId, string $severity, string $message) {
 	if ($table_journal == '') $table_journal = 'rapcs_journal' ;
 
 	if (! ($mysqli_link instanceof mysqli)) { // Naive ? attempt to reconnect in case of lost connection... or Wordpress wpcode 'non-global'
-		require_once ('/home/spaavie/www/resa/auth.php');
+		require __DIR__ . '/auth.php' ; // Not require_once: it may have been loaded in another function scope, leaving the globals ($db_*) unset
 		$mysqli_link = mysqli_connect($db_host, $db_user, $db_password) ;
 		if (! $mysqli_link) die("Impossible de se connecter a MySQL: " . mysqli_connect_error()) ;
 		if (! mysqli_select_db($mysqli_link, $db_name)) die("Impossible d'ouvrir la base de donnees: " . mysqli_error($mysqli_link)) ;
@@ -559,6 +559,11 @@ function cleanHTML(string|null $s): string {
 		return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+$smtp_from_included = $smtp_from ?? null ; // auth.php may have set it as a local variable (dbi.php included in a function), 'global' below would hide it
+global $smtp_info, $smtp_from, $mime_preferences, $mail ; // Ensure that this variable is really global even when dbi.php was included in a function... (e.g, wpcode in Wordpress)
+
+if ($smtp_from_included !== null) $smtp_from = $smtp_from_included ;
+
 // SMTP server name, port, user/passwd
 $smtp_info['host'] = $smtp_host ;
 $smtp_info['localhost'] = $smtp_localhost ;
@@ -569,6 +574,7 @@ $smtp_info['secure'] = $smtp_secure ;
 $smtp_info['password'] = $smtp_password ;
 $smtp_info['debug'] = False;
 $smtp_info['persist'] = True;
+
 $mail = NULL ;
 
 $mime_preferences = array(
@@ -579,66 +585,79 @@ $mime_preferences = array(
     "line-break-chars" => "\n"
 );
 
-global $amtp_info, $mime_preferences, $mail ; // Ensure that this variable is really global even when dbi.php was included in a function... (e.g, wpcode in Wordpress)
+// RFC 2047: encode only what must be (non-ASCII), and never inside structured headers
+// (e.g., the charset/boundary parameters of Content-Type or the <addr-spec> of address headers)
+function smtp_encode_header(string $name, string $value): string {
+	if (mb_check_encoding($value, 'ASCII')) return $value ;
+	if (in_array($name, ['From', 'To', 'Cc', 'Reply-To', 'Sender'])) { // Encode only the display names
+		$result = [] ;
+		foreach (preg_split('/,(?=(?:[^"]*"[^"]*")*[^"]*$)/', $value) as $address) {
+			$address = trim($address) ;
+			if (!mb_check_encoding($address, 'ASCII') and preg_match('/^(.*?)\s*<([^>]*)>$/s', $address, $matches))
+				$address = trim(mb_encode_mimeheader(trim($matches[1], " \t\""), 'UTF-8', 'Q') . " <$matches[2]>") ;
+			$result[] = $address ;
+		}
+		return implode(', ', $result) ;
+	}
+	if (in_array($name, ['Content-Type', 'Content-Disposition', 'Content-Transfer-Encoding', 'Return-Path', 'Message-Id',
+			'References', 'In-Reply-To', 'Mime-Version', 'Date', 'Auto-Submitted'])) return $value ;
+	return mb_encode_mimeheader($value, 'UTF-8', 'Q') ;
+}
 
 function smtp_mail(string $smtp_to, string $smtp_subject, string $smtp_body, ?string $str_headers = null) {
 	require_once 'PEAR.php';
 	require_once 'Mail.php';
 
-	global $smtp_from, $smtp_return_path, $smtp_info, $mime_preferences ;
+	global $smtp_from, $smtp_info ;
 	global $mail, $userId, $originUserId ;
 	
 	$str_headers = $str_headers ?? '';
+	$headers = [] ;
 
 	if (! isset($mail) or $mail == NULL or $smtp_info['persist'] == False) {
 		$mail = Mail::factory('smtp', $smtp_info) ;
 		if (PEAR::isError($mail)) {
-			journalise($userId, 'E', "Mail::factory() failed: " . $mail->getMessage()) ;
+			journalise($userId ?? 0, 'E', "Mail::factory() failed: " . $mail->getMessage()) ;
 			$mail = NULL ; // otherwise the persisted error object would be reused on the next call
 			return false ;
 		}
 	}
 	PEAR::setErrorHandling(PEAR_ERROR_EXCEPTION) ; // Force an exception to be trapped
 
-	// $smtp_to could be an array, so, let flatten it in to ',' separated email address
-    // $smtp_to = implode(',', $smtp_to) ;
+	// Prevent header/recipient injection: no line break is allowed in those values
+	$smtp_to = trim(preg_replace('/[\r\n]+/', ' ', $smtp_to)) ;
+	$smtp_subject = trim(preg_replace('/[\r\n]+/', ' ', $smtp_subject)) ;
 	// Let's build the default SMTP headers, they could be overwritten by $str_headers
-	if (isset($smtp_from) and $smtp_from != '') $headers['From'] = $smtp_from ;
-	$headers['To'] = $smtp_to ;
-	if (mb_check_encoding($smtp_subject, 'ASCII')) // Text needs to be encoded as it is not pure ASCII
-		$headers['Subject'] = $smtp_subject ;
-	else {
-		$header_value = '' ;
-		foreach (explode(" ", $smtp_subject) as $word)
-			if (mb_check_encoding($word, 'ASCII'))
-				$header_value .= " $word" ;
-			else {
-				$word = '=?utf-8?Q?' . quoted_printable_encode($word) . '_?=' ; // Adding a '_' at the end to replace a word-encoded space
-				$header_value .= "\r\n $word" ; // split on multiple lines to ensure lines are not longer than 76 characters
-			}
-		$headers['Subject'] = trim($header_value) ;
-	}
-	$headers['MIME-Version'] = '1.0' ;
-	$headers['Message-ID'] = '<' . sha1(microtime()) . '@' . $smtp_info['localhost'] . '>' ;
+	if (isset($smtp_from) and $smtp_from != '') $headers['From'] = smtp_encode_header('From', trim(preg_replace('/[\r\n]+/', ' ', $smtp_from))) ;
+	$headers['To'] = smtp_encode_header('To', $smtp_to) ;
+	$headers['Subject'] = smtp_encode_header('Subject', $smtp_subject) ;
+	$headers['Mime-Version'] = '1.0' ;
+	$headers['Message-Id'] = '<' . sha1(microtime()) . '@' . $smtp_info['localhost'] . '>' ;
 	$headers['Date'] = date('r') ;
 	$headers['Auto-Submitted'] = 'auto-generated' ;
 	// Override the default headers generated above by the ones passed as parameters
-	// Just beware of character case in headers...
-	foreach (explode( "\r\n", $str_headers) as $header_line) {
-			$token = explode(':', $header_line, 2) ;
-			if ($token[0] != '' and $token[1] != '') {
-				// Ensure that only US-ASCII is actually used in the SMTP headers cfr RFC 2047 else use Q-encoding
-				// https://dogmamix.com/MimeHeadersDecoder/
-				$header_value = '' ;
-				foreach (explode(" ", $token[1]) as $word)
-					if (mb_check_encoding($word, 'ASCII'))
-						$header_value .= " $word" ;
-					else {
-						$word = '=?utf-8?Q?' . quoted_printable_encode($word) . '_?=' ; // Adding a '_' at the end to replace a word-encoded space
-						$header_value .= "\r\n $word" ; // split on multiple lines to ensure lines are not longer than 76 characters
-					}
-				$headers[$token[0]] = trim($header_value) ;
-			}
+	// Header names are normalized (e.g., 'MIME-version' => 'Mime-Version') to avoid duplicates
+	$header_lines = [] ;
+	foreach (preg_split('/\r\n|\r|\n/', $str_headers) as $header_line) {
+		if ($header_line === '') continue ;
+		if (($header_line[0] === ' ' or $header_line[0] === "\t") and $header_lines) // Folded header line
+			$header_lines[count($header_lines) - 1] .= ' ' . trim($header_line) ;
+		else
+			$header_lines[] = $header_line ;
+	}
+	$seen_headers = [] ;
+	foreach ($header_lines as $header_line) {
+		$token = explode(':', $header_line, 2) ;
+		if (count($token) < 2) continue ;
+		$name = ucwords(strtolower(trim($token[0])), '-') ;
+		$value = trim($token[1]) ;
+		if ($name === '' or $value === '' or $name === 'Bcc') continue ; // Bcc must never appear in the headers, recipients are in $smtp_to
+		$value = smtp_encode_header($name, $value) ;
+		if (isset($seen_headers[$name]) and in_array($name, ['To', 'Cc', 'Reply-To'])) // Several lines for the same address header
+			$headers[$name] .= ', ' . $value ;
+		else
+			$headers[$name] = $value ;
+		$seen_headers[$name] = true ;
 	}
 	// This handling must be done after processing headers as parameters as guessing MIME type is just a 2nd guess and we should change the HTML content only when unsure
 	if (!isset($headers['Content-Type']) or $headers['Content-Type'] == '') {
@@ -648,11 +667,27 @@ function smtp_mail(string $smtp_to, string $smtp_subject, string $smtp_body, ?st
 		$MIME_subtype = ($is_HTML) ? 'html' : 'plain' ;
 		$headers['Content-Type'] = "text/$MIME_subtype; charset=UTF-8" ;
 	}
-	if (stripos($headers['Content-Type'], 'html') !== 0) { // Let's even be more canonical for HTML
+	$is_multipart = preg_match('~^\s*multipart/~i', $headers['Content-Type']) === 1 ; // The body is then already MIME-structured
+	if (!$is_multipart and stripos($headers['Content-Type'], 'html') !== false) { // Let's even be more canonical for HTML
 		if (stripos($smtp_body, '<body') === FALSE)
 			$smtp_body = "<body lang=\"fr\">\n$smtp_body\n</body>" ;
 		if (stripos($smtp_body, '<html') === FALSE)
 			$smtp_body = "<html>\n$smtp_body\n</html>" ;
+	}
+	if (stripos($headers['Content-Type'], 'utf-8') !== false) { // Let's ensure that the characters are in UTF-8
+	    // Make sure the input is valid UTF-8
+		if (!mb_check_encoding($smtp_body, 'UTF-8')) {
+			$smtp_body = mb_convert_encoding($smtp_body, 'UTF-8', 'UTF-8, ISO-8859-1'); // Guessing that it is in the good old Windows charset
+    	}
+	}
+	if (!$is_multipart and !isset($headers['Content-Transfer-Encoding'])) { // Use quoted printable is no transfer encoding is set
+		$headers['Content-Transfer-Encoding'] = 'quoted-printable' ;
+		// Canonical CRLF line endings, and end with one
+    	$smtp_body = preg_replace('/\r\n|\r|\n/', "\r\n", $smtp_body);
+		if (!str_ends_with($smtp_body, "\r\n")) {
+			$smtp_body .= "\r\n";
+		}
+		$smtp_body = quoted_printable_encode($smtp_body) ;
 	}
 	if ($smtp_info['debug']) {
 			print("Debug information in smtp_mail()\n") ;
@@ -661,18 +696,17 @@ function smtp_mail(string $smtp_to, string $smtp_subject, string $smtp_body, ?st
 			print("End of debug information in smtp_mail()\n") ;
 	}
 
-	if ($smtp_to == 'reservation@spa-aviation.be') journalise($userId, 'D', 'About to mail->send() reservation@spa-aviation.be') ;
-
 	try {
 		# $smtp_to an array or a string with comma separated recipients.
 		$mail->send($smtp_to, $headers, $smtp_body);
 	} 
 	catch(Exception $e) {
 		journalise(0, 'D', 'Cannot send mail') ;
-  		journalise($originUserId, 'E', "Cannot send mail to '$smtp_to': " . $e->getMessage() . '(' . $e->getCode() . ')');
+  		journalise($originUserId ?? 0, 'E', "Cannot send mail to '$smtp_to': " . $e->getMessage() . '(' . $e->getCode() . ')');
+		$mail = NULL ;
   		return False ;
 	}
-	journalise($userId, "D", "Email sent to '$smtp_to' with subject: '" . $headers['Subject'] . "'") ;
+	journalise($userId ?? 0, "D", "Email sent to '$smtp_to' with subject: '" . $headers['Subject'] . "'") ;
 	return True ;
 }
 
