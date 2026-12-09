@@ -1,6 +1,7 @@
 <?php
 // Need to get the META_PIXEL_ID and journalise()
-require_once ('/home/spaavie/www/resa/dbi.php');
+//PRE//require_once ('/home/spaavie/www/resa/dbi.php');
+require_once ('/home/spaavie/www/resa/auth.php');
 
 function rapcs_offrir($reservationType, $circuit) {
 //echo "<br>wpcode_offrir_init_if:started: $reservationType<br>";
@@ -75,7 +76,7 @@ switch ($circuit) {
     $selectedcircuit="selected";
 }
 // Check and log whether this page was reached via an AD campaign
-check_ad_markers() ;
+//PRE//check_ad_markers() ;
 ?>
 <img height="1" width="1" style="display:none"
 src="https://www.facebook.com/tr?id=<?=META_PIXEL_ID?>&ev=PageView" />
