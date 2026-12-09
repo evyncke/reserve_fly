@@ -370,24 +370,31 @@ function sendConfirmationMails($reference, $typeofgift, $contactmail, $htmlConfi
   $subject = 'Bon cadeau: Type '.$typeofgift;
   // Mail adresses
   $from='reservation@spa-aviation.be';
-  $to = 'reservation@spa-aviation.be';
   $replyto='reservation@spa-aviation.be';
   $sender='reservation@spa-aviation.be';
-  // Let's have clean MIME headers
-  $smtp_headers = "From: $from\r\nTo: $to\r\nReply-To: $replyto\r\n";
-  $smtp_headers .= "MIME-Version: 1.0\r\nContent-Type: text/html; charset=UTF-8\r\n" ;
 
   $html_head='<head><meta http-equiv="Content-Type" content="text/html; charset=utf-8"><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"></head>';
   $MessageAnswerBody='<html>'.$html_head.'<body><p></p>'.$htmlConfirmation."<p>/<p></body></html>";
+
+  // Let's have clean MIME headers
+  $smtp_headers = "From: $from\r\nTo: $contactmail\r\nReply-To: $replyto\r\n";
+  $smtp_headers .= "MIME-Version: 1.0\r\nContent-Type: text/html; charset=UTF-8\r\n" ;
   smtp_mail($contactmail, "Confirmation ($reference): ".$subject, $MessageAnswerBody);
   //wp_mail_attachment($contactmail, $sender, "", $replyto, "Confirmation ($reference): ".$subject, $MessageAnswerBody,"", "", "");
   journalise(0, "I", "Bon Cadeau $reference: New reservation by $contactmail, referer " . ($_SERVER['HTTP_REFERER'] ?? '')) ;
 
+  // Let's have clean MIME headers and avoid $sender sending to $sender (which would be rejected by some SMTP servers)
+  $smtp_headers = "From: no-reply@spa-aviation.be\r\nTo: $sender\r\nReply-To: webmaster@spa-aviation.be\r\n";
+  $smtp_headers .= "MIME-Version: 1.0\r\nContent-Type: text/html; charset=UTF-8\r\n" ;
   smtp_mail($sender, "Confirmation ($reference): ".$subject, $MessageAnswerBody, $smtp_headers);
+
+  // Let's have clean MIME headers and avoid $sender sending to $sender (which would be rejected by some SMTP servers)
+  $smtp_headers = "From: reservation@spa-aviation.be\r\nReply-To: reservation@spa-aviation.be\r\n";
+  $smtp_headers .= "MIME-Version: 1.0\r\nContent-Type: text/html; charset=UTF-8\r\n" ;
   smtp_mail("renevandevelde7@gmail.com", "Confirmation ($reference): ".$subject, $MessageAnswerBody, $smtp_headers);
   smtp_mail("patrick.reginster@me.com", "Confirmation ($reference): ".$subject, $MessageAnswerBody, $smtp_headers);
   smtp_mail("eric.vyncke@uliege.be", "Copie Confirmation ($reference): ".$subject, $MessageAnswerBody, $smtp_headers);
-  smtp_mail($to, "Simplified Confirmation ($reference)", "Vous avez une nouvelle reservation", "From: $from\r\nTo: $to\r\nMIME-Version: 1.0\r\nContent-Type: text/plain\r\n");
+  smtp_mail("reservation@spa-aviation.be", "Simplified Confirmation ($reference)", "Vous avez une nouvelle reservation", "From: no-reply@spa-aviation.be\r\nTo: reservation@spa-aviation.be\r\nMIME-Version: 1.0\r\nContent-Type: text/plain\r\n");
 }
 
 //Create output message 
@@ -434,7 +441,7 @@ function createOutputMessage(
                   <div class="col-12 col-xl-9 col-xxl-8">
                     <header class="bg-success bg-gradient text-white rounded-top-4 p-4 p-md-5">
                       <div class="d-flex align-items-center gap-3">
-                        <div class="alert alert-success text-primary rounded-3 p-1 fs-3" aria-hidden="true"><img width="70px" height="70px" src="https://www.spa-aviation.be/logo_rapcs_512x512.png"></img></div>
+                        <div class="alert alert-success text-primary rounded-3 p-1 fs-3" aria-hidden="true"><img width="70px" height="70px" src="https://www.spa-aviation.be/logo_rapcs_512x512.png" alt="Logo RAPCS"></img></div>
                         <div>
                           <div class="fw-bold text-uppercase">Royal Aéro Para Club de Spa asbl</div>
                           <div class="fw-bold text-white-50 small">BON CADEAU</div>
@@ -562,7 +569,7 @@ function createOutputMessage(
                         <p class="small text-secondary mb-0">Vérifiez les informations du bénéficiaire et le montant dans votre application avant de valider le paiement. Le QR-code ne constitue pas une preuve de paiement.</p>
                       </div>
                       <div class="col-md-5 text-center">';
-                      $htmlString.='<img src="'.SITE_URL."qr-code.php?cht=qr&chs=200x200&&chl=".urlencode($epcURI).'">';
+                      $htmlString.='<img src="'.SITE_URL."qr-code.php?cht=qr&chs=200x200&&chl=".urlencode($epcURI).'" alt="QR code pour paiement du bon cadeau">';
 
         $htmlString.='</div>
                     </div>
