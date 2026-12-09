@@ -176,7 +176,7 @@ function mail_attachment($mailto, $from_mail, $from_name, $replyto, $subject, $m
 		//echo("Mail:From=".$from_mail."<br/>");
 		//echo("Mail:Mailto=".$mailto."<br/>");
         if($filecontent == "") {
-		   $headers="";
+		   $headers="To: $mailto\r\n";
 		   if($from_mail != "") {
 		      $headers .= "From: ".$from_mail."\r\n";
 	       }
@@ -196,7 +196,7 @@ function mail_attachment($mailto, $from_mail, $from_name, $replyto, $subject, $m
 	    }
 	    else {
 			//echo("mail_attachment 3 : filecontent=".$filecontent."<br/>");
-			$headers="";
+			$headers="To: $mailto\r\n";
 		    //$headers = "From: vol.decouverte \r\n";
 	        if($from_mail != "") {
 	          $headers .= "From: ".$from_mail."\r\n";

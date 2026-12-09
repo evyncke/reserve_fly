@@ -588,7 +588,6 @@ function smtp_mail(string $smtp_to, string $smtp_subject, string $smtp_body, ?st
 	global $smtp_from, $smtp_return_path, $smtp_info, $mime_preferences ;
 	global $mail, $userId, $originUserId ;
 	
-	if ($smtp_to == 'reservation@spa-aviation.be') journalise($userId, 'D', 'Start of smtp_mail() for reservation@spa-aviation.be') ;
 	$str_headers = $str_headers ?? '';
 
 	if (! isset($mail) or $mail == NULL or $smtp_info['persist'] == False) {
@@ -622,6 +621,7 @@ function smtp_mail(string $smtp_to, string $smtp_subject, string $smtp_body, ?st
 	$headers['MIME-Version'] = '1.0' ;
 	$headers['Message-ID'] = '<' . sha1(microtime()) . '@' . $smtp_info['localhost'] . '>' ;
 	$headers['Date'] = date('r') ;
+	$headers['Auto-Submitted'] = 'auto-generated' ;
 	// Override the default headers generated above by the ones passed as parameters
 	// Just beware of character case in headers...
 	foreach (explode( "\r\n", $str_headers) as $header_line) {
@@ -647,7 +647,6 @@ function smtp_mail(string $smtp_to, string $smtp_subject, string $smtp_body, ?st
 		$is_HTML = $smtp_body != $plain_text_body ;
 		$MIME_subtype = ($is_HTML) ? 'html' : 'plain' ;
 		$headers['Content-Type'] = "text/$MIME_subtype; charset=UTF-8" ;
-//		$headers['X-EVY-Debug'] = "Unspecified content-type, guessing $MIME_subtype" ;
 	}
 	if (stripos($headers['Content-Type'], 'html') !== 0) { // Let's even be more canonical for HTML
 		if (stripos($smtp_body, '<body') === FALSE)
@@ -656,8 +655,10 @@ function smtp_mail(string $smtp_to, string $smtp_subject, string $smtp_body, ?st
 			$smtp_body = "<html>\n$smtp_body\n</html>" ;
 	}
 	if ($smtp_info['debug']) {
+			print("Debug information in smtp_mail()\n") ;
 			print_r($headers) ;
 			print("Enveloppe To: $smtp_to\n") ;
+			print("End of debug information in smtp_mail()\n") ;
 	}
 
 	if ($smtp_to == 'reservation@spa-aviation.be') journalise($userId, 'D', 'About to mail->send() reservation@spa-aviation.be') ;

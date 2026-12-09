@@ -394,7 +394,9 @@ function sendConfirmationMails($reference, $typeofgift, $contactmail, $htmlConfi
   smtp_mail("renevandevelde7@gmail.com", "Confirmation ($reference): ".$subject, $MessageAnswerBody, $smtp_headers);
   smtp_mail("patrick.reginster@me.com", "Confirmation ($reference): ".$subject, $MessageAnswerBody, $smtp_headers);
   smtp_mail("eric.vyncke@uliege.be", "Copie Confirmation ($reference): ".$subject, $MessageAnswerBody, $smtp_headers);
-  smtp_mail("reservation@spa-aviation.be", "Simplified Confirmation ($reference)", "Vous avez une nouvelle reservation", "From: no-reply@spa-aviation.be\r\nTo: reservation@spa-aviation.be\r\nMIME-Version: 1.0\r\nContent-Type: text/plain\r\n");
+  $smtp_headers = "From: no-reply@spa-aviation.be\r\nTo: reservation@spa-aviation.be\r\n" ;
+  $smtp_headers .= "MIME-Version: 1.0\r\nContent-Type: text/plain\r\n" ;
+  smtp_mail("reservation@spa-aviation.be", "Simplified Confirmation ($reference)", "Vous avez une nouvelle reservation", $smtp_headers);
 }
 
 //Create output message 
