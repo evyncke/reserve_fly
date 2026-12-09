@@ -551,7 +551,7 @@ function createOutputMessage(
                       <span class="display-6 fw-bold text-primary">'.$valeur_versement.' €</span>
                     </div>
                     <div class="alert alert-info mb-4">
-                      Le bon cadeau est payable à l`avance par virement bancaire. Il sera envoyé par la poste à l`adresse de livraison indiquée ci-dessus. Comptez 10 jours pour la procédure administrative.
+                      Le bon cadeau est payable à l`avance par virement bancaire. Nous l’envoyons en pdf par mail ou par la poste à l’adresse de livraison.
                     </div>
                     <h3 class="h6">Coordonnées bancaires</h3>
                     <div class="table-responsive">
