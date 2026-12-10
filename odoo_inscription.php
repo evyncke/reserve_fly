@@ -47,6 +47,7 @@ $username="";
 $password="Rapcs123!";
 $datenaissance="";
 $email="";
+$odooid="";
 $telephone="";
 $adresse="";
 $codepostal="";
@@ -81,6 +82,7 @@ if (isset($_REQUEST['createmember']) and $_REQUEST['createmember'] == 'create') 
     $password=requestValue('password');
     $datenaissance=requestValue('datenaissance');
     $email=requestValue('email');
+    $odooid=requestValue('odooid');
     $telephone=requestValue('telephone');
     $adresse=requestValue('adresse');
     $codepostal=requestValue('codepostal');
@@ -116,6 +118,7 @@ if (isset($_REQUEST['createmember']) and $_REQUEST['createmember'] == 'create') 
             $password,
             $datenaissance,
             $email,
+            $odooid,
             $telephone,
             $adresse,
             $codepostal,
@@ -185,6 +188,12 @@ if (isset($_REQUEST['createmember']) and $_REQUEST['createmember'] == 'create') 
 	<label for="id_email" class="col-12 col-md-3 col-form-label">&nbsp;Email:</label>
 	<div class="col-12 col-md-6">
  		<input type="email" class="form-control" name="email" id="id_email" required autocomplete="off" placeholder="e-mail address" value="<?=$email?>">
+	</div> <!-- col -->
+</div> <!-- row -->
+<div class="row mb-3">
+	<label for="id_odooid" class="col-12 col-md-3 col-form-label">&nbsp;odoo_id (Si le nouveau membre existe déjà dans ODOO):</label>
+	<div class="col-12 col-md-6">
+ 		<input type="texte" class="form-control" name="odooid" id="id_odooid" autocomplete="off" placeholder="odooid (si existe déjà)" value="<?=$odooid?>">
 	</div> <!-- col -->
 </div> <!-- row -->
 <div class="row mb-3">

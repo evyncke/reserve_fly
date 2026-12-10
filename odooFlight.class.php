@@ -2012,6 +2012,7 @@ function OF_CreateNewMember(
             $password,
             $datenaissance,
             $email,
+            $odooid,
             $telephone,
             $adresse,
             $codepostal,
@@ -2114,6 +2115,7 @@ $table_membership_fees = 'rapcs_bk_fees' ;
         password=$password<br>
         datenaissance=$datenaissance<br>
         email=$email<br>
+        odooid=$odooid<br>
         telephone=$telephone<br>
         adresse=$adresse<br>
         codepostal=$codepostal<br>
@@ -2280,6 +2282,7 @@ $table_membership_fees = 'rapcs_bk_fees' ;
             $prenom,
             $nom,
             $email,
+            $odooid,
             $telephone,
             $adresse,
             $codepostal,
@@ -2294,6 +2297,7 @@ $table_membership_fees = 'rapcs_bk_fees' ;
             0, // Pas de jom_id pour une societe
             "",
             $nomsociete,
+            "",
             "",
             "",
             $adressesociete,
@@ -2331,6 +2335,7 @@ $table_membership_fees = 'rapcs_bk_fees' ;
 //============================================
 // Function: OF_AddPartnerInOdoo
 // Purpose: Create a new partner in odoo
+// $odooid!="" -> The partner already exists in ODOO
 //============================================
 
 function OF_AddPartnerInOdoo(
@@ -2338,6 +2343,7 @@ function OF_AddPartnerInOdoo(
             $prenom,
             $nom,
             $email,
+            $odooid,
             $telephone,
             $adresse,
             $codepostal,
@@ -2346,40 +2352,41 @@ function OF_AddPartnerInOdoo(
     ) 
 {
     global $mysqli_link,$table_person,$userId;
-    //print("OF_AddPartnerInOdoo:started<br>");
-    // Let's create a Odoo partner/client on request
-    // Is the Jom_is defined?
-    $result = mysqli_query($mysqli_link, "SELECT * FROM $table_person WHERE jom_id = $jom_id")
-        or journalise($userId, "F", "Cannot read $table_person for #$jom_id: " . mysqli_error($mysqli_link)) ;
-    $row = mysqli_fetch_array($result) 
-        or journalise($userId, "F", "User $jom_id not found") ;
+    if($odooid=="") {
+        //print("OF_AddPartnerInOdoo:started<br>");
+        // Let's create a Odoo partner/client on request
+        // Is the Jom_is defined?
+        $result = mysqli_query($mysqli_link, "SELECT * FROM $table_person WHERE jom_id = $jom_id")
+            or journalise($userId, "F", "Cannot read $table_person for #$jom_id: " . mysqli_error($mysqli_link)) ;
+        $row = mysqli_fetch_array($result) 
+            or journalise($userId, "F", "User $jom_id not found") ;
 
-    $countryid=20; // Belgique
-    if($pays=="Luxembourg") $countryid=133;
-    if($pays=="France") $countryid=75;
+        $countryid=20; // Belgique
+        if($pays=="Luxembourg") $countryid=133;
+        if($pays=="France") $countryid=75;
 
-    //Add the partner in Odoo
+        //Add the partner in Odoo
 
-    $student_tag = GetOdooCategory('Student') ;
-    $pilot_tag = GetOdooCategory('Pilot') ;
-    $member_tag = GetOdooCategory('Member') ;
-  //if(1) return;
+        $student_tag = GetOdooCategory('Student') ;
+        $pilot_tag = GetOdooCategory('Pilot') ;
+        $member_tag = GetOdooCategory('Member') ;
+    //if(1) return;
 
-    $odooClient=OF_GetOdooClient();
-    $odooid = $odooClient->Create('res.partner', array(
-        'name' => db2web("$nom $prenom"),
-        'complete_name' => db2web("$nom $prenom"),
-        'property_account_receivable_id' => GetOdooAccount('400100', db2web("$nom $prenom")) ,
-        'street' => db2web($adresse),
-        'zip' => db2web($codepostal),
-        'city' => db2web($ville),
-        'email' => db2web($email),
-        'phone' => db2web($telephone),
-        'phone' => db2web($telephone),
-        'country_id' => db2web($countryid)
-        //'category_id' => db2web($categoryid);
-    )) ;
-
+        $odooClient=OF_GetOdooClient();
+        $odooid = $odooClient->Create('res.partner', array(
+            'name' => db2web("$nom $prenom"),
+            'complete_name' => db2web("$nom $prenom"),
+            'property_account_receivable_id' => GetOdooAccount('400100', db2web("$nom $prenom")) ,
+            'street' => db2web($adresse),
+            'zip' => db2web($codepostal),
+            'city' => db2web($ville),
+            'email' => db2web($email),
+            'phone' => db2web($telephone),
+            'phone' => db2web($telephone),
+            'country_id' => db2web($countryid)
+            //'category_id' => db2web($categoryid);
+        )) ;
+    }
     // Link the odooid in the rapcs_person table
     mysqli_query($mysqli_link, "UPDATE $table_person SET odoo_id = $odooid WHERE jom_id = $jom_id") 
     or journalise($userId, "E", "Cannot set Odoo customer for user #$row[jom_id]") ;
