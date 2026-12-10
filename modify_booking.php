@@ -217,7 +217,7 @@ if ($response['error'] == '') {
 				$email_recipients .= ", $instructor[email]" ;
 			}
 			if ($booking_type == BOOKING_MAINTENANCE) {
-				$email_header_recipients .= "Cc: $fleetName <$fleetEmail>\r\n" ;
+				$email_header .= "Cc: $fleetName <$fleetEmail>\r\n" ;
 				$email_recipients .= ", $fleetEmail" ;
 			}
 			if ($bccTo != '') {
