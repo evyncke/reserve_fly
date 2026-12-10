@@ -170,9 +170,11 @@ function rapcs_offrir_confirmation() {
 
   // Trigger a Meta pixel purchase event
   if ($reference != '') {
-    print("<script>fbq('track', 'Purchase', " .
-            json_encode(['value' => (float) $valeur_versement, 'currency' => 'EUR']) .
-            ", {eventID: " . json_encode($reference) . "});</script>");
+    print("<script>
+            fbq('track', 'Purchase', " .
+              json_encode(['value' => (float) $valeur_versement, 'currency' => 'EUR']) .
+              ", {eventID: " . json_encode($reference) . "});
+          </script>");
   }
   //Create output message 
   $htmlConfirmation=createOutputMessage(
@@ -391,8 +393,8 @@ function sendConfirmationMails($reference, $typeofgift, $contactmail, $htmlConfi
   // Let's have clean MIME headers and avoid $sender sending to $sender (which would be rejected by some SMTP servers)
   $smtp_headers = "From: reservation@spa-aviation.be\r\nReply-To: reservation@spa-aviation.be\r\n";
   $smtp_headers .= "MIME-Version: 1.0\r\nContent-Type: text/html; charset=UTF-8\r\n" ;
-  smtp_mail("renevandevelde7@gmail.com", "Confirmation ($reference): ".$subject, $MessageAnswerBody, $smtp_headers);
-  smtp_mail("patrick.reginster@me.com", "Confirmation ($reference): ".$subject, $MessageAnswerBody, $smtp_headers);
+  smtp_mail("renevandevelde7@gmail.com", "Copie Confirmation ($reference): ".$subject, $MessageAnswerBody, $smtp_headers);
+  smtp_mail("patrick.reginster@me.com", "Copie Confirmation ($reference): ".$subject, $MessageAnswerBody, $smtp_headers);
   smtp_mail("eric.vyncke@uliege.be", "Copie Confirmation ($reference): ".$subject, $MessageAnswerBody, $smtp_headers);
   $smtp_headers = "From: no-reply@spa-aviation.be\r\nTo: reservation@spa-aviation.be\r\n" ;
   $smtp_headers .= "MIME-Version: 1.0\r\nContent-Type: text/plain\r\n" ;
