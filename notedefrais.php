@@ -1,6 +1,6 @@
 <?php
 /*
-   Copyright 2026 Patrick Reginster (and parly Eric Vyncke for security fixes)
+   Copyright 2026 Patrick Reginster (and parts by Eric Vyncke for security fixes)
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -24,9 +24,9 @@ document attache: 9240 Note_de_frais_16-04-25.pdf
 */
 
 require_once "dbi.php" ;
+MustBeLoggedIn() ;
 require_once "odooFlight.class.php" ;
 require_once "mobile_tools.php" ;
-MustBeLoggedIn() ;
 $notedefraisJSONcontent = file_get_contents('data/notedefrais.json') 
     or journalise($userId, "F", "Erreur: Impossible de lire le fichier data/notedefrais.json") ;
 $notedefraisJSONcontent = str_replace("\n","",$notedefraisJSONcontent);
