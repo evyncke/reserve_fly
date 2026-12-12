@@ -695,13 +695,13 @@ function smtp_mail(string $smtp_to, string $smtp_subject, string $smtp_body, ?st
 			$smtp_body = mb_convert_encoding($smtp_body, 'UTF-8', 'UTF-8, ISO-8859-1'); // Guessing that it is in the good old Windows charset
     	}
 	}
+	// Canonical CRLF line endings, and end with one (also needed for multipart bodies)
+	$smtp_body = preg_replace('/\r\n|\r|\n/', "\r\n", $smtp_body);
+	if (!str_ends_with($smtp_body, "\r\n")) {
+		$smtp_body .= "\r\n";
+	}
 	if (!$is_multipart and !isset($headers['Content-Transfer-Encoding'])) { // Use quoted printable is no transfer encoding is set
 		$headers['Content-Transfer-Encoding'] = 'quoted-printable' ;
-		// Canonical CRLF line endings, and end with one
-    	$smtp_body = preg_replace('/\r\n|\r|\n/', "\r\n", $smtp_body);
-		if (!str_ends_with($smtp_body, "\r\n")) {
-			$smtp_body .= "\r\n";
-		}
 		$smtp_body = quoted_printable_encode($smtp_body) ;
 	}
 	if ($smtp_info['debug']) {
