@@ -26,9 +26,9 @@ $response['error'] = '' ; // Until now: no error :-)
 $plane = (isset($_REQUEST['plane'])) ? trim($_REQUEST['plane']) : '' ;
 if ($plane == '') die("Missing parameter: plane") ;
 $plane = mysqli_real_escape_string($mysqli_link, $plane) ;
-$pilot_id = (isset($_REQUEST['pilotId'])) ? trim($_REQUEST['pilotId']) : '' ;
+$pilot_id = (isset($_REQUEST['pilotId'])) ? intval($_REQUEST['pilotId']) : '' ;
 if (!is_numeric($pilot_id)) die("Bien essaye... pilot: $pilot_id") ;
-$instructor_id = (isset($_REQUEST['instructorId'])) ? trim($_REQUEST['instructorId']) : '' ;
+$instructor_id = (isset($_REQUEST['instructorId'])) ? intval($_REQUEST['instructorId']) : '' ;
 if ($instructor_id) {
         if (!is_numeric($instructor_id)) die("Bien essaye... instructor: $instructor_id") ;
         if ($instructor_id == -1) $instructor_id = "NULL" ;
@@ -38,16 +38,14 @@ $start = mysqli_real_escape_string($mysqli_link, $_REQUEST['start']) ;
 $end = mysqli_real_escape_string($mysqli_link, $_REQUEST['end']) ;
 $comment = mysqli_real_escape_string($mysqli_link, $_REQUEST['comment']) ;
 $comment_db = web2db($comment) ;
-$crew_wanted = mysqli_real_escape_string($mysqli_link, $_REQUEST['crewWanted']) ; // TODO verify the value... should not be empty
-if ($crew_wanted == '' or ! is_numeric($crew_wanted)) $crew_wanted = 0 ;
-$pax_wanted = mysqli_real_escape_string($mysqli_link, $_REQUEST['paxWanted']) ;
-if ($pax_wanted == '' or ! is_numeric($pax_wanted)) $pax_wanted = 0 ;
+$crew_wanted = intval($_REQUEST['crewWanted'] ?? 0) ; // TODO verify the value... should not be empty
+$pax_wanted = intval($_REQUEST['paxWanted'] ?? 0) ;
 $from_apt = mysqli_real_escape_string($mysqli_link, web2db($_REQUEST['fromApt'])) ;
 $via1_apt = mysqli_real_escape_string($mysqli_link, web2db($_REQUEST['via1Apt'])) ;
 $via2_apt = mysqli_real_escape_string($mysqli_link, web2db($_REQUEST['via2Apt'])) ;
 $to_apt = mysqli_real_escape_string($mysqli_link, web2db($_REQUEST['toApt'])) ;
 // booking ID
-$id = trim($_REQUEST['booking']) ;
+$id = intval($_REQUEST['booking']) ;
 if ($id == '') die("Missing parameter: booking") ;
 if (!is_numeric($id)) die("Bien essaye... booking: $id") ;
 
@@ -204,9 +202,11 @@ if ($response['error'] == '') {
 		$email_message .= "<li>Commentaire: $response[previous_comment];</li>\n" ;
 		$email_message .= "</ul>\n" ;
 		if ($test_mode) $email_message .= "<hr><font color=red><B>Ceci est une version de test</b></font>" ;
-		$email_header = "From: $managerName <$smtp_from>\r\n" ;
+		// Same sender and organizer as the invitation sent by create_booking.php, else the mail clients ignore the update
+		$invitation_sender = 'no-reply@spa-aviation.be' ;
+		$email_header = "From: " . mail_mailbox($managerName, $invitation_sender) . "\r\n" ;
 		if (!$test_mode) {
-			$email_header .= "To: $pilot[name] <$pilot[email]>\r\n" ;
+			$email_header .= "To: " . mail_mailbox($pilot['name'], $pilot['email']) . "\r\n" ;
 			$email_recipients = $pilot['email'] ;
 			if ($pilot_id != $userId and $booker['email'] != '') {
 				$email_header .= "Cc: $booker[name] <$booker[email]>\r\n" ;
@@ -228,6 +228,27 @@ if ($response['error'] == '') {
 		$email_header .= "References: <booking-$booking_id@$smtp_localhost>\r\n" ;
 		$email_header .= "In-Reply-To: <booking-$booking_id@$smtp_localhost>\r\n" ;
 		$email_header .= "Thread-Topic: Réservation RAPCS #$booking_id\r\n" ; 
+		// The modification is also sent as a calendar update (METHOD:REQUEST with the same UID and the incremented SEQUENCE
+		// as the invitation) so that Outlook/Gmail move the event in the calendar of the attendees (pilot and instructor)
+		require_once 'ics_utils.php' ;
+		$update_attendees = [$pilot] ;
+		if ($instructor_id != 'NULL') $update_attendees[] = $instructor ;
+		$update_attendees = array_values(array_filter($update_attendees, fn($attendee) => valid_email($attendee['email']) != '')) ;
+		$result_ics = mysqli_query($mysqli_link, "SELECT *, u.name AS full_name, DATE_SUB(r_start, INTERVAL 1 HOUR) AS alert
+			FROM $table_bookings b JOIN $table_users u ON b.r_pilot = u.id
+			WHERE r_id = " . intval($booking_id)) ; // Read again as r_sequence has just been incremented
+		$booking_ics = ($result_ics) ? mysqli_fetch_array($result_ics) : null ;
+		if ($booking_ics and $update_attendees) {
+			$content = '' ;
+			emit_header('', 'REQUEST') ;
+			emit_booking($booking_ics, $update_attendees, $invitation_sender) ;
+			emit_trailer() ;
+			$mime = ics_mime_invitation($email_message, $content, "booking-$booking_id.ics", 'REQUEST') ;
+			$email_header .= "MIME-Version: 1.0\r\n" ;
+			$email_header .= "Content-Type: " . $mime['Content-Type'] . "\r\n" ;
+			$email_message = $mime['body'] ;
+		} else
+			$email_header .= "Content-Type: text/html; charset=UTF-8\r\n" ;
 		// $smtp_info['debug'] = True;
 		if ($test_mode)
 			@smtp_mail("eric.vyncke@ulg.ac.be", substr($email_subject, 9), $email_message, $email_header) ;
@@ -238,7 +259,7 @@ if ($response['error'] == '') {
 		if (intval($pilot_id) != intval($response['previous_pilot_id'])) $modif_log .= "pilot: $response[previous_pilot_id]=>$pilot_id. " . 
 			'(' . intval($response['previous_pilot_id']) . '/' . intval($pilot_id) . ')' ;
 		if (intval($instructor_id) != intval($response['previous_instructor_id'])) $modif_log .= "instructor: $response[previous_instructor_id]=>$instructor_id " .
-				'(' . intval($response['previous_instructor_id']) . '/' . intval($intructor_id) . ')' ;
+				'(' . intval($response['previous_instructor_id']) . '/' . intval($instructor_id) . ')' ;
 	if (strtotime($start) != strtotime($response['previous_booking_start'])) $modif_log .= "start: $response[previous_booking_start]=>$start " ; 
 		if (strtotime($end) != strtotime($response['previous_booking_stop'])) $modif_log .= "end: $response[previous_booking_stop]=>$end " ;
 
