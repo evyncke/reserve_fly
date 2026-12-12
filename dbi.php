@@ -721,7 +721,7 @@ function smtp_mail(string $smtp_to, string $smtp_subject, string $smtp_body, ?st
 		$mail = NULL ;
   		return False ;
 	}
-	journalise($userId ?? 0, "D", "Email sent to '$smtp_to' with subject: '" . $headers['Subject'] . "'") ;
+	journalise($userId ?? 0, "D", "Email sent to '$smtp_to' with subject: '$smtp_subject'") ;
 	return True ;
 }
 
