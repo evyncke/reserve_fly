@@ -16,11 +16,11 @@
         {"name":"Casque ARN", "type":"Casque ARN", "reference": "B-ARN", "quantity": 1, "unitaryprice": 499.00},
         {"name":"Expédition de Manuels", "type":"Expédition de Manuels", "reference": "M.01", "quantity": 1, "unitaryprice": 7.50},
         {
-            "name": "Heading level Four",
-            "type": "Heading level Four",
-            "reference": "Heading level Four",
+            "name": "Heading level6",
+            "type": "Heading level6",
+            "reference": "Heading level6",
             "quantity": 1,
-            "unitaryprice": 50.0
+            "unitaryprice": 70.0
         }
     ]
 }
