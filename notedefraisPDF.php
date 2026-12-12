@@ -225,7 +225,7 @@ function PDF_sendMail($theNoteDeFraisReference, $theNoteDeFraisPDF, $theAttached
     $mailto=$facturesMail;
     $from_mail=$theMemberMail;
     $subject="Note de frais RAPCS: $theNoteDeFraisReference";
-    $message="Bonjour\nVeuillez trouvez ci-joint la note de frais $theNoteDeFraisReference.\n";
+    $message="Bonjour\nVeuillez trouver ci-joint la note de frais $theNoteDeFraisReference.\n";
 	if($theAttachedFileName!="") {
 		//$message.="Justificatif associé à la note de frais: ".$fullAttachedName."\n"; 
 	}

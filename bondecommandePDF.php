@@ -153,7 +153,7 @@ function PDF_BCD_sendMail($theBonDeCommandeReference, $theBonDeCommandePDF, $the
 	//$mailto="patrick.reginster@gmail.com";
     $from_mail=$theMemberMail;
     $subject="Bon de commande RAPCS: $theBonDeCommandeReference";
-    $message="Bonjour\nVeuillez trouvez ci-joint le bon de commande $theBonDeCommandeReference.\n";
+    $message="Bonjour\nVeuillez trouver ci-joint le bon de commande $theBonDeCommandeReference.\n";
 	$message.="Bien à vous.\n$theMemberName\n\n"; 
 	//print("PDF_sendMail: message=$message");
 	if(1) {

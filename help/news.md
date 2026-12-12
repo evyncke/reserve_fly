@@ -3,6 +3,11 @@
 Vous trouverez ici les diverses nouveautés à propos du site réservation du RAPCS. Les suggestions sont les bienvenues auprès de
 [Éric Vyncke](mobile_profile.php?displayed_id=62) et [Patrick Reginster](mobile_profile.php?displayed_id=66).
 
+## Décembre 2026
+
+- le calendrier <i class="bi bi-calendar3"></i> a une fréquence de rafraîchissement de 15 minutes. Le lien _webcal:_ est à copier depuis le menu _Réservations_ (bouton de droite: copier le lien) et à coller dans votre application calendrier/mail comme calendrier Internet (il faut parfois remplacer _webcal:_ par _https_)
+- lors d'une réservation, l'email reçu est maintenant une invitation calendrier Gmail/Outlook
+
 ## Octobre 2026
 
 - migration du site public vers Wordpress au lieu de Joomla et changement de serveur
