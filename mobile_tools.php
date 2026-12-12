@@ -697,18 +697,6 @@ function MT_smtp_mail_withPDF (
 	if (! isset($mail) or $mail == NULL or $smtp_info['persist'] == False) 
 		$mail = Mail::factory('smtp', $smtp_info); // Create the mail object using the Mail::factory method
 
-   // Paramètres SMTP
-    $params = [
-        'host'     => $smtp_host,
-        'port'     => $smtp_port,
-        'auth'     => true,
-        'username' => $smtp_user,
-        'password' => '$smtp_password'
-    ];
-
-    // Création du transport SMTP avec Mail::factory()
-    //$mail = Mail::factory('smtp', $smtp_info);
-
     // Vérification du fichier PDF
     if (!is_file($fichierPdf)) {
         print("Fichier PDF introuvable : " . $fichierPdf.'<br>');
