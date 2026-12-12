@@ -84,6 +84,15 @@ if ($response['error'] == '') {
 			$instructor = mysqli_fetch_array($result) ;
 			$instructor['name'] = db2web($instructor['name']) ; // SQL DB is latin1 and the rest is in UTF-8
 		}
+		// Names and e-mail addresses come from the DB: no control character in names, and only valid addresses
+		$pilot['name'] = trim(preg_replace('/[\x00-\x1F\x7F]+/', ' ', (string) $pilot['name'])) ;
+		$pilot['email'] = valid_email($pilot['email'] ?? '') ;
+		$booker['name'] = trim(preg_replace('/[\x00-\x1F\x7F]+/', ' ', (string) $booker['name'])) ;
+		$booker['email'] = valid_email($booker['email'] ?? '') ;
+		if (isset($instructor)) {
+			$instructor['name'] = trim(preg_replace('/[\x00-\x1F\x7F]+/', ' ', (string) $instructor['name'])) ;
+			$instructor['email'] = valid_email($instructor['email'] ?? '') ;
+		}
 		$mime_preferences = array(
 			"input-charset" => "UTF-8",
 			"output-charset" => "UTF-8",
@@ -103,37 +112,60 @@ if ($response['error'] == '') {
 			if ($email_subject === FALSE)
 				$email_subject = "Cannot iconv(pilot/$pilot[name])" ;
 			$email_message = "<p>La r&eacute;servation du $booking_start au $booking_end sur le $plane " ;
-			$email_message .= "avec $pilot[name] en pilote est annul&eacute;e.<br/>\n" ;
+			$email_message .= "avec " . cleanHTML($pilot['name']) . " en pilote est annul&eacute;e.<br/>\n" ;
 		}
-		$email_message .= "Cette op&eacute;ration a &eacute;t&eacute; effectu&eacute;e par $booker[name]. \n" ;
-		if ($reason) $email_message .= "La raison donn&eacute;e est: <i>" . trim($_REQUEST['reason']) . "</i>.\n" ;
+		$email_message .= "Cette op&eacute;ration a &eacute;t&eacute; effectu&eacute;e par " . cleanHTML($booker['name']) . ". \n" ;
+		if ($reason) $email_message .= "La raison donn&eacute;e est: <i>" . cleanHTML(trim($_REQUEST['reason'])) . "</i>.\n" ;
 		$email_message .= "</p>\n" ;
 		if ($test_mode) $email_message .= "<hr><p><font color=red><B>Ceci est une version de test</b></font></p>\n" ;
-		$email_header = "From: $managerName <$smtp_from>\r\n" ;
+		// Same sender and organizer as the invitation sent by create_booking.php, else the mail clients ignore the cancellation
+		$invitation_sender = 'no-reply@spa-aviation.be' ;
+		$email_header = "From: " . mail_mailbox($managerName, $invitation_sender) . "\r\n" ;
 		if (!$test_mode) {
-			$email_header .= "To: $pilot[name] <$pilot[email]>\r\n" ;
-			$email_recipients = $pilot['email'] ;
+			$email_header .= "To: " . mail_mailbox($pilot['name'], $pilot['email']) . "\r\n" ;
+			$recipients = array_filter([$pilot['email']]) ;
 			if ($pilot_id != $userId and $booker['email'] != '' and !$userIsInstructor) { // Don't send warning to FI
-				$email_header .= "Cc: $booker[name] <$booker[email]>\r\n" ;
-				$email_recipients .= ", $booker[email]" ;
+				$email_header .= "Cc: " . mail_mailbox($booker['name'], $booker['email']) . "\r\n" ;
+				$recipients[] = $booker['email'] ;
 			}
-			if (!$userIsInstructor and $booking['r_instructor']) { // Only warns FI when cancelled by the student
-				$email_header .= "Cc: $instructor[name] <$instructor[email]>\r\n" ;
-				$email_recipients .= ", $instructor[email]" ;
+			if (!$userIsInstructor and $booking['r_instructor'] and $instructor['email'] != '') { // Only warns FI when cancelled by the student
+				$email_header .= "Cc: " . mail_mailbox($instructor['name'], $instructor['email']) . "\r\n" ;
+				$recipients[] = $instructor['email'] ;
 			}
 			if ($booking_type == BOOKING_MAINTENANCE) {
 				$email_header .= "Cc: $fleetName <$fleetEmail>\r\n" ;
-				$email_recipients .= ", $fleetEmail" ;
+				$recipients[] = $fleetEmail ;
 			}
 			if ($bccTo != '') {
-				$email_recipients .= ", $bccTo" ;
+				$recipients[] = $bccTo ;
 			}
+			$email_recipients = implode(', ', $recipients) ;
 		}
 		$email_header .= "X-Comment: reservation is $id\r\n" ;
 		$email_header .= "References: <booking-$id@$smtp_localhost>\r\n" ;
 		$email_header .= "In-Reply-To: <booking-$id@$smtp_localhost>\r\n" ;
 		$email_header .= "Thread-Topic: Réservation " . SITE_SHORT_NAME . "#$id\r\n" ; 
-		$email_header .= "Content-Type: text/html; charset=UTF-8\r\n" ;
+		// The cancellation is also sent as a METHOD:CANCEL calendar (same UID and the incremented SEQUENCE as the invitation) so that
+		// Outlook/Gmail remove the event from the calendar of the attendees (the pilot and the instructor, as in create_booking.php)
+		require_once 'ics_utils.php' ;
+		$cancel_attendees = [$pilot] ;
+		if ($booking['r_instructor'] and isset($instructor)) $cancel_attendees[] = $instructor ;
+		$cancel_attendees = array_values(array_filter($cancel_attendees, fn($attendee) => $attendee['email'] != '')) ;
+		$result_ics = mysqli_query($mysqli_link, "SELECT *, u.name AS full_name, DATE_SUB(r_start, INTERVAL 1 HOUR) AS alert
+			FROM $table_bookings b JOIN $table_users u ON b.r_pilot = u.id
+			WHERE r_id = " . intval($id)) ; // Read again as r_sequence and r_cancel_date have just been updated
+		$booking_ics = ($result_ics) ? mysqli_fetch_array($result_ics) : null ;
+		if ($booking_ics and $cancel_attendees) {
+			$content = '' ;
+			emit_header('', 'CANCEL') ;
+			emit_booking($booking_ics, $cancel_attendees, $invitation_sender, true) ;
+			emit_trailer() ;
+			$mime = ics_mime_invitation($email_message, $content, "booking-$id-cancel.ics", 'CANCEL') ;
+			$email_header .= "MIME-Version: 1.0\r\n" ;
+			$email_header .= "Content-Type: " . $mime['Content-Type'] . "\r\n" ;
+			$email_message = $mime['body'] ;
+		} else
+			$email_header .= "Content-Type: text/html; charset=UTF-8\r\n" ;
 		if ($test_mode)
 			smtp_mail("eric.vyncke@ulg.ac.be", substr($email_subject, 9), $email_message, $email_header) ;
 		else

@@ -102,7 +102,8 @@ function emit_header($headers, $method = 'PUBLISH') {
 
 // $attendees: list of ['name' => ..., 'email' => ...], they are listed as already accepted (no RSVP needed)
 // $organizer_email: the mailbox of the organizer, it should be the sender of the invitation e-mail
-function emit_booking($booking, array $attendees = [], string $organizer_email = 'info@spa-aviation.be') {
+// $cancelled: for a METHOD:CANCEL calendar, the same UID is used with the (incremented) SEQUENCE of the booking, STATUS:CANCELLED, and without any alarm
+function emit_booking($booking, array $attendees = [], string $organizer_email = 'info@spa-aviation.be', bool $cancelled = false) {
 	global $eol, $default_timezone, $shared_secret, $mysqli_link, $ical_name, $ical_organizer, $table_users, $userId ;
 	global $default_airport, $apt_latitude, $apt_longitude ;
 
@@ -117,6 +118,7 @@ function emit_booking($booking, array $attendees = [], string $organizer_email =
 	$date_alert =        gmdate('Ymd\THis\Z', strtotime("$booking[alert] $default_timezone")) ;
 	if ($booking['r_cancel_date'])
 		$date_cancel = gmdate('Ymd\THis\Z', strtotime("$booking[r_cancel_date] $default_timezone")) ;
+	$date_stamp = ($cancelled) ? ($date_cancel ?? gmdate('Ymd\THis\Z')) : $date_time_booking ; // DTSTAMP is the time of the last change
 	$auth = md5($booking_id . $shared_secret) ;
 	$organizer_email = valid_email($organizer_email) ?: 'info@spa-aviation.be' ;
 	// The details are in the DESCRIPTION, the "\n" are line feeds that are escaped by ics_escape()
@@ -129,11 +131,13 @@ function emit_booking($booking, array $attendees = [], string $organizer_email =
 	}
 	if ($booking['r_comment'] != '')
 		$description .= "Commentaire: " . db2web($booking['r_comment']) . ".\n" ;
+	if ($cancelled)
+		$description = "Cette réservation est annulée.\n" . $description ;
 
 	emit("BEGIN:VEVENT" . $eol) ;
-	emit("STATUS:CONFIRMED" . $eol .
-		"X-MICROSOFT-CDO-BUSYSTATUS:BUSY" . $eol .
-		"DTSTAMP:$date_time_booking" . $eol .
+	emit("STATUS:" . (($cancelled) ? 'CANCELLED' : 'CONFIRMED') . $eol .
+		"X-MICROSOFT-CDO-BUSYSTATUS:" . (($cancelled) ? 'FREE' : 'BUSY') . $eol .
+		"DTSTAMP:$date_stamp" . $eol .
 	    "DTSTART:$date_flight_start" . $eol .
 		"DTEND:$date_flight_end" . $eol .
 		"ORGANIZER;CN=" . ics_param($ical_organizer) . ":mailto:$organizer_email" . $eol .
@@ -147,7 +151,7 @@ function emit_booking($booking, array $attendees = [], string $organizer_email =
 	emit("SEQUENCE:" . intval($booking['r_sequence']) . $eol) ;
 	emit_folded("URL:" . SITE_URL . "mobile_booking.php?id=$booking_id&auth=$auth") ;
 	emit_folded("SUMMARY:" . ics_escape("Vol sur $booking[r_plane]")) ; // SUMMARY is the main visible thing in the calendar
-	emit('TRANSP:OPAQUE' . $eol .
+	emit('TRANSP:' . (($cancelled) ? 'TRANSPARENT' : 'OPAQUE') . $eol .
 		'X-MICROSOFT-CDO-ALLDAYEVENT:FALSE' . $eol .
 		'X-MICROSOFT-CDO-IMPORTANCE:1' . $eol .
 		'X-MICROSOFT-CDO-INTENDEDSTATUS:BUSY' . $eol .
@@ -158,17 +162,19 @@ function emit_booking($booking, array $attendees = [], string $organizer_email =
 		'X-MICROSOFT-LONGITUDE:' . $apt_longitude . $eol ) ;
 	emit_folded('LOCATION:' . ics_escape($default_airport . ' airport')) ;
 	emit_folded('X-MICROSOFT-LOCATIONDISPLAYNAME:' . ics_escape($default_airport . ' airport')) ;
-// generate also an alarm one hour before, per RFC 5545 it MUST be included in the VEVENT
-// it MUST also include ACTION & TRIGGER
-	emit("BEGIN:VALARM" . $eol .
-		"ACTION:DISPLAY" . $eol) ; // ACTION is mandatory... ACTION:DISPLAY MUST include a DESCRIPTION
-	emit_folded("DESCRIPTION:" . ics_escape("REMINDER Vol sur $booking[r_plane]")) ;
-	emit("TRIGGER;RELATED=START:-PT01H00M00S" . $eol .
-		"X-WR-ALARMUID:alert-$booking_id@" . SITE_HOST . $eol .
-		"UID:alert-$booking_id@" . SITE_HOST . $eol .
-//		"TRIGGER:$date_alert" . $eol .
-		"X-APPLE-DEFAULT-ALARM:TRUE" . $eol .
-		"END:VALARM" . $eol);
+if (!$cancelled) {
+	// generate also an alarm one hour before, per RFC 5545 it MUST be included in the VEVENT
+	// it MUST also include ACTION & TRIGGER
+		emit("BEGIN:VALARM" . $eol .
+			"ACTION:DISPLAY" . $eol) ; // ACTION is mandatory... ACTION:DISPLAY MUST include a DESCRIPTION
+		emit_folded("DESCRIPTION:" . ics_escape("REMINDER Vol sur $booking[r_plane]")) ;
+		emit("TRIGGER;RELATED=START:-PT01H00M00S" . $eol .
+			"X-WR-ALARMUID:alert-$booking_id@" . SITE_HOST . $eol .
+			"UID:alert-$booking_id@" . SITE_HOST . $eol .
+	//		"TRIGGER:$date_alert" . $eol .
+			"X-APPLE-DEFAULT-ALARM:TRUE" . $eol .
+			"END:VALARM" . $eol);
+}
 // End of event
 	emit("END:VEVENT" . $eol ) ;
 }
