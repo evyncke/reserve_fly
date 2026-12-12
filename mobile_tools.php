@@ -1,6 +1,6 @@
 <?php
 /*
-   Copyright 2024-2025 Patrick Reginster
+   Copyright 2024-2026 Patrick Reginster (+Éric Vyncke for email fixups)
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -705,6 +705,9 @@ function MT_smtp_mail_withPDF (
 
     // Construction du message MIME
     $mime = new Mail_mime([
+		'text_charset' => 'UTF-8',
+		'html_charset' => 'UTF-8',
+		'head_charset' => 'UTF-8',
         'eol' => "\r\n"
     ]);
 
@@ -759,20 +762,14 @@ function MT_smtp_mail (
 	if (! isset($mail) or $mail == NULL or $smtp_info['persist'] == False) 
 		$mail = Mail::factory('smtp', $smtp_info); // Create the mail object using the Mail::factory method
 
-   // Paramètres SMTP
-    $params = [
-        'host'     => $smtp_host,
-        'port'     => $smtp_port,
-        'auth'     => true,
-        'username' => $smtp_user,
-        'password' => '$smtp_password'
-    ];
-
     // Création du transport SMTP avec Mail::factory()
     //$mail = Mail::factory('smtp', $smtp_info);
 
     // Construction du message MIME
     $mime = new Mail_mime([
+		'text_charset' => 'UTF-8',
+		'html_charset' => 'UTF-8',
+		'head_charset' => 'UTF-8',
         'eol' => "\r\n"
     ]);
 
