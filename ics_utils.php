@@ -88,8 +88,8 @@ function emit_header($headers) {
 		"VERSION:2.0" . $eol .
 		"CALSCALE:GREGORIAN" . $eol .
 		"METHOD:PUBLISH" . $eol .
-		"X-WR-CALNAME:" . ics_escape($ical_name . (($test_mode) ? ' test' : '')) . $eol .
-		"X-WR-CALDESC:" . ics_escape($ical_name) . $eol .
+		"X-WR-CALNAME:" . ics_fold(ics_escape($ical_name . (($test_mode) ? ' test' : ''))) . 
+		"X-WR-CALDESC:" . ics_fold(ics_escape($ical_name)) . 
 		"IMAGE;VALUE=URI;DISPLAY=BADGE:$favicon" . $eol .
 //		"X-WR-TIMEZONE:Europe/Brussels" . $eol .
 	// If this iCalendar is being automatically published to a remote location at regular intervals,
@@ -130,7 +130,7 @@ function emit_booking($booking) {
 		"STATUS:CONFIRMED" . $eol .
 		"X-MICROSOFT-CDO-BUSYSTATUS:BUSY" . $eol .
 		"DTSTAMP:$date_time_booking" . $eol .
-	    	"DTSTART:$date_flight_start" . $eol .
+	    "DTSTART:$date_flight_start" . $eol .
 		"DTEND:$date_flight_end" . $eol .
 		"ORGANIZER;CN=" . ics_param($ical_organizer) . ":mailto:info@spa-aviation.be" . $eol .
 		"UID:booking-$booking_id@" . SITE_HOST . $eol) ;
@@ -139,7 +139,6 @@ function emit_booking($booking) {
 	emit_folded("URL:" . SITE_URL . "mobile_booking.php?id=$booking_id&auth=$auth") ;
 	emit_folded("SUMMARY:" . ics_escape("Vol sur $booking[r_plane]")) ; // SUMMARY is the main visible thing in the calendar
 	emit('TRANSP:OPAQUE' . $eol .
-//		'CLASS:PRIVATE' . $eol .
 		'X-MICROSOFT-CDO-ALLDAYEVENT:FALSE' . $eol .
 		'X-MICROSOFT-CDO-IMPORTANCE:1' . $eol .
 		'X-MICROSOFT-CDO-INTENDEDSTATUS:BUSY' . $eol .

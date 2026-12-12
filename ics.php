@@ -28,7 +28,7 @@ ob_start("ob_gzhandler");
 require_once "dbi.php" ;
 require_once 'ics_utils.php' ;
 
-$user_id = $_REQUEST['user'] ;
+$user_id = intval($_REQUEST['user'] ?? 0) ;
 $auth = $_REQUEST['auth'] ;
 
 if ($auth != md5($user_id . $shared_secret)) die("Wrong key for calendar#$user_id: $auth ") ;
@@ -43,7 +43,7 @@ header('Expires: Mon, 01 Jan 1990 00:00:00 GMT') ; // force automatic expiration
 
 $content = '' ;
 emit_header("X-PUBLISHED-TTL:PT15M" . $eol .
-		"REFRESH-INTERVAL;VALUE=DURATION:P15M" . $eol .
+		"REFRESH-INTERVAL;VALUE=DURATION:PT15M" . $eol .
 		"SOURCE;VALUE=URI:https://$_SERVER[SERVER_NAME]:$_SERVER[SERVER_PORT]/" . $eol . 
 			"\tics.php?user=$user_id&auth=$auth" . $eol ) ;
 
