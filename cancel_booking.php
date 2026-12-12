@@ -99,23 +99,17 @@ if ($response['error'] == '') {
 			"scheme" => "Q") ;
 		if ($booking_type == BOOKING_MAINTENANCE) {
 			$response['message'] = "La maintenance de $plane du $booking_start au $booking_end: est annulée" ;
-			$email_subject =  iconv_mime_encode('Subject',
-				"Annulation de la mise en maintenance de $plane par $booker[name] [#$id]",
-					$mime_preferences) ;
+			$email_subject =  "✈ Annulation de la mise en maintenance de $plane par $booker[name] [#$id]" ;
 			$email_message = "<p>La maintenance du $booking_start au $booking_end sur le $plane " ;
 			$email_message .= "est annul&eacute;e.<br/>" ;
 		} else {
 			$response['message'] = "La réservation de $plane du $booking_start au $booking_end: est annulée" ;
-			$email_subject = iconv_mime_encode('Subject',
-				"Annulation d'une réservation de $plane par $booker[name] pour $pilot[name]  [#$id]",
-					$mime_preferences) ;
-			if ($email_subject === FALSE)
-				$email_subject = "Cannot iconv(pilot/$pilot[name])" ;
-			$email_message = "<p>La r&eacute;servation du $booking_start au $booking_end sur le $plane " ;
+			$email_subject = "✈ Annulation d'une réservation de $plane par $booker[name] pour $pilot[name]  [#$id]" ;
+			$email_message = "<p>La réservation du $booking_start au $booking_end sur le $plane " ;
 			$email_message .= "avec " . cleanHTML($pilot['name']) . " en pilote est annul&eacute;e.<br/>\n" ;
 		}
-		$email_message .= "Cette op&eacute;ration a &eacute;t&eacute; effectu&eacute;e par " . cleanHTML($booker['name']) . ". \n" ;
-		if ($reason) $email_message .= "La raison donn&eacute;e est: <i>" . cleanHTML(trim($_REQUEST['reason'])) . "</i>.\n" ;
+		$email_message .= "Cette opération a été effectuéz par " . cleanHTML($booker['name']) . ". \n" ;
+		if ($reason) $email_message .= "La raison donnée est: <i>" . cleanHTML(trim($_REQUEST['reason'])) . "</i>.\n" ;
 		$email_message .= "</p>\n" ;
 		if ($test_mode) $email_message .= "<hr><p><font color=red><B>Ceci est une version de test</b></font></p>\n" ;
 		// Same sender and organizer as the invitation sent by create_booking.php, else the mail clients ignore the cancellation
@@ -167,9 +161,9 @@ if ($response['error'] == '') {
 		} else
 			$email_header .= "Content-Type: text/html; charset=UTF-8\r\n" ;
 		if ($test_mode)
-			smtp_mail("eric.vyncke@ulg.ac.be", substr($email_subject, 9), $email_message, $email_header) ;
+			smtp_mail("eric.vyncke@ulg.ac.be", $email_subject, $email_message, $email_header) ;
 		else
-			@smtp_mail($email_recipients, substr($email_subject, 9), $email_message, $email_header) ;
+			@smtp_mail($email_recipients, $email_subject, $email_message, $email_header) ;
 		if ($booking_type == BOOKING_MAINTENANCE)
 			journalise($userId, 'W', "Cancellation of maintenance #$id of $plane. $booking_start => $booking_end") ;
 		else

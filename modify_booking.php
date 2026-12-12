@@ -179,15 +179,9 @@ if ($response['error'] == '') {
 			"scheme" => "Q") ;
 		$response['message'] = "La réservation de $plane du $start au $end: est modifiée" ;
 		if ($pilot_id == $userId)
-			$email_subject = iconv_mime_encode('Subject',
-				"Modification d'une réservation de $plane pour $pilot[name] [#$booking_id]",
-					$mime_preferences) ;
+			$email_subject = "✈ Modification d'une réservation de $plane pour $pilot[name] [#$booking_id]" ;
 		else
-			$email_subject = iconv_mime_encode('Subject',
-				"Modification d'une réservation de $plane par $booker[name] pour $pilot[name] [#$booking_id]",
-					$mime_preferences) ;
-		if ($email_subject === FALSE)
-			$email_subject = "Cannot iconv(pilot/$pilot[name])" ;
+			$email_subject = "✈ Modification d'une réservation de $plane par $booker[name] pour $pilot[name] [#$booking_id]" ;
 		$email_message = "La r&eacute;servation du $start au $end sur le $plane " ;
 		$email_message .= "avec $pilot[name] en pilote est modifi&eacute;e.<br/>\n" ;
 		if ($comment != '')
@@ -251,9 +245,9 @@ if ($response['error'] == '') {
 			$email_header .= "Content-Type: text/html; charset=UTF-8\r\n" ;
 		// $smtp_info['debug'] = True;
 		if ($test_mode)
-			@smtp_mail("eric.vyncke@ulg.ac.be", substr($email_subject, 9), $email_message, $email_header) ;
+			@smtp_mail("eric.vyncke@ulg.ac.be", $email_subject, $email_message, $email_header) ;
 		else
-			@smtp_mail($email_recipients, substr($email_subject, 9), $email_message, $email_header) ;
+			@smtp_mail($email_recipients, $email_subject, $email_message, $email_header) ;
 		$modif_log = '' ;
 		if ($plane != $response['previous_plane']) $modif_log .= "$response[previous_plane]=>$plane " ;
 		if (intval($pilot_id) != intval($response['previous_pilot_id'])) $modif_log .= "pilot: $response[previous_pilot_id]=>$pilot_id. " . 
@@ -269,7 +263,7 @@ if ($response['error'] == '') {
 			journalise($userId, 'W', "Modification by $referer_name of booking #$booking_id for $pilot[name] by $booker[name] ($modif_log)") ;
 	} else {
 		$response['error'] .= "Réservation pas mise à jour... " . mysqli_affected_rows($mysqli_link) ;
-		journalise($userId, "D", "Reservation pas mise a jour par $referer_name... " . mysqli_affected_rows($mysqli_link)) ;}
+		journalise($userId, "D", "Réservation pas mise à jour par $referer_name... " . mysqli_affected_rows($mysqli_link)) ;}
 }
 
 // Let's send the data back
