@@ -80,14 +80,16 @@ function emit_long($line) {
 	emit_folded($line) ;
 }
 
-function emit_header($headers) {
+// $method: PUBLISH for a feed/subscription, REQUEST for an invitation sent by e-mail (it must then be the 'method' parameter of the text/calendar MIME part)
+function emit_header($headers, $method = 'PUBLISH') {
 	global $eol, $test_mode, $favicon, $ical_name, $ical_organizer ;
 
+	if (!in_array($method, ['PUBLISH', 'REQUEST', 'CANCEL'], true)) $method = 'PUBLISH' ;
 	emit("BEGIN:VCALENDAR" . $eol .
 		"PRODID:-//" . SITE_HOST . "//Fly-Reserve//FR" . $eol .
 		"VERSION:2.0" . $eol .
 		"CALSCALE:GREGORIAN" . $eol .
-		"METHOD:PUBLISH" . $eol .
+		"METHOD:$method" . $eol .
 		"X-WR-CALNAME:" . ics_fold(ics_escape($ical_name . (($test_mode) ? ' test' : ''))) . 
 		"X-WR-CALDESC:" . ics_fold(ics_escape($ical_name)) . 
 		"IMAGE;VALUE=URI;DISPLAY=BADGE:$favicon" . $eol .
@@ -98,7 +100,9 @@ function emit_header($headers) {
 		$headers) ;
 }
 
-function emit_booking($booking) {
+// $attendees: list of ['name' => ..., 'email' => ...], they are listed as already accepted (no RSVP needed)
+// $organizer_email: the mailbox of the organizer, it should be the sender of the invitation e-mail
+function emit_booking($booking, array $attendees = [], string $organizer_email = 'info@spa-aviation.be') {
 	global $eol, $default_timezone, $shared_secret, $mysqli_link, $ical_name, $ical_organizer, $table_users, $userId ;
 	global $default_airport, $apt_latitude, $apt_longitude ;
 
@@ -114,6 +118,7 @@ function emit_booking($booking) {
 	if ($booking['r_cancel_date'])
 		$date_cancel = gmdate('Ymd\THis\Z', strtotime("$booking[r_cancel_date] $default_timezone")) ;
 	$auth = md5($booking_id . $shared_secret) ;
+	$organizer_email = valid_email($organizer_email) ?: 'info@spa-aviation.be' ;
 	// The details are in the DESCRIPTION, the "\n" are line feeds that are escaped by ics_escape()
 	$description = "Réservation du $booking[r_plane] du $booking[r_start] au $booking[r_stop].\nPilote: " . db2web($booking['full_name']) . ".\n" ;
 	if ($booking['r_instructor'] > 0) {
@@ -126,14 +131,18 @@ function emit_booking($booking) {
 		$description .= "Commentaire: " . db2web($booking['r_comment']) . ".\n" ;
 
 	emit("BEGIN:VEVENT" . $eol) ;
-	emit("METHOD:PUBLISH" . $eol .
-		"STATUS:CONFIRMED" . $eol .
+	emit("STATUS:CONFIRMED" . $eol .
 		"X-MICROSOFT-CDO-BUSYSTATUS:BUSY" . $eol .
 		"DTSTAMP:$date_time_booking" . $eol .
 	    "DTSTART:$date_flight_start" . $eol .
 		"DTEND:$date_flight_end" . $eol .
-		"ORGANIZER;CN=" . ics_param($ical_organizer) . ":mailto:info@spa-aviation.be" . $eol .
+		"ORGANIZER;CN=" . ics_param($ical_organizer) . ":mailto:$organizer_email" . $eol .
 		"UID:booking-$booking_id@" . SITE_HOST . $eol) ;
+	foreach ($attendees as $attendee) {
+		$attendee_email = valid_email($attendee['email'] ?? '') ;
+		if ($attendee_email === '') continue ;
+		emit_folded('ATTENDEE;CUTYPE=INDIVIDUAL;ROLE=REQ-PARTICIPANT;PARTSTAT=ACCEPTED;RSVP=FALSE;CN=' . ics_param($attendee['name'] ?? '') . ":mailto:$attendee_email") ;
+	}
 	emit_folded('DESCRIPTION:' . ics_escape($description)) ;
 	emit("SEQUENCE:" . intval($booking['r_sequence']) . $eol) ;
 	emit_folded("URL:" . SITE_URL . "mobile_booking.php?id=$booking_id&auth=$auth") ;
@@ -172,8 +181,7 @@ function emit_agenda($event) {
 	$date_event_created = gmdate('Ymd\THis\Z', strtotime("$event[ag_date] $default_timezone")) ;
 	$date_alert = gmdate('Ymd\THis\Z', strtotime("$event[alert] $default_timezone")) ;
 	emit("BEGIN:VEVENT" . $eol) ;
-	emit("METHOD:PUBLISH" . $eol .
-		"STATUS:TENTATIVE" . $eol .
+	emit("STATUS:TENTATIVE" . $eol .
 		"X-MICROSOFT-CDO-BUSYSTATUS:TENTATIVE" . $eol .
 		"DTSTAMP:$date_event_created" . $eol .
 		"DTSTART:$date_event_start" . $eol .
@@ -190,6 +198,49 @@ function emit_agenda($event) {
 	emit('TRANSP:OPAQUE' . $eol) ;
 // End of event
 	emit("END:VEVENT" . $eol ) ;
+}
+
+// Builds the MIME body of an e-mail that Outlook/Gmail show as an invitation (and not only as an attached file):
+// multipart/mixed
+//   multipart/alternative: text/plain, text/html, text/calendar; method=... (inline, so the mail client displays the invitation)
+//   application/ics attachment (same content, for the clients that ignore the inline part)
+// Returns ['Content-Type' => value of the Content-Type header, 'body' => the MIME body with CRLF line endings].
+function ics_mime_invitation(string $html, string $ics, string $filename, string $method = 'REQUEST'): array {
+	$crlf = "\r\n" ;
+	$to_crlf = fn(string $s): string => preg_replace('/\r\n|\r|\n/', "\r\n", $s) ;
+	$filename = preg_replace('/[^A-Za-z0-9._-]/', '_', $filename) ;
+	$method = in_array($method, ['PUBLISH', 'REQUEST', 'CANCEL'], true) ? $method : 'REQUEST' ;
+	$mixed = 'Mixed-' . bin2hex(random_bytes(12)) ;
+	$alt = 'Alt-' . bin2hex(random_bytes(12)) ;
+	// Plain text alternative: keep the links, e.g., '<a href="u">text</a>' becomes 'text (u)'
+	$plain = preg_replace('#<a\s[^>]*href="([^"]*)"[^>]*>(.*?)</a>#is', '$2 ($1)', $html) ;
+	$plain = preg_replace('#<(br\s*/?|/p|/li|/h[1-6]|/div|/tr)>#i', "\n", $plain) ;
+	$plain = trim(html_entity_decode(strip_tags($plain), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ;
+	$html_doc = "<html>\n<body lang=\"fr\">\n$html\n</body>\n</html>\n" ;
+	$ics = $to_crlf($ics) ;
+	$body = "This is a multi-part message in MIME format.$crlf$crlf" .
+		"--$mixed$crlf" .
+		"Content-Type: multipart/alternative; boundary=\"$alt\"$crlf$crlf" .
+		"--$alt$crlf" .
+		"Content-Type: text/plain; charset=UTF-8$crlf" .
+		"Content-Transfer-Encoding: quoted-printable$crlf$crlf" .
+		quoted_printable_encode($to_crlf($plain) . $crlf) . $crlf .
+		"--$alt$crlf" .
+		"Content-Type: text/html; charset=UTF-8$crlf" .
+		"Content-Transfer-Encoding: quoted-printable$crlf$crlf" .
+		quoted_printable_encode($to_crlf($html_doc)) . $crlf .
+		"--$alt$crlf" .
+		"Content-Type: text/calendar; charset=UTF-8; method=$method$crlf" .
+		"Content-Transfer-Encoding: base64$crlf$crlf" .
+		chunk_split(base64_encode($ics), 76, $crlf) .
+		"--$alt--$crlf" .
+		"--$mixed$crlf" .
+		"Content-Type: application/ics; name=\"$filename\"$crlf" .
+		"Content-Disposition: attachment; filename=\"$filename\"$crlf" .
+		"Content-Transfer-Encoding: base64$crlf$crlf" .
+		chunk_split(base64_encode($ics), 76, $crlf) .
+		"--$mixed--$crlf" ;
+	return ['Content-Type' => "multipart/mixed; boundary=\"$mixed\"", 'body' => $body] ;
 }
 
 function emit_trailer() {

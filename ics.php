@@ -31,7 +31,8 @@ require_once 'ics_utils.php' ;
 $user_id = intval($_REQUEST['user'] ?? 0) ;
 $auth = $_REQUEST['auth'] ;
 
-if ($auth != md5($user_id . $shared_secret)) die("Wrong key for calendar#$user_id: $auth ") ;
+if (! hash_equals($auth, md5($user_id . $shared_secret)))
+		journalise($userId, "F", "Wrong key for calendar#$user_id: $auth ") ;
 if (! is_numeric($user_id)) die("Wrong user id: $user_id") ;
 
 header('Content-Type: text/calendar; charset=UTF-8') ;
@@ -44,7 +45,7 @@ header('Expires: Mon, 01 Jan 1990 00:00:00 GMT') ; // force automatic expiration
 $content = '' ;
 emit_header("X-PUBLISHED-TTL:PT15M" . $eol .
 		"REFRESH-INTERVAL;VALUE=DURATION:PT15M" . $eol .
-		"SOURCE;VALUE=URI:https://$_SERVER[SERVER_NAME]:$_SERVER[SERVER_PORT]/" . $eol . 
+		"SOURCE;VALUE=URI:" . SITE_URL . $eol . 
 			"\tics.php?user=$user_id&auth=$auth" . $eol ) ;
 
 // Start with the specific user bookings

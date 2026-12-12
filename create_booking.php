@@ -418,22 +418,23 @@ if ($response['error'] == '') {
 			$email_message .= "avec $pilot_h en pilote est confirm&eacute;e.<br/>\n" ;
 			$email_message .= "<em><b>Note</b>: n'oubliez pas d'encoder les index
                                 du compteur d&eacute;part et arriv&eacute;e car toutes les r&eacute;servations futures seront bloqu&eacute;es (y compris pour les &eacute;l&egrave;ves).</em>" ;
-			if ($comment) $email_message .= "Commentaires: <i>" . cleanHTML($comment) . "</i>.<br/>\n" ;
+			if ($comment) $email_message .= "<br/>Commentaires: <i>" . cleanHTML($comment) . "</i>.<br/>\n" ;
 			if ($instructor_id != 'NULL') $email_message .= "Instructeur vol: $instructor_h (<a href=\"mailto:$instructor_email_h\">$instructor_email_h</a>).<br/>\n" ;
 		}
 		if ($pilot_id != $userId)
-			$email_message .= "Cette op&eacute;ration a &eacute;t&eacute; effectu&eacute;e par $booker_h ($booker_quality)." ;
+			$email_message .= "Cette opération a été effectuée par $booker_h ($booker_quality)." ;
 		$email_message .= '</p>' ;
 		$directory_prefix = dirname($_SERVER['REQUEST_URI']) ;
 		$request_scheme = 'https' ;
 		$directory_prefix = '/' . SITE_PATH ;
-		$email_message .= "<p>Vous pouvez lier votre calendrier à cette réservation via <a href=\"webcal://" . SITE_HOST . "/" . SITE_PATH . "/ics.php?user=$userId&auth=" . md5($userId . $shared_secret) . "\">ce calendrier (iCal)</a>.</p>\n" .
+		$email_message .= "<p>Vous pouvez lier votre calendrier à cette réservation via <a href=\"webcal://" . SITE_HOST . "/" . SITE_PATH . "/ics.php?user=$pilot_id&auth=" . md5($pilot_id . $shared_secret) . "\">ce calendrier (iCal)</a>.</p>\n" .
 			"<p>Vous pouvez gérer (modifier ou annuler) cette réservation via le site ou via ce lien "  .
 			"<a href=\"$request_scheme://" . SITE_HOST . "$directory_prefix/booking.php?id=$booking_id&auth=$auth\">direct</a> (à conserver si souhaité).\n" .
 			"Une invitation iCalendar est aussi jointe afin de l'importer dans votre calendrier.</p>" ;
 
 		if ($test_mode) $email_message .= "<hr><font color=red><B>Ceci est une version de test</b></font>" ;
-		$email_header = "From: " . mail_mailbox($managerName, $smtp_from) . "\r\n" ;
+		$invitation_sender = 'no-reply@spa-aviation.be' ; // Sender of the e-mail and organizer of the invitation
+		$email_header = "From: " . mail_mailbox($managerName, $invitation_sender) . "\r\n" ;
 		if ($test_mode) {
 			$email_header .= "To: eric-test <eric@vyncke.org>\r\n" ;
 		} else {
@@ -463,37 +464,26 @@ if ($response['error'] == '') {
 		//
 //		$smtp_info['debug'] = True;
 		$email_header .= "Return-Path: <bounce@spa-aviation.be>\r\n" ;  // Will set the MAIL FROM enveloppe by the Pear Mail send()
-		// Multiple part body to be able to attach .ICS and other files/images
+		// Multiple part body: the text/calendar part is inline in a multipart/alternative, so that Outlook and Gmail show an invitation and not only an attached file
 		$email_header .= "MIME-Version: 1.0\r\n";
-		$delimiteur = "Part-".md5(uniqid(rand())) ;
-		$email_header .= "Content-Type: multipart/mixed; boundary=\"$delimiteur\"\r\n" ;
-		$email_message = "Ce texte est envoye en format MIME et HTML donc peut ne pas etre lisible sur cette plateforme.\r\n\r\n" .
-			"--$delimiteur\r\n" .
-			"Content-Type: text/html; charset=UTF-8\r\n" .
-			"Content-Disposition: inline\r\n" .
-			"\r\n<html><body>" . 
-			$email_message  .
-			"</body></html>\r\n\r\n" ;
-		// Prepare an ICS file to be attached
+		// Prepare an ICS invitation: the pilot and the instructor are the attendees, the organizer is the sender of this e-mail
 		// See also RFC 6047
 		require_once('ics_utils.php') ;
+		$invitation_attendees = [$pilot] ;
+		if ($instructor_id != 'NULL') $invitation_attendees[] = $instructor ;
+		$invitation_attendees = array_values(array_filter($invitation_attendees, fn($attendee) => $attendee['email'] != '')) ;
+		$invitation_method = ($invitation_attendees) ? 'REQUEST' : 'PUBLISH' ; // An invitation needs at least one attendee
 		$content = '' ;
-		emit_header('') ;
+		emit_header('', $invitation_method) ;
 		// Should actually send the booking ! by reconstructing first a pseudo $booking_row from inputs
 		$this_result = mysqli_query($mysqli_link, "SELECT *,u.name AS full_name, DATE_SUB(r_start, INTERVAL 1 HOUR) AS alert
-			FROM $table_bookings b JOIN $table_users u ON b.r_pilot = u.id, $table_person p
+			FROM $table_bookings b JOIN $table_users u ON b.r_pilot = u.id
 			WHERE r_id = $booking_id") or journalise($userId, "E", "Impossible de lire les reservations: " . mysqli_error($mysqli_link));	
-		emit_booking(mysqli_fetch_array($this_result)) ; // Should be there as it is just created	
+		emit_booking(mysqli_fetch_array($this_result), $invitation_attendees, $invitation_sender) ; // Should be there as it is just created	
 		emit_trailer() ;
-		$email_message .= "--$delimiteur\r\n" .
-			"Content-Type: text/calendar; charset=\"utf-8\"; method=PUBLISH; name=\"booking-$booking_id.ics\"\r\n" .
-			"Content-Disposition: attachment; filename=\"booking-$booking_id.ics\"\r\n" .
-			"Content-ID: <booking-$booking_id-ics@" . $smtp_info['localhost'] . ">\r\n" . 
-			"Content-Transfer-Encoding: base64\r\n" .
-			"\r\n" .
-			chunk_split(base64_encode($content)) .
-			"\r\n\r\n" .
-			"--$delimiteur--\r\n"; // last delimiter must be followed by --
+		$mime = ics_mime_invitation($email_message, $content, "booking-$booking_id.ics", $invitation_method) ;
+		$email_header .= "Content-Type: " . $mime['Content-Type'] . "\r\n" ;
+		$email_message = $mime['body'] ;
 		// Now let's send it !
 		if ($test_mode)
 			@smtp_mail("eric.vyncke@uliege.be", $email_subject, $email_message, $email_header) ;
