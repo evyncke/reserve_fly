@@ -1,4 +1,4 @@
-//   Copyright 2014-2025 Eric Vyncke
+//   Copyright 2014-2026 Eric Vyncke
 //
 //   Licensed under the Apache License, Version 2.0 (the "License");
 //  you may not use this file except in compliance with the License.
@@ -277,7 +277,7 @@ function ressourceHasChanged(thisSelect) {
 }
 
 function displayDayMessages() {
-	if (isToday())
+	if (False && isToday())
 		displayMETAR() ;
 	else if (dayMessagesHTML.length == 0) {
 		document.getElementById('reservationDetails').innerHTML = '' ;
@@ -291,6 +291,7 @@ function displayDayMessages() {
 
 function displayMETAR() {
 // Let's try to have a little cache
+	return ; // METAR for EBSP no more avaiable...
 	var timeNow ;
 	var elem = document.getElementById('reservationDetails') ;
 	

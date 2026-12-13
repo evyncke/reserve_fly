@@ -474,7 +474,7 @@ if ($userId > 0) {
 }
 ?>
             <li><a class="dropdown-item" href="mobile_local_flights.php">Vols proches</a></li>
-            <li><a class="dropdown-item" href="mobile_metar.php">METAR</a></li>
+            <!-- li><a class="dropdown-item" href="mobile_metar.php">METAR</a></li-->
             <li><a class="dropdown-item" href="mobile_wx_map.php">Météo des environs</a></li>
             <li><a class="dropdown-item" href="mobile_webcam.php?cam=0">Webcam <?= SITE_SHORT_NAME ?> (Apron)</a></li>
             <li><a class="dropdown-item" href="mobile_webcam.php?cam=1">Webcam SOWAER (station météo)</a></li>
