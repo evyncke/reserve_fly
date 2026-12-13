@@ -277,7 +277,7 @@ function ressourceHasChanged(thisSelect) {
 }
 
 function displayDayMessages() {
-	if (False && isToday())
+	if (false && isToday())
 		displayMETAR() ;
 	else if (dayMessagesHTML.length == 0) {
 		document.getElementById('reservationDetails').innerHTML = '' ;
