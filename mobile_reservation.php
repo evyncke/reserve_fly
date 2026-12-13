@@ -634,7 +634,7 @@ $version_js = date ("Y-m-d H:i:s.", filemtime('js/mobile_reservation.js')) ;
 $version_css = date ("Y-m-d H:i:s.", filemtime('css/mobile_reservation.css')) ;
 $execution_time = round(microtime(TRUE) - $microtime_start, 3) ;
 ?>
-<div class="copyright">Réalisation: Eric Vyncke, 2014-2025 et Patrick Reginster 2020-2022, pour RAPCS, Royal Aéro Para Club de Spa, ASBL<br/>
+<div class="copyright">Réalisation: Eric Vyncke, 2014-2026 et Patrick Reginster 2020-2026, pour RAPCS, Royal Aéro Para Club de Spa, ASBL<br/>
 Open Source code: <a href="https://github.com/evyncke/reserve_fly">on github</a><br/>
 Versions: PHP=<?=$version_php?>, JS=<?=$version_js?>, CSS=<?=$version_css?>, exécuté en <?=$execution_time?> sec</div>
 <br/>
