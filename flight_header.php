@@ -72,21 +72,28 @@ var userIsFlightPilot = <?=($userIsFlightPilot)? 'true' : 'false'?> ;
 var userIsFlightManager = <?=($userIsFlightManager)? 'true' : 'false'?> ;
 </script>
 <!-- Matomo -->
-<script>
+<script type="text/javascript">
   var _paq = window._paq = window._paq || [];
+<?php
+// If user is logged-in then call 'setUserId'
+// $userId variable must be set by the server when the user has successfully authenticated to your app.
+	if (isset($userId) and $userId > 0) {
+     print("  _paq.push(['setUserId', " . json_encode($userName) . "]);\n");
+}
+?>
   /* tracker methods like "setCustomDimension" should be called before "trackPageView" */
-  _paq.push(['setUserId', userName]);
   _paq.push(["setDocumentTitle", document.domain + "/" + document.title]);
-  _paq.push(["setDomains", ["*.spa-aviation.be","*.ebsp.be","*.m.ebsp.be","*.m.spa-aviation.be","*.resa.spa-aviation.be"]]);
+/*  _paq.push(["setCookieDomain", "*.spa-aviation.be"]); */
+  _paq.push(["setCookieDomain", document.domain]);
+  _paq.push(["setDomains", ["*.spa-aviation.be","*.ebsp.be","*.m.ebsp.be","*.m.spa-aviation.be","*.resa.spa-aviation.be","*.spa-aviation.ovh"]]);
   _paq.push(['enableHeartBeatTimer']);
-  _paq.push(['setCustomVariable', 1, "userID", userId, "visit"]);
-  _paq.push(["setCookieDomain", "*.spa-aviation.be"]);
+  _paq.push(['setCustomVariable', 1, "userID", <?=$userId?>, "visit"]);
   _paq.push(['trackPageView']);
   _paq.push(['enableLinkTracking']);
   (function() {
-    var u="//analytics.vyncke.org/";
+    var u="//spa-aviation.be/matomo/";
     _paq.push(['setTrackerUrl', u+'matomo.php']);
-    _paq.push(['setSiteId', '8']);
+    _paq.push(['setSiteId', '2']);
     var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
     g.type='text/javascript'; g.async=true; g.src=u+'matomo.js'; s.parentNode.insertBefore(g,s);
   })();
