@@ -137,7 +137,7 @@ communication structurée <?=$reference?>.</p>
   <!--img width="200" height="200" src="qr-code.php?chs=200x200&chl=<?=urlencode("BCD\n001\n1\nSCT\n$bic\n$bank_account_name\n$iban\nEUR$amount\n\n$reference\nCotisation $membership_year $userLastName\n")?>"-->
   <img width="200" height="200" src="qr-code.php?chs=200x200&chl=<?=urlencode("BCD\n002\n1\nSCT\n$bic\n$bank_account_name\n$iban\nEUR$amount\n\n$reference\n\n\n")?>">
 <p>Le club vous remercie pour votre fidélité, il faut quelques heures pour que votre paiement soit pris en compte.</p>
-<a href="<?=$_REQUEST['cb']?>"><button type="button" class="btn btn-primary">Continuer vers le site</button></a>
+<a href="<?=$_REQUEST['cb'] ?? 'mobile_welcome.php' ?>"><button type="button" class="btn btn-primary">Continuer vers le site</button></a>
 <?php
     exit ;
 }
@@ -185,7 +185,7 @@ avec un de nos avions. Veuillez choisir une des trois options possibles ci-desso
     Je ne désire plus être membre (le solde de votre compte sera remboursé par notre service comptable)
   </label>
 </div>
-<input type="hidden" name="cb" value="<?=$_REQUEST['cb']?>">
+<input type="hidden" name="cb" value="<?=$_REQUEST['cb'] ?? 'mobile_welcome.php'?>">
 <br/>
 <button type="submit" class="btn btn-primary" name="invoice" value="pay">Confirmer votre choix</button>
 <?php

@@ -289,7 +289,8 @@ if (! $row_fee and ! $userIsInstructor and $userId != 294) // 294 = SPW
 	} else {
 			print("<div class=\"text-bg-warning\">Vous n'êtes pas en ordre de cotisation pour $membership_year.
 			Il vous sera donc impossible de réserver un avion dès le 1er janvier $membership_year.
-			<a href=\"mobile_membership.php\" class=\"btn btn-primary\">Payer votre cotisation</a></div>") ;
+			<a href=\"mobile_membership.php?cb=$_SERVER[SCRIPT_NAME]\" class=\"btn btn-primary\">Payer votre cotisation</a></div>") ;
+			journalise($userId, "I", "Rappel cotisation $membership_year affiché.") ;
 }
 
 // Check whether there are unpaid due invoices
