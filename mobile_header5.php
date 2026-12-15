@@ -300,7 +300,7 @@ if ($userIsAdmin or $userIsInstructor or $userIsBoardMember) {
       <li><a class="dropdown-item" href="mobile_members_list.php">Listes spécifiques des membres</a></li>
       <li><a class="dropdown-item" href="mobile_tilea.php">Taxe TILEA</a></li>
       <li><a class="dropdown-item" href="flight_home.php">Vols découvertes <i class="bi bi-box-arrow-up-right"></i></a></li>
-      <li><a class="dropdown-item" href="/matomo/" target="_blank" >Statistique Matomo <i class="bi bi-box-arrow-up-right"></i></a></li>
+      <li><a class="dropdown-item" href="/matomo/index.php?module=ResaLogin" target="_blank" >Statistiques Matomo <i class="bi bi-box-arrow-up-right"></i></a></li>
       <li><a class="dropdown-item" href="http://old.spa-aviation.be" target="_blank" rel="noopener noreferrer">Ancien site <i class="bi bi-box-arrow-up-right"></i></a></li>
 <?php
   if ($userId == 62 or $userId == 66 or $userId == 46) { // IT Speciaslits
