@@ -61,10 +61,10 @@ if (isset($_REQUEST['invoice']) and $_REQUEST['invoice'] == 'pay' and isset($_RE
         journalise($userId, "I", "Ne veut pas renouveler sa cotisation") ;
         $smpt_headers[] = 'MIME-Version: 1.0';
         $smpt_headers[] = 'Content-type: text/html; charset=utf-8';
-        @mail('info@spa-aviation.be,ca@spa-aviation.be', "Membre $userLastName #$userId demissionaire", 
+        journalise($userId, "I", "Email envoye aux comptables au sujet de la démission") ;
+        smtp_mail('info@spa-aviation.be,ca@spa-aviation.be', "Membre $userLastName #$userId démissionaire", 
             "Ce membre ($userFirstName $userLastName) a indiqué vouloir quitter notre club. Veuillez lui rembourser son solde.",
             implode("\r\n", $smpt_headers)) ;
-       journalise($userId, "I", "Email envoye aux comptables au sujet de la démission") ;
  ?>
 <p>Vous avez fait le choix de ne plus être membre du Royal Aero Para Club de
 Spa ASBL.</p>
