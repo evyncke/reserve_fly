@@ -417,13 +417,22 @@ if ($userId > 0 and $userId != 294) { // Only for logged-in users and not for SP
 		or journalise($userId, 'E', "Cannot check whether user has paid membership fee: " . mysqli_error($mysqli_link)) ;
 	$row_fee = mysqli_fetch_array($result_fee) ;
 	if (!$row_fee) {
-		$cb = urlencode($_SERVER['PHP_SELF'] . '?' . $_SERVER['QUERY_STRING']) ;
-		if ($_SERVER['PHP_SELF'] != SITE_PATH . '/mobile_journal.php' && $_SERVER['PHP_SELF'] != SITE_PATH . '/mobile_membership.php' && 
-			$_SERVER['PHP_SELF'] != SITE_PATH . '/get_bookings.php' && $_SERVER['PHP_SELF'] != SITE_PATH . '/get_fi_agenda.php')
-			if (!isset($_COOKIE['membership'])) {
+		$cb = $_SERVER['PHP_SELF'] ;
+		if (isset($_SERVER['QUERY_STRING']) and $_SERVER['QUERY_STRING'] != '')
+			$cb .= '?' . $_SERVER['QUERY_STRING'] ;
+		$cb = urlencode($cb) ;
+		$exempt = ['mobile_journal.php', 'mobile_membership.php', 'mobile_login.php', 'mobile_ephemerides.php',
+			'mobile_help.php', 'mobile_ledger.php', 'mobile_folio.php', 'mobile_webcam.php',
+			'get_bookings.php', 'get_fi_agenda.php', 'get_ephemerides.php',
+			'get_local_tracks.php', 'get_tracks.php', 'get_sunset.php', 'get_airports.php', 'metar.php'];
+		if (!in_array(basename($_SERVER['SCRIPT_NAME']), $exempt, true)) {
+			journalise($userId, "D", "Would redirect for $_SERVER[SCRIPT_NAME] as it is not exempt") ;
+			if (false and !isset($_COOKIE['membership'])) {
 					journalise($userId, "I", "Unpaid membership, redirecting to membership page (from $_SERVER[HTTP_REFERER])") ;
 					header("Location: " . SITE_URL . "mobile_membership.php?cb=" . urlencode($cb) , TRUE, 307) ;
+					exit ;
 			}
+		}
 	}
 } else // not logged in
 	$row_fee = NULL ;
