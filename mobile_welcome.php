@@ -23,8 +23,13 @@ $additional_preload = '</' . SITE_PATH . '/js/mobile_metar_tools.js>;rel=preload
 require_once 'mobile_header5.php' ;
 require_once "mobile_metar_tools.php";
 // require_once 'dto.class.php' ;
-
+$currentUserId=$userId;
+if($userIsInstructor || $userIsBoardMember) {
+	$currentUserId = strtoupper(trim($_REQUEST['user'] ?? $userId));
+}
+//print("currentUserId=$currentUserId<br>");
 $station = strtoupper(trim($_REQUEST['station'] ?? ''));
+$default_metar_station="EBLG"; //EBSP no more available
 if (!preg_match('/^[A-Z0-9]{4}$/', $station)) $station = $default_metar_station; // Check for XSS attack
 
 $style1='class="border border-3 border-secondary rounded-3 shadow p-2 m-1 text-dark" style="background-color:PowderBlue;"';
@@ -35,7 +40,7 @@ $style3='class="border border-3 border-secondary rounded-3 bg-muted shadow p-2 m
 <div class="container-fluid">
 <h2 class="border border-3 border-secondary rounded-3 shadow mx-auto text-center text-light" style="background-color:Teal;">Bienvenue dans l'espace membre du RAPCS</h2>
 <?php
-if($userId==0) {
+if($currentUserId==0) {
 	print("<h1 class=\"text-center\" style=\"color: red;\">Vous devez d'abord vous connecter pour accéder à l'espace membre du RAPCS</h1>");
 	displayButtonLink("Se Connecter", "mobile_login.php?cb=" . urlencode('/' . SITE_PATH . '/mobile_welcome.php'));
 }
@@ -45,7 +50,7 @@ else {
 		<div class="col-xs-12 col-sm-12 col-md-12 col-lg-6">
 			<div <?= $style1 ?>>
 				<div>
-					<?php displayProfile(); ?>
+					<?php displayProfile($currentUserId); ?>
 					<?php displayButtonLink("Profile", "mobile_profile.php");?>
 				</div>
 			</div>
@@ -53,8 +58,8 @@ else {
 		<div class="col-xs-12 col-sm-12 col-md-12 col-lg-6">
 			<div <?= $style2 ?>>
 				<div>
-					<?php displayFolio(); ?>
-					<?php displayButtonLink("Folio", "mobile_folio.php");?>
+					<?php displayFolio($currentUserId); ?>
+					<?php displayButtonLink("Folio", "mobile_folio.php?user=$currentUserId");?>
 				</div>
 			</div>
 		</div>
@@ -184,30 +189,41 @@ function displayButtonLink($buttonName, $URL)
 // Function: displayProfile
 // Purpose: 
 //==============================================
-function displayProfile()
+function displayProfile($currentUserId)
 {
 	global $userId;
 	print('<h4 class="text-center">Mon Profil</h4>');
-	global $mysqli_link,$table_person,$table_blocked,$table_user_usergroup_map,$userId;
-	if($userId!=0) {
+	global $mysqli_link,$table_person,$table_blocked,$table_user_usergroup_map;
+	if($currentUserId!=0) {
 		$result = mysqli_query($mysqli_link, "SELECT * 
 		FROM $table_person LEFT JOIN $table_blocked on jom_id=b_jom_id
-		WHERE jom_id = $userId")
-		or journalise($userId, 'F', "Impossible de lire le pilote $userId: " . mysqli_error($mysqli_link)) ;
-		$pilot = mysqli_fetch_array($result) or journalise($userId, 'F', "Pilote $userId inconnu") ;
+		WHERE jom_id = $currentUserId")
+		or journalise($userId, 'F', "Impossible de lire le pilote $currentUserId: " . mysqli_error($mysqli_link)) ;
+		$pilot = mysqli_fetch_array($result) or journalise($userId, 'F', "Pilote $currentUserId inconnu") ;
+
+		//var_dump($pilot);
+		//print("<br>");
+		print('<p class="lead">');
 		$userName = db2web("$pilot[first_name] $pilot[last_name]") ;
-		$blocked_reason = db2web($pilot['b_reason'] ?? '') ;
-		$blocked_when = substr($pilot['b_when'] ?? '',0,10) ;
-		print('<p class="lead"><b>Nom : </b>'.$userName.'</p>');
-		if($blocked_reason=="") {
+		print('<b>Nom : </b>'.$userName.'<br>');
+		$email=db2web("$pilot[email]") ;
+		print('<b>Email : </b>'.$email.'<br>');
+		$cell_phone=db2web("$pilot[cell_phone]") ;
+		print('<b>GSM : </b>'.$cell_phone.'<br>');
+		$contact_name=db2web("$pilot[contact_name]") ;
+		print('<b>Nom contact : </b>'.$contact_name.'<br>');
+		print('</p>');
+
+		if(displayUserStatus($currentUserId)) {
 			print('<p class="lead"><b>Statut : <span class="bg-light text-success">OK</span></b></p>');
 		}
 		else {
-			print('<p class="lead"><b>Status :</b><i class="bi bi-sign-stop-fill text-danger"></i><b><span style="color:red;"> Bloqué ('.htmlspecialchars($blocked_reason).' depuis '.$blocked_when.')</span></b>.</p>');
+			print('<p class="lead"><b>Status : </b><i class="bi bi-sign-stop-fill text-danger"></i><b><span style="color:red;")> Bloqué</span></b>.</p>');
 		}
+		
 
-	// Find all Odoo IDs
-		$sql = "SELECT * FROM  $table_user_usergroup_map WHERE user_id= $userId ";
+	// Find all groups
+		$sql = "SELECT * FROM  $table_user_usergroup_map WHERE user_id= $currentUserId ";
 		//print("SQL=$sql<br>");
 		$result = mysqli_query($mysqli_link, $sql);
 		print('<p class="lead"><b>Rôle:</b> ');
@@ -224,7 +240,7 @@ function displayProfile()
 /*
 	// Afficher les limit medical, sep, ...
 		$member=new DTOMember();
-		$member->getById($userId);
+		$member->getById($currentUserId);
 		var_dump($member);
 		print("<br>");
 */
@@ -267,17 +283,17 @@ function getGroupName($groupId)
 // Function: displayFolio
 // Purpose: 
 //==============================================
-function displayFolio()
+function displayFolio($currentUserId)
 {
 	global $odoo_host, $odoo_db, $odoo_username, $odoo_password;
 	global $mysqli_link,$table_person,$table_blocked,$userId;
 	print('<h4 class="text-center">Mon Folio</h4>');
-	if($userId!=0) {
+	if($currentUserId!=0) {
 		$result = mysqli_query($mysqli_link, "SELECT * 
 		FROM $table_person LEFT JOIN $table_blocked on jom_id=b_jom_id
-		WHERE jom_id = $userId")
-		or journalise($userId, 'F', "Impossible de lire le pilote $userId: " . mysqli_error($mysqli_link)) ;
-		$pilot = mysqli_fetch_array($result) or journalise($userId, 'F', "Pilote $userId inconnu") ;
+		WHERE jom_id = $currentUserId")
+		or journalise($userId, 'F', "Impossible de lire le pilote $currentUserId: " . mysqli_error($mysqli_link)) ;
+		$pilot = mysqli_fetch_array($result) or journalise($userId, 'F', "Pilote $currentUserId inconnu") ;
 		//$userName = db2web("$pilot[first_name] $pilot[last_name]") ;
 		//$userLastName = db2web($pilot['last_name'] ?? '') ;
 		$odooId = $pilot['odoo_id'] ;
@@ -306,9 +322,10 @@ function displayFolio()
 		} 
 		else { // Odoo account does not exist
 			$balance = 0 ;
-			journalise($userId, "E", "No Odoo id associated to $userId") ;
+			journalise($userId, "E", "No Odoo id associated to $currentUserId") ;
 			print("<p class=\"text-danger\">Vous n'avez pas encore de compte dans la comptabilité.</p>\n") ;
 		}
+		//displayUserStatus();
 	}
 }
 
@@ -318,7 +335,8 @@ function displayFolio()
 //==============================================
 function displayMETAR($station)
 {
-	print('<h4 class="text-center">Metar</h4>');
+	print('<h4 class="text-center">Metar EBSP: <a href="https://ops.skeyes.be/oper-meteo-info" target="_blank">See on Skeyes</a></h4>');
+	print('<h4 class="text-center">Metar '.$station.'</h4>');
 	?>
 	<div class="row bg-light text-dark m-2 p-2">
 		<?php rapcs_display_metar($station, 'picture'); ?>
@@ -553,7 +571,6 @@ function displayMeteo()
 
 //==============================================
 // Function: function displayEphemeride()
-
 // Purpose: 
 //==============================================
 function displayEphemeride()
@@ -604,5 +621,93 @@ function displayEphemeride()
 	</script>
 
 <?php
+}
+//==============================================
+// Function: function displayUserStatus()
+// Purpose: 
+//==============================================
+function displayUserStatus($currentUserId) {
+	global $userId,$odoo_host, $odoo_db, $odoo_username, $odoo_password;
+    global $mysqli_link,$table_membership_fees;
+    global $table_blocked,$table_users,$table_person, $membership_year,$row_fee,$userIsInstructor,$userNoFlight;
+
+	$returnValue=true;
+
+	// Check for profile settings
+	$result = mysqli_query($mysqli_link, "select * from $table_users u left join $table_person p on u.id = p.jom_id where u.id = $currentUserId")
+		or die("Erreur systeme lors de la lecture de votre profil: " . mysqli_error($mysqli_link)) ;
+	$row = mysqli_fetch_array($result) ;	
+
+	// Check whether the user is blocked
+	$result_blocked = mysqli_query($mysqli_link, "SELECT * FROM $table_blocked WHERE b_jom_id=$currentUserId")
+		or journalise($userId, 'E', "Cannot checked whether user is blocked: " . mysqli_error($mysqli_link)) ;
+	$row_blocked = mysqli_fetch_array($result_blocked) ;
+	if ($row_blocked) {
+		$returnValue=false;
+		journalise($userId, "W", "This user is blocked: " . db2web($row_blocked['b_reason'])) ;
+		$userNoFlight = true ;
+		print("<div class=\"text-bg-danger\">Vous êtes interdit(e) de vol (Blocage manuel)<br>Raison:<b>\"" . db2web($row_blocked['b_reason']) . "\"</b>.<br>
+			Contactez <a class=\"link-light\" href=\"mailto:info@spa-aviation.be\">l'aéroclub info@spa-aviation.be</a>.<br>
+			Vous pouvez visualiser votre situation comptable en cliquant sur le bouton MonFolio.
+			<p class=\"text-center\">
+				<a href=\"mobile_folio.php?user=$currentUserId\" class=\"btn btn-primary\">Mon Folio</a></p></div>
+			<p></p>") ;
+	}
+	// Check whether users have paid theirs membership fees
+	//
+	$result_fee = mysqli_query($mysqli_link, "SELECT * FROM $table_membership_fees 
+		WHERE bkf_user=$currentUserId AND bkf_year = '$membership_year'")
+		or journalise($userId, 'E', "Cannot check whether user has paid membership fee: " . mysqli_error($mysqli_link)) ;
+	$currentRow_fee = mysqli_fetch_array($result_fee) ;
+
+	if ((! $currentRow_fee and ! $userIsInstructor and $currentUserId != 294)) { // 294 = SPW
+		if ($membership_year == date('Y')) {
+			$returnValue=false;
+			print("<div class=\"text-bg-danger\">Vous n'êtes pas en ordre de cotisation pour $membership_year (nécessaire pour payer les assurances pilotes).<br>
+				Il vous est donc impossible de réserver un avion.<br>
+				Vous pouvez visualiser votre situation comptable en cliquant sur votre nom en haut à droite.
+				<p class=\"text-center\"><a href=\"mobile_folio.php?user=$currentUserId\" class=\"btn btn-primary\">Mon Folio</a></p></div><p></p>") ;
+			journalise($userId, "W", "The user $currentUserId has yet to pay their membership fee") ;
+		} 
+		else {
+			print("<div class=\"text-bg-warning\">Vous n'êtes pas en ordre de cotisation pour $membership_year.
+				Il vous sera donc impossible de réserver un avion dès le 1er janvier $membership_year.<br>
+				<p class=\"text-center\">
+				<a href=\"mobile_membership.php?cb=$_SERVER[SCRIPT_NAME]\" class=\"btn btn-primary\">Payer votre cotisation</a></p></div>") ;
+			journalise($userId, "I", "Rappel cotisation $membership_year affiché. pour $currentUserId") ;
+		}
+	}
+	require_once "odoo.class.php" ;
+	$odooClient = new OdooClient($odoo_host, $odoo_db, $odoo_username, $odoo_password, FALSE) ;
+
+	// Check whether there are unpaid due invoices
+	// TODO added by evyncke 2025-06-04 only check unpaid due balance if balance is < 0, else if balance >= 0, then all is good
+	$due_invoices = $odooClient->SearchRead('account.move', 
+		array(array(
+			array('partner_id.id', '=', intval($row['odoo_id'])),
+			array('invoice_date_due', '<', date('Y-m-d')),
+			array('move_type', '=', 'out_invoice'),
+			array('state', '=', 'posted'),
+			'|', array('payment_state', '=', 'not_paid'), array('payment_state', '=', 'partial'),
+	)),  
+		array('fields'=>array('partner_id', 'invoice_date_due', 'amount_total'))); 
+
+	if ((isset($due_invoices) and count($due_invoices) > 0)) {
+		$returnValue=false;
+		$userNoFlight = true ;
+		journalise($userId, "W", "This user $currentUserId has unpaid due invoices") ;
+		print("<div class=\"text-bg-danger\">Vous avez des factures échues et non payées.<br>Par conséquent, vous ne pouvez pas réserver un avion.<br>
+		Vous pouvez visualiser factures en cliquant sur le bouton \"Mes Factures\".
+			<p class=\"text-center\"><a href=\"mobile_invoices.php?user=$currentUserId\" class=\"btn btn-primary\">Mes Factures</a></p></div><p></p>") ;
+	}
+
+	if ($userNoFlight) {
+		$returnValue=false;
+		print("<div class=\"text-bg-danger\">Vous êtes interdit(e) de vol.
+			Contactez <a class=\"link-light\" href=\"mailto:info@spa-aviation.be\">info@spa-aviation.be</a>.<br>
+			Vous pouvez visualiser votre situation comptable en cliquant sur le bouton \"Mon Folio\".
+			<p class=\"text-center\"><a href=\"mobile_folio.php?user=$currentUserId\" class=\"btn btn-primary\">Mon Folio</a></p></div><p></p>") ;
+	}
+	return $returnValue;
 }
 ?>
