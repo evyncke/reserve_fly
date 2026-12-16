@@ -119,7 +119,7 @@ souhaitons plein de succès dans vos projets à venir.</p>
                     'invoice_origin' => 'Formulaire web ' . date("Y-m-d"),
                     'invoice_line_ids' => $invoice_lines)) ;
     $result = $odooClient->Create('account.move', $params) ;
-    journalise($userId, "I", "Membership invoice created for odoo#$row[odoo_id]: $membership_price &euro;, invoice_id: $result[0]") ;
+    journalise($userId, "I", "Membership invoice created for odoo#$row[odoo_id]: $membership_price EUR, invoice_id: $result[0]") ;
     mysqli_query($mysqli_link, "INSERT INTO $table_membership_fees(bkf_user, bkf_year, bkf_amount, bkf_invoice_id, bkf_invoice_date)
         VALUES($userId, '$membership_year', $membership_price, $result[0], '$invoice_date')")
         or journalise($userId, "F", "Cannot insert into $table_membership_fees: " . mysqli_error($mysqli_link)) ;
