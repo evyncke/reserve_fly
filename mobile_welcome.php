@@ -233,12 +233,15 @@ function displayProfile($currentUserId)
 			$groupId=$row['group_id'];
 			if($groupId!="") {
 				$role=getGroupName($groupId);
-				if($role != "Membre" || $count==0)  {
-					$count++;
-					if($count>1) {
-						$roles.="/";
+				if($role!="") {
+					if($role != "Membre" || $count==0)  {
+						$count++;
+						if($count>1) {
+							$roles.="/";
+						}
+						$roles.=$role;
+						//print("role=$role groupId=$groupId - $roles<br>");
 					}
-					$roles.=$role;
 				}
 			}
 		}
