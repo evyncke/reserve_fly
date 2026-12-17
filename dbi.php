@@ -407,6 +407,14 @@ $longitude = 4.358991 ;
 $zenith = 90.5 ;
 
 
+// Get HTTP referer
+$http_referer = isset($_SERVER['HTTP_REFERER']) ? $_SERVER['HTTP_REFERER'] : '';
+if ($http_referer != '') {
+	$referer_name = basename(parse_url($http_referer, PHP_URL_PATH));   
+} else {
+	$referer_name = '';
+}
+
 // Do we need to redirect to the membership renewal page ?
 $membership_year = date('Y') ;
 if (date('m') == 12 && date('d') >= 15)
@@ -426,24 +434,15 @@ if ($userId > 0 and $userId != 294) { // Only for logged-in users and not for SP
 			'get_bookings.php', 'get_fi_agenda.php', 'get_ephemerides.php',
 			'get_local_tracks.php', 'get_tracks.php', 'get_sunset.php', 'get_airports.php', 'metar.php'];
 		if (!in_array(basename($_SERVER['SCRIPT_NAME']), $exempt, true)) {
-			journalise($userId, "D", "Would redirect for $_SERVER[SCRIPT_NAME] as it is not exempt") ;
 			if (false and !isset($_COOKIE['membership'])) {
-					journalise($userId, "I", "Unpaid membership, redirecting to membership page (from $_SERVER[HTTP_REFERER])") ;
-					header("Location: " . SITE_URL . "mobile_membership.php?cb=" . urlencode($cb) , TRUE, 307) ;
+					journalise($userId, "I", "Unpaid membership, redirecting to membership page (from $referer_namessss") ;
+					header("Location: " . SITE_URL . "mobile_membership.php?cb=$cb", TRUE, 307) ;
 					exit ;
 			}
 		}
 	}
 } else // not logged in
 	$row_fee = NULL ;
-
-// Get HTTP referer
-$http_referer = isset($_SERVER['HTTP_REFERER']) ? $_SERVER['HTTP_REFERER'] : '';
-if ($http_referer != '') {
-	$referer_name = basename(parse_url($http_referer, PHP_URL_PATH));   
-} else {
-	$referer_name = '';
-}
 
 // Canonicalize a phone number by removing spaces, dashes, dots, parentheses
 // and add a +32 if starts with 0
@@ -722,7 +721,7 @@ function smtp_mail(string $smtp_to, string $smtp_subject, string $smtp_body, ?st
 
 	try {
 		# $smtp_to an array or a string with comma separated recipients.
-		$mail->send($smtp_to . ',eric.vyncke@uliege.be', $headers, $smtp_body);
+		$mail->send($smtp_to, $headers, $smtp_body);
 	} 
 	catch(Exception $e) {
 		journalise(0, 'D', 'Cannot send mail') ;

@@ -1,6 +1,6 @@
 <?php
 /*
-   Copyright 2013-2026 Eric Vyncke
+   Copyright 2026 Patrick Reginster (and Eric Vyncke for hardening)
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -25,7 +25,7 @@ require_once "mobile_metar_tools.php";
 // require_once 'dto.class.php' ;
 $currentUserId=$userId;
 if($userIsInstructor || $userIsBoardMember) {
-	$currentUserId = strtoupper(trim($_REQUEST['user'] ?? $userId));
+	$currentUserId = intval(trim($_REQUEST['user'] ?? $userId));
 }
 //print("currentUserId=$currentUserId<br>");
 $station = strtoupper(trim($_REQUEST['station'] ?? ''));
