@@ -158,7 +158,7 @@ if (isset($_REQUEST['createmember']) and $_REQUEST['createmember'] == 'create') 
     }
 }
 ?>
-<h2>Adding a new member</h2>
+<h2>Formulaire d'ajout d'un nouveau membre (Année <?=$membership_year?>)</h2>
 <h3>Today this page can be used only to create a new member in <?=  SITE_SHORT_NAME ?> tables and in Odoo</h3>
 <h4>To edit a member: Use the page <a href="<?= SITE_URL ?>gestionMembres.php">GestionMembres</a></h4>
 

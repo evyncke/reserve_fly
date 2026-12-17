@@ -228,14 +228,21 @@ function displayProfile($currentUserId)
 		$result = mysqli_query($mysqli_link, $sql);
 		print('<p class="lead"><b>Rôle:</b> ');
 		$count=0;
+		$roles="";
 		while ($row = mysqli_fetch_array($result)) {
 			$groupId=$row['group_id'];
 			if($groupId!="") {
-				$count++;
-				if($count>1){print("/");}
-				print(getGroupName($groupId));
+				$role=getGroupName($groupId);
+				if($role != "Membre" || $count==0)  {
+					$count++;
+					if($count>1) {
+						$roles.="/";
+					}
+					$roles.=$role;
+				}
 			}
 		}
+		print($roles);
 		print("</p>");
 /*
 	// Afficher les limit medical, sep, ...
