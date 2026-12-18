@@ -32,7 +32,7 @@ if ((!$result) || (mysqli_num_rows($result) == 0))
 else {
         $item = mysqli_fetch_array($result) ;
         if (!($userIsAdmin or $userIsInstructor)) 
-		$response['error'] .= "Cette agenda item, $item, ne peut être modifi&eacute; par vous ($userId), uniquement par des instructeurs ou administrateurs<br/>" ;
+		$response['error'] .= "Cette agenda item, $item, ne peut être modifié par vous ($userId), uniquement par des instructeurs ou administrateurs<br/>" ;
 }
 
 // Basic checks on dates
@@ -40,7 +40,7 @@ $start_date = new DateTime($start) ;
 if (!$start_date) $response['error'] .= "$start is not a valid date<br/>" ;
 $end_date = new DateTime($end) ;
 if (!$end_date) $response['error'] .= "$end is not a valid date<br/>" ;
-if ($end_date <= $start_date) $response['error'] .= "La fin doit &ecirc;tre apr&egrave;s le d&eacute;but: $start -> $end.<br/>" ;
+if ($end_date <= $start_date) $response['error'] .= "La fin doit être après le début: $start -> $end.<br/>" ;
 
 if ($response['error'] == '') {
 	$sql = "replace into $table_fi_agenda(f_id, f_start, f_end, f_instructor, f_comment, f_call_type, f_student_only)
@@ -49,10 +49,10 @@ if ($response['error'] == '') {
 	$result = mysqli_query($mysqli_link, $sql) ;
 
 	if (mysqli_affected_rows($mysqli_link) == 2) { // a REPLACE is actually a DELETE followed by INSERT
-		$response['message'] = "L'agenda du $start au $end: est modifi&eacute;" ;
+		$response['message'] = "L'agenda du $start au $end: est modifié" ;
 		journalise($userId, 'I', "Modification of agenda item ($item_id), now $start to $end") ;
 	} else
-		$response['error'] .= "Un probl&egrave;me technique s'est produit... modification non effectu&eacute;e..." . mysqli_error($mysqli_link) . "<br/>" ;
+		$response['error'] .= "Un problème technique s'est produit... modification non effectuée..." . mysqli_error($mysqli_link) . "<br/>" ;
 }
 
 // Let's send the data back

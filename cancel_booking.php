@@ -28,38 +28,71 @@ $response = array() ;
 $response['error'] = '' ; // Until now: no error :-)
 $response['message'] = '' ; // Until now: no error :-)
 
-// Parameter sanitization
-$id = (isset($_REQUEST['id'])) ? trim($_REQUEST['id']) : '' ;
-if ($id == '') die("Missing parameter: id") ;
-if (!is_numeric($id)) die("Bien essaye... $id") ;
-$auth = (isset($_REQUEST['auth'])) ? trim($_REQUEST['auth']) : '' ;
-if ($auth && ($auth != md5($id . $shared_secret)))
-	die("Code ($auth) is not valid for booking $id") ;
-$reason = mysqli_real_escape_string($mysqli_link, web2db(trim($_REQUEST['reason']))) ;
+// Parameter sanitization: same strict validation as in create_booking.php (helpers are in dbi.php)
+$id = requestInt('id', 0) ;
+if ($id <= 0) bookingFail("Missing parameter: id") ;
+$auth = trim(requestString('auth')) ; // Token from the e-mail link, allows to cancel without being logged in
+if ($auth != '' and !hash_equals(md5($id . $shared_secret), $auth)) {
+	journalise($userId, "E", "Invalid cancellation code for booking $id") ;
+	bookingFail("Le code n'est pas valide pour la réservation $id.") ;
+}
+$reason_raw = trim(requestString('reason')) ; // Not SQL-escaped, must be escaped (cleanHTML()) when displayed in HTML
+$reason = mysqli_real_escape_string($mysqli_link, web2db($reason_raw)) ;
 
 $response['id'] = $id ;
 
 $result = mysqli_query($mysqli_link, "select * from $table_bookings where r_id = $id and r_cancel_date is null") ;
-if ((!$result) || (mysqli_num_rows($result) == 0))
-	$response['error'] .= "Cette réservation, $id, n'existe pas, " . mysqli_error($mysqli_link) . '<br/>' ;
+$booking = ($result) ? mysqli_fetch_array($result) : null ;
+if (!$booking) {
+	journalise($userId, "E", "Booking $id to cancel does not exist or is already cancelled: " . mysqli_error($mysqli_link)) ;
+	bookingFail("Cette réservation, $id, n'existe pas ou est déjà annulée.") ;
+}
+$pilot_id = intval($booking['r_pilot']) ;
+$instructor_id = $booking['r_instructor'] ;
+$booking_type = intval($booking['r_type']) ;
+$plane = $booking['r_plane'] ;
+$booking_start = $booking['r_start'] ;
+$booking_end = $booking['r_stop'] ;
+$response['pilot_id'] = $pilot_id ;
+$response['instructor_id'] = $instructor_id ;
+$response['plane'] = $plane ;
+$response['booking_start'] = $booking_start ;
+$response['booking_end'] = $booking_end ;
+if ($userId == 0 and $auth == '')
+	$response['error'] .= "Vous devez être connecté pour annuler une réservation.<br/>" ;
+elseif (!($userIsAdmin || $userIsMechanic || $userIsInstructor || ($auth != ''))) {
+	if (($pilot_id != $userId) && ($booking['r_who'] != $userId))
+		$response['error'] .= "Cette réservation, $id, ne peut pas être modifiée par vous ($userId), uniquement par le pilote $pilot_id ou l'instructeur/admin $booking[r_who]<br/>" ;
+}
+
+// Get information about pilot, booker and instructor (before the update; names and e-mail addresses come from the DB: make them safe)
+$result = mysqli_query($mysqli_link, "select name, email from $table_users where id = $pilot_id") ;
+$pilot = ($result) ? mysqli_fetch_array($result) : null ;
+if (!$pilot) $pilot = ['name' => '', 'email' => ''] ;
+$pilot['name'] = db2web($pilot['name']) ; // SQL DB is latin1 and the rest is in UTF-8
+if (($auth != '') or ($pilot_id == $userId))
+	$booker = $pilot ;
 else {
-	$booking = mysqli_fetch_array($result) ;
-	$pilot_id = $booking['r_pilot'] ;
-	$instructor_id = $booking['r_instructor'] ;
-    $booking_type = $booking['r_type'] ;
-	$plane = $booking['r_plane'] ;
-	$booking_start = $booking['r_start'] ;
-	$booking_end = $booking['r_stop'] ;
-	$response['pilot_id'] = $pilot_id ;
-	$response['instructor_id'] = $instructor_id ;
-	$response['plane'] = $plane ;
-	$response['booking_start'] = $booking_start ;
-	$response['booking_end'] = $booking_end ;
-	if (!($userIsAdmin || $userIsMechanic || $userIsInstructor || ($auth != ''))) {
-		if (($pilot_id != $userId) && ($booking['r_who'] != $userId))
-			$response['error'] .= "Cette réservation, $id, ne peut pas être modifiée par vous ($userId), uniquement par le pilote $pilot_id ou l'instructeur/admin $booking[r_who]<br/>" ;
+	$result = mysqli_query($mysqli_link, "select name, email from $table_users where id = $userId") ;
+	$booker = ($result) ? mysqli_fetch_array($result) : null ;
+	if (!$booker) $booker = ['name' => '', 'email' => ''] ;
+	$booker['name'] = db2web($booker['name']) ; // SQL DB is latin1 and the rest is in UTF-8
+}
+$instructor = ['name' => '', 'email' => ''] ;
+if ($instructor_id) {
+	$result = mysqli_query($mysqli_link, "select name, email from $table_users where id = " . intval($instructor_id)) ;
+	$instructor_row = ($result) ? mysqli_fetch_array($result) : null ;
+	if ($instructor_row) {
+		$instructor = $instructor_row ;
+		$instructor['name'] = db2web($instructor['name']) ; // SQL DB is latin1 and the rest is in UTF-8
 	}
 }
+$pilot = safePerson($pilot) ;
+$booker = safePerson($booker) ;
+$instructor = safePerson($instructor) ;
+$pilot_h = cleanHTML($pilot['name']) ;
+$booker_h = cleanHTML($booker['name']) ;
+$reason_h = cleanHTML($reason_raw) ;
 
 if ($response['error'] == '') {
 	$result = mysqli_query($mysqli_link, "update $table_bookings set r_cancel_date = sysdate(), r_cancel_reason = '$reason', 
@@ -69,30 +102,6 @@ if ($response['error'] == '') {
 			mysqli_query($mysqli_link, "UPDATE $table_flights SET f_booking = NULL, f_date_linked = NULL WHERE f_booking = $id")
 				or $response['error'] .= "Cannot delete customer booking: " . mysqli_error($mysqli_link) ;
 		}
-		$result = mysqli_query($mysqli_link, "select name, email from $table_users where id = $pilot_id") ;
-		$pilot = mysqli_fetch_array($result) ;
-		$pilot['name'] = db2web($pilot['name']) ; // SQL DB is latin1 and the rest is in UTF-8
-		if (($auth != '') or ($pilot_id == $userId))
-			$booker = $pilot ;
-		else {
-			$result = mysqli_query($mysqli_link, "select name, email from $table_users where id = $userId") ;
-			$booker = mysqli_fetch_array($result) ;
-			$booker['name'] = db2web($booker['name']) ; // SQL DB is latin1 and the rest is in UTF-8
-		}
-		if ($booking['r_instructor']) {
-			$result = mysqli_query($mysqli_link, "select name, email from $table_users where id = $booking[r_instructor]") ;
-			$instructor = mysqli_fetch_array($result) ;
-			$instructor['name'] = db2web($instructor['name']) ; // SQL DB is latin1 and the rest is in UTF-8
-		}
-		// Names and e-mail addresses come from the DB: no control character in names, and only valid addresses
-		$pilot['name'] = trim(preg_replace('/[\x00-\x1F\x7F]+/', ' ', (string) $pilot['name'])) ;
-		$pilot['email'] = valid_email($pilot['email'] ?? '') ;
-		$booker['name'] = trim(preg_replace('/[\x00-\x1F\x7F]+/', ' ', (string) $booker['name'])) ;
-		$booker['email'] = valid_email($booker['email'] ?? '') ;
-		if (isset($instructor)) {
-			$instructor['name'] = trim(preg_replace('/[\x00-\x1F\x7F]+/', ' ', (string) $instructor['name'])) ;
-			$instructor['email'] = valid_email($instructor['email'] ?? '') ;
-		}
 		$mime_preferences = array(
 			"input-charset" => "UTF-8",
 			"output-charset" => "UTF-8",
@@ -101,15 +110,15 @@ if ($response['error'] == '') {
 			$response['message'] = "La maintenance de $plane du $booking_start au $booking_end: est annulée" ;
 			$email_subject =  "✈ Annulation de la mise en maintenance de $plane par $booker[name] [#$id]" ;
 			$email_message = "<p>La maintenance du $booking_start au $booking_end sur le $plane " ;
-			$email_message .= "est annul&eacute;e.<br/>" ;
+			$email_message .= "est annulée.<br/>" ;
 		} else {
 			$response['message'] = "La réservation de $plane du $booking_start au $booking_end: est annulée" ;
 			$email_subject = "✈ Annulation d'une réservation de $plane par $booker[name] pour $pilot[name]  [#$id]" ;
 			$email_message = "<p>La réservation du $booking_start au $booking_end sur le $plane " ;
-			$email_message .= "avec " . cleanHTML($pilot['name']) . " en pilote est annul&eacute;e.<br/>\n" ;
+			$email_message .= "avec " . $pilot_h . " en pilote est annulée.<br/>\n" ;
 		}
-		$email_message .= "Cette opération a été effectuéz par " . cleanHTML($booker['name']) . ". \n" ;
-		if ($reason) $email_message .= "La raison donnée est: <i>" . cleanHTML(trim($_REQUEST['reason'])) . "</i>.\n" ;
+		$email_message .= "Cette opération a été effectuéz par " . $booker_h . ". \n" ;
+		if ($reason) $email_message .= "La raison donnée est: <i>" . $reason_h . "</i>.\n" ;
 		$email_message .= "</p>\n" ;
 		if ($test_mode) $email_message .= "<hr><p><font color=red><B>Ceci est une version de test</b></font></p>\n" ;
 		// Same sender and organizer as the invitation sent by create_booking.php, else the mail clients ignore the cancellation
@@ -154,6 +163,8 @@ if ($response['error'] == '') {
 			emit_header('', 'CANCEL') ;
 			emit_booking($booking_ics, $cancel_attendees, $invitation_sender, true) ;
 			emit_trailer() ;
+			// Outlook (e.g., IMAP/POP accounts) keeps the event and its reminder until the cancellation is processed
+			$email_message .= "<p><small>Si la réservation reste dans votre calendrier, cliquez sur «&nbsp;Supprimer du calendrier&nbsp;» dans ce message.</small></p>\n" ;
 			$mime = ics_mime_invitation($email_message, $content, "booking-$id-cancel.ics", 'CANCEL') ;
 			$email_header .= "MIME-Version: 1.0\r\n" ;
 			$email_header .= "Content-Type: " . $mime['Content-Type'] . "\r\n" ;
@@ -167,7 +178,7 @@ if ($response['error'] == '') {
 		if ($booking_type == BOOKING_MAINTENANCE)
 			journalise($userId, 'W', "Cancellation of maintenance #$id of $plane. $booking_start => $booking_end") ;
 		else
-			journalise($userId, 'W', "Cancellation of booking #$id of $plane done by $referer_name for $pilot[name] by $booker[name]. $booking_start => $booking_end. Reason: " . trim($_REQUEST['reason'])) ;
+			journalise($userId, 'W', "Cancellation of booking #$id of $plane done by $referer_name for $pilot[name] by $booker[name]. $booking_start => $booking_end. Reason: " . $reason_raw) ;
 	} else
 		$response['error'] .= "Un problème technique s'est produit, annulation non effectuée..." . mysqli_error($mysqli_link) . "<br/>" ;
 }
@@ -199,18 +210,21 @@ function email_adjacent($result, $booking, $booker) {
 	if ($row['r_instructor'] == $booking['r_instructor']) return ;
 	if ($row['r_pilot'] == $booking['r_pilot']) return ;
 	$row['name'] = db2web($row['name']) ; // SQL DB is latin1 and the rest is in UTF-8
+	$adjacent = safePerson($row) ;
+	if ($adjacent['email'] == '') return ; // Nobody to warn
+	$booker_h = cleanHTML($booker['name']) ;
 	$id = $row['r_id'] ; // Get back the adjacent booking ID
-	$email_header = "From: $managerName <$smtp_from>\r\n" ;
-	$email_header .= "To: $row[name] <$row[email]>\r\n" ;
+	$email_header = "From: " . mail_mailbox($managerName, $smtp_from) . "\r\n" ;
+	$email_header .= "To: " . mail_mailbox($adjacent['name'], $adjacent['email']) . "\r\n" ;
 	$email_header .= "X-Comment: reservation is $id\r\n" ;
 	$email_header .= "References: <booking-$id@$smtp_localhost>\r\n" ;
 	$email_header .= "In-Reply-To: <booking-$id@$smtp_localhost>\r\n" ;
 	$email_header .= "Thread-Topic: Réservation " . SITE_SHORT_NAME . "#$id\r\n" ; 
 	$email_header .= "Content-Type: text/html; charset=UTF-8\r\n" ;
-	$email_message = "<p>Bonjour,</p><p>Pour votre information, suite &agrave; une annulation d'une autre r&eacute;servation par $booker[name], le $row[r_plane] 
-		est maintenant disponible du $booking[r_start] au $booking[r_stop]. N'h&eacute;sitez donc pas &agrave; &eacute;tendre votre
-		r&eacute;servation.</p>" ;
-	@smtp_mail($row['email'], "$row[r_plane] est disponible du $booking[r_start] au $booking[r_stop]", $email_message, $email_header) ;
-	journalise($userId, 'I', "Warning $row[name] by email that booking can be extended") ;
+	$email_message = "<p>Bonjour,</p><p>Pour votre information, suite à une annulation d'une autre réservation par $booker_h, le $row[r_plane] 
+		est maintenant disponible du $booking[r_start] au $booking[r_stop]. N'hésitez donc pas à étendre votre
+		réservation.</p>" ;
+	@smtp_mail($adjacent['email'], "$row[r_plane] est disponible du $booking[r_start] au $booking[r_stop]", $email_message, $email_header) ;
+	journalise($userId, 'I', "Warning $adjacent[name] by email that booking can be extended") ;
 }
 ?>

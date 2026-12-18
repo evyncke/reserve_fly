@@ -48,10 +48,10 @@ else {
 if ($response['error'] == '') {
 	$result = mysqli_query($mysqli_link, "delete from $table_fi_agenda where f_id = $id") ;
 	if ($result && mysqli_affected_rows($mysqli_link) == 1) {
-		$response['message'] = 'Agenda mis &agrave; jour.' ;
+		$response['message'] = 'Agenda mis à jour.' ;
 		journalise($userId, 'I', "Cancellation of agenda for $item[f_instructor] $item[f_start] => $item[f_end]") ;
 	} else
-		$response['error'] .= "Un probl&egrave;me technique s'est produit, annulation non effectu&eacute;e..." . mysqli_error($mysqli_link) . "<br/>" ;
+		$response['error'] .= "Un problème technique s'est produit, annulation non effectuée..." . mysqli_error($mysqli_link) . "<br/>" ;
 }
 
 // Let's send the data back

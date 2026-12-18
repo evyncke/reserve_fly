@@ -1,6 +1,6 @@
 <?php
 /*
-   Copyright 2014-2025 Eric Vyncke
+   Copyright 2014-2026 Eric Vyncke
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -22,59 +22,58 @@ require_once 'dbi.php' ;
 $response = array() ;
 $response['error'] = '' ; // Until now: no error :-)
 
-// Parameter sanitization
-$plane = (isset($_REQUEST['plane'])) ? trim($_REQUEST['plane']) : '' ;
-if ($plane == '') die("Missing parameter: plane") ;
+// Parameter sanitization: same strict validation as in create_booking.php (helpers are in dbi.php)
+$plane = strtoupper(trim(requestString('plane'))) ;
+if ($plane == '') {
+	journalise($userId, "F", "Missing parameter: plane") ;
+}
 $plane = mysqli_real_escape_string($mysqli_link, $plane) ;
-$pilot_id = (isset($_REQUEST['pilotId'])) ? intval($_REQUEST['pilotId']) : '' ;
-if (!is_numeric($pilot_id)) die("Bien essaye... pilot: $pilot_id") ;
-$instructor_id = (isset($_REQUEST['instructorId'])) ? intval($_REQUEST['instructorId']) : '' ;
-if ($instructor_id) {
-        if (!is_numeric($instructor_id)) die("Bien essaye... instructor: $instructor_id") ;
-        if ($instructor_id == -1) $instructor_id = "NULL" ;
-} else
-        $instructor_id = "NULL" ;
-$start = mysqli_real_escape_string($mysqli_link, $_REQUEST['start']) ;
-$end = mysqli_real_escape_string($mysqli_link, $_REQUEST['end']) ;
-$comment = mysqli_real_escape_string($mysqli_link, $_REQUEST['comment']) ;
-$comment_db = web2db($comment) ;
-$crew_wanted = intval($_REQUEST['crewWanted'] ?? 0) ; // TODO verify the value... should not be empty
-$pax_wanted = intval($_REQUEST['paxWanted'] ?? 0) ;
-$from_apt = mysqli_real_escape_string($mysqli_link, web2db($_REQUEST['fromApt'])) ;
-$via1_apt = mysqli_real_escape_string($mysqli_link, web2db($_REQUEST['via1Apt'])) ;
-$via2_apt = mysqli_real_escape_string($mysqli_link, web2db($_REQUEST['via2Apt'])) ;
-$to_apt = mysqli_real_escape_string($mysqli_link, web2db($_REQUEST['toApt'])) ;
+$pilot_id = requestInt('pilotId', -1) ;
+if ($pilot_id < 0) bookingFail("Missing parameter: pilotId") ;
+$instructor_id = requestInt('instructorId', -1) ;
+if ($instructor_id <= 0) $instructor_id = "NULL" ; // -1 or missing: solo flight
 // booking ID
-$id = intval($_REQUEST['booking']) ;
-if ($id == '') die("Missing parameter: booking") ;
-if (!is_numeric($id)) die("Bien essaye... booking: $id") ;
+$id = requestInt('booking', 0) ;
+if ($id <= 0) bookingFail("Missing parameter: booking") ;
+
+$comment = requestString('comment') ; // Not SQL-escaped, must be escaped (cleanHTML()) when displayed in HTML
+$comment_db = mysqli_real_escape_string($mysqli_link, web2db($comment)) ;
+$crew_wanted = max(0, requestInt('crewWanted', 0)) ;
+$pax_wanted = max(0, requestInt('paxWanted', 0)) ;
+$from_apt = (isset($_REQUEST['fromApt'])) ? mysqli_real_escape_string($mysqli_link, web2db(strtoupper(requestString('fromApt')))) : $default_airport;
+$via1_apt = (isset($_REQUEST['via1Apt'])) ? mysqli_real_escape_string($mysqli_link, web2db(strtoupper(requestString('via1Apt')))) : '';
+$via2_apt = (isset($_REQUEST['via2Apt'])) ? mysqli_real_escape_string($mysqli_link, web2db(strtoupper(requestString('via2Apt')))) : '';
+$to_apt = (isset($_REQUEST['toApt'])) ? mysqli_real_escape_string($mysqli_link, web2db(strtoupper(requestString('toApt')))) : $default_airport;
 
 $response['booking'] = $id ;
 
 $result = mysqli_query($mysqli_link, "select * from $table_bookings where r_id = $id") ;
-if ((!$result) || (mysqli_num_rows($result) == 0))
-        $response['error'] .= "Cette réservation, $id, n'existe pas, " . mysqli_error($mysqli_link) . '<br/>' ;
-else {
-        $booking = mysqli_fetch_array($result) ;
-//        $pilot_id = $booking['r_pilot'] ;
-        $booking_type = $booking['r_type'] ;
-		$response['previous_pilot_id'] = $booking['r_pilot'] ;
-		$response['previous_instructor_id'] = $booking['r_instructor'] ;
-		$response['previous_plane'] = $booking['r_plane'] ;
-		$response['previous_booking_start'] = $booking['r_start'] ;
-		$response['previous_booking_stop'] = $booking['r_stop'] ;
-		$response['previous_comment'] = db2web($booking['r_comment']) ;
-        if (!($userIsAdmin or $userIsInstructor)) {
-               if (($booking['r_pilot'] != $userId) && ($booking['r_who'] != $userId) && !($userIsMechanic && ($booking['r_type'] == BOOKING_MAINTENANCE)))
-                       $response['error'] .= "Cette réservation, $id, ne peut être modifiée par vous ($userId), uniquement par $pilot_id ou $booking[r_who]<br/>" ;
-        }
+$booking = ($result) ? mysqli_fetch_array($result) : null ;
+if (!$booking) {
+	journalise($userId, "E", "Booking $id to modify does not exist: " . mysqli_error($mysqli_link)) ;
+	bookingFail("Cette réservation, $id, n'existe pas.") ;
+}
+$booking_type = intval($booking['r_type']) ; // The type of an existing booking is never changed by the browser
+$response['previous_pilot_id'] = $booking['r_pilot'] ;
+$response['previous_instructor_id'] = $booking['r_instructor'] ;
+$response['previous_plane'] = $booking['r_plane'] ;
+$response['previous_booking_start'] = $booking['r_start'] ;
+$response['previous_booking_stop'] = $booking['r_stop'] ;
+$response['previous_comment'] = db2web($booking['r_comment']) ;
+if (!($userIsAdmin or $userIsInstructor)) {
+	if (($booking['r_pilot'] != $userId) && ($booking['r_who'] != $userId) && !($userIsMechanic && ($booking['r_type'] == BOOKING_MAINTENANCE)))
+		$response['error'] .= "Cette réservation, $id, ne peut être modifiée par vous ($userId), uniquement par $booking[r_pilot] ou $booking[r_who]<br/>" ;
 }
 
-// Basic checks on dates
-$start_date = new DateTime($start) ;
-if (!$start_date) $response['error'] .= "$start is not a valid date<br/>" ;
-$end_date = new DateTime($end) ;
-if (!$end_date) $response['error'] .= "$end is not a valid date<br/>" ;
+// Basic checks on dates: strict format, the values used in SQL and e-mails are re-generated by DateTime (never the raw input)
+$start_date = parseBookingDate(requestString('start')) ;
+$end_date = parseBookingDate(requestString('end')) ;
+if (!$start_date or !$end_date) {
+	journalise($userId, "E", "Invalid start (" . substr(requestString('start'), 0, 50) . ") or end (" . substr(requestString('end'), 0, 50) . ") date while modifying booking $id") ;
+	bookingFail("La date de début ou de fin n'est pas valide.") ;
+}
+$start = $start_date->format('Y-m-d H:i:s') ;
+$end = $end_date->format('Y-m-d H:i:s') ;
 if ($end_date <= $start_date) $response['error'] .= "La fin doit être après le début: $start -> $end.<br/>" ;
 
 // Check on user ids
@@ -119,9 +118,50 @@ if ($membership_year == date('Y') and (!isset($row_fee) or $row_fee['bkf_payment
 
 // Check whether the plane exists and is active
 $result = mysqli_query($mysqli_link, "select * from $table_planes where id = '$plane'") or die("Cannot check the plane status:".mysqli_error($mysqli_link)) ;
-$row = mysqli_fetch_array($result) ;
-if (!$row or $row['actif'] == 0)
+$plane_row = mysqli_fetch_array($result) ;
+if (!$plane_row or $plane_row['actif'] == 0)
 	$response['error'] .= "Cet avion ($plane) n'est pas disponible, réservation non effectuée...<br/>" ;
+elseif ($plane_row['actif'] == 2 and !($userIsAdmin || $userIsInstructor))
+	$response['error'] .= "Cet avion ($plane) n'est disponible que pour les instructeurs, réservation non effectuée...<br/>" ;
+elseif ($plane_row['ressource'] != 0 and !($userIsAdmin || $userIsInstructor))
+	$response['error'] .= "Cette ressource ($plane) n'est disponible que pour les instructeurs, réservation non effectuée...<br/>" ;
+mysqli_free_result($result) ;
+
+// Get information about pilot, instructor and booker (before the update as unknown persons must be refused)
+$result = mysqli_query($mysqli_link, "select name, email from $table_users where id = $pilot_id")
+	or journalise($userId, "E", "Cannot get info about pilot: " . mysqli_error($mysqli_link));
+$pilot = mysqli_fetch_array($result) ;
+if (!$pilot) {
+	$response['error'] .= "Pilote inconnu.<br/>" ;
+	$pilot = ['name' => '', 'email' => ''] ;
+}
+$pilot['name'] = db2web($pilot['name']) ; // SQL DB is latin1 and the rest is in UTF-8
+// Check whether the pilot is on the no fly list
+$result = mysqli_query($mysqli_link, "SELECT * FROM jom_user_usergroup_map WHERE user_id = $pilot_id and group_id = $joomla_no_flight")
+	or journalise($userId, "E", "Cannot get info about pilot's group: " . mysqli_error($mysqli_link));
+if (mysqli_num_rows($result) > 0) $response['error'] .= "Le pilote est interdit de vol (violation des règles du club (par exemple, non paiement))" ;
+if ($instructor_id != 'NULL') {
+	$result = mysqli_query($mysqli_link, "select name, email from $table_users where id = $instructor_id") ;
+	$instructor = mysqli_fetch_array($result) ;
+	if (!$instructor) {
+		$response['error'] .= "Instructeur inconnu.<br/>" ;
+		$instructor = ['name' => '', 'email' => ''] ;
+	}
+	$instructor['name'] = db2web($instructor['name']) ; // SQL DB is latin1 and the rest is in UTF-8
+} else
+	$instructor = ['name' => '', 'email' => ''] ;
+$result = mysqli_query($mysqli_link, "select name, email from $table_users where id = $userId") ;
+$booker = mysqli_fetch_array($result) ;
+if (!$booker) $booker = ['name' => '', 'email' => ''] ;
+$booker['name'] = db2web($booker['name']) ; // SQL DB is latin1 and the rest is in UTF-8
+// Names and e-mail addresses come from the DB and are user-controlled: make them safe for mail headers and HTML
+$pilot = safePerson($pilot) ;
+$instructor = safePerson($instructor) ;
+$booker = safePerson($booker) ;
+$pilot_h = cleanHTML($pilot['name']) ;
+$instructor_h = cleanHTML($instructor['name']) ;
+$instructor_email_h = cleanHTML($instructor['email']) ;
+$booker_h = cleanHTML($booker['name']) ;
 
 // Check whether this period overlaps with other ones
 // TODO should give more information about other reservations => do not count(*) but mysqli_num_rows()
@@ -141,7 +181,7 @@ if ($result) {
 	if ($row[0] > 0)
 		$response['error'] .= "Cette réservation ($plane) est en conflit avec une autre! Modification non effectuée...<br/>" ;
 } else
-	$response['error'] .= "Cannot check booking ($start ... $stop):" . mysqli_error($mysqli_link) . "<br/>" ;
+	$response['error'] .= "Cannot check booking ($start ... $end):" . mysqli_error($mysqli_link) . "<br/>" ;
 
 if ($response['error'] == '') {
 	$sql = "UPDATE $table_bookings
@@ -155,22 +195,11 @@ if ($response['error'] == '') {
 
 	if ($result and mysqli_affected_rows($mysqli_link) == 1) { // Nothing has changed
 		$booking_id = $id ;
-		$result = mysqli_query($mysqli_link, "select name, email from $table_users where id = $pilot_id") ;
-		$pilot = mysqli_fetch_array($result) ;
-		$pilot['name'] = db2web($pilot['name']) ; // SQL DB is latin1 and the rest is in UTF-8
-		if ($instructor_id != 'NULL') {
-			$result = mysqli_query($mysqli_link, "select name, email from $table_users where id = $instructor_id") ;
-			$instructor = mysqli_fetch_array($result) ;
-			$instructor['name'] = db2web($instructor['name']) ; // SQL DB is latin1 and the rest is in UTF-8
-		}
-		$result = mysqli_query($mysqli_link, "select name, email from $table_users where id = $userId") ;
-		$booker = mysqli_fetch_array($result) ;
-		$booker['name'] = db2web($booker['name']) ; // SQL DB is latin1 and the rest is in UTF-8
 		$booker_quality = 'pilote' ;
 		if ($userIsInstructor)
 			$booker_quality = 'instructeur' ;
 		elseif ($userIsMechanic)
-			$booker_quality = 'm&eacute;cano' ;
+			$booker_quality = 'mécano' ;
 		elseif ($userIsAdmin)
 			$booker_quality = 'administrateur web' ;
 		$mime_preferences = array(
@@ -182,18 +211,18 @@ if ($response['error'] == '') {
 			$email_subject = "✈ Modification d'une réservation de $plane pour $pilot[name] [#$booking_id]" ;
 		else
 			$email_subject = "✈ Modification d'une réservation de $plane par $booker[name] pour $pilot[name] [#$booking_id]" ;
-		$email_message = "La r&eacute;servation du $start au $end sur le $plane " ;
-		$email_message .= "avec $pilot[name] en pilote est modifi&eacute;e.<br/>\n" ;
+		$email_message = "La réservation du $start au $end sur le $plane " ;
+		$email_message .= "avec $pilot_h en pilote est modifiée.<br/>\n" ;
 		if ($comment != '')
-			$email_message .= "Commentaires: <i>$comment</i>.<br/>\n" ;
+			$email_message .= "Commentaires: <i>" . cleanHTML($comment) . "</i>.<br/>\n" ;
 		if ($pilot_id != $userId)
-			$email_message .= "Cette op&eacute;ration a &eacute;t&eacute; effectu&eacute;e par $booker[name] ($booker_quality).\n" ;
+			$email_message .= "Cette opération a été effectuée par $booker_h ($booker_quality).\n" ;
 		if ($instructor_id != 'NULL')
-			$email_message .= "Instructeur vol: $instructor[name] (<a href=\"mailto:$instructor[email]\">$instructor[email]</a>).\n" ;
-		$email_message .= "<hr>La r&eacute;servation pr&eacute;c&eacute;dente &eacute;tait pour:<ul>\n" ;
-		$email_message .= "<li>Avion: $response[previous_plane];</li>\n" ;
-		$email_message .= "<li>De: $response[previous_booking_start] &agrave; $response[previous_booking_stop];</li>\n" ;
-		$email_message .= "<li>Commentaire: $response[previous_comment];</li>\n" ;
+			$email_message .= "Instructeur vol: $instructor_h (<a href=\"mailto:$instructor_email_h\">$instructor_email_h</a>).\n" ;
+		$email_message .= "<hr>La réservation précédente était pour:<ul>\n" ;
+		$email_message .= "<li>Avion: " . cleanHTML($response['previous_plane']) . ";</li>\n" ;
+		$email_message .= "<li>De: $response[previous_booking_start] à $response[previous_booking_stop];</li>\n" ;
+		$email_message .= "<li>Commentaire: " . cleanHTML($response['previous_comment']) . ";</li>\n" ;
 		$email_message .= "</ul>\n" ;
 		if ($test_mode) $email_message .= "<hr><font color=red><B>Ceci est une version de test</b></font>" ;
 		// Same sender and organizer as the invitation sent by create_booking.php, else the mail clients ignore the update
@@ -201,22 +230,23 @@ if ($response['error'] == '') {
 		$email_header = "From: " . mail_mailbox($managerName, $invitation_sender) . "\r\n" ;
 		if (!$test_mode) {
 			$email_header .= "To: " . mail_mailbox($pilot['name'], $pilot['email']) . "\r\n" ;
-			$email_recipients = $pilot['email'] ;
+			$recipients = array_filter([$pilot['email']]) ;
 			if ($pilot_id != $userId and $booker['email'] != '') {
-				$email_header .= "Cc: $booker[name] <$booker[email]>\r\n" ;
-				$email_recipients .= ", $booker[email]" ;
+				$email_header .= "Cc: " . mail_mailbox($booker['name'], $booker['email']) . "\r\n" ;
+				$recipients[] = $booker['email'] ;
 			}
 			if ($instructor_id != 'NULL' and $instructor_id != $userId and $instructor['email'] != '') {
-				$email_header .= "Cc: $instructor[name] <$instructor[email]>\r\n" ;
-				$email_recipients .= ", $instructor[email]" ;
+				$email_header .= "Cc: " . mail_mailbox($instructor['name'], $instructor['email']) . "\r\n" ;
+				$recipients[] = $instructor['email'] ;
 			}
 			if ($booking_type == BOOKING_MAINTENANCE) {
 				$email_header .= "Cc: $fleetName <$fleetEmail>\r\n" ;
-				$email_recipients .= ", $fleetEmail" ;
+				$recipients[] = $fleetEmail ;
 			}
 			if ($bccTo != '') {
-					$email_recipients .= ", $bccTo" ;
+				$recipients[] = $bccTo ;
 			}
+			$email_recipients = implode(', ', $recipients) ;
 		}
 		$email_header .= "X-Comment: reservation is $booking_id\r\n" ;
 		$email_header .= "References: <booking-$booking_id@$smtp_localhost>\r\n" ;
@@ -227,7 +257,7 @@ if ($response['error'] == '') {
 		require_once 'ics_utils.php' ;
 		$update_attendees = [$pilot] ;
 		if ($instructor_id != 'NULL') $update_attendees[] = $instructor ;
-		$update_attendees = array_values(array_filter($update_attendees, fn($attendee) => valid_email($attendee['email']) != '')) ;
+		$update_attendees = array_values(array_filter($update_attendees, fn($attendee) => $attendee['email'] != '')) ;
 		$result_ics = mysqli_query($mysqli_link, "SELECT *, u.name AS full_name, DATE_SUB(r_start, INTERVAL 1 HOUR) AS alert
 			FROM $table_bookings b JOIN $table_users u ON b.r_pilot = u.id
 			WHERE r_id = " . intval($booking_id)) ; // Read again as r_sequence has just been incremented
@@ -277,5 +307,5 @@ if ($json_encoded === FALSE) {
 	print($json_encoded) ;
 
 if ($response['error'])
-	journalise($userId, 'E', "Error ($response[error]) while modifying booking by $referer_name #$response[booking] of $response[previous_plane]=>$plane done for $pilot_id:  $response[previous_booking_start] => $start_date") ;
+	journalise($userId, 'E', "Error ($response[error]) while modifying booking by $referer_name #$response[booking] of $response[previous_plane]=>$plane done for $pilot_id:  $response[previous_booking_start] => $start") ;
 ?>

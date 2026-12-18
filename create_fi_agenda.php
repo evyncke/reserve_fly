@@ -42,11 +42,11 @@ $start_date = new DateTime($start) ;
 if (!$start_date) $response['error'] .= "$start is not a valid date<br/>" ;
 $end_date = new DateTime($end) ;
 if (!$end_date) $response['error'] .= "$end is not a valid date<br/>" ;
-if ($end_date <= $start_date) $response['error'] .= "La fin doit &ecirc;tre apr&egrave;s le d&eacute;but: $start -> $end.<br/>" ;
+if ($end_date <= $start_date) $response['error'] .= "La fin doit être après le début: $start -> $end.<br/>" ;
 
 // Check on user ids
-if ($userId == 0) $response['error'] .= "Vous devez &ecirc;tre connect&eacute; pour faire une r&eacute;servation.<br/>" ;
-if (! ($userIsInstructor or $userIsAdmin)) $response['error'] .= "Vous n'avez pas le droit d'&eacute;diter l'agenda.<br>" ;
+if ($userId == 0) $response['error'] .= "Vous devez être connecté pour faire une réservation.<br/>" ;
+if (! ($userIsInstructor or $userIsAdmin)) $response['error'] .= "Vous n'avez pas le droit d'éditer l'agenda.<br>" ;
 
 // TODO checked whether $fi is really an instructor...
 
@@ -58,9 +58,9 @@ if ($response['error'] == '') {
 	if ($result and mysqli_affected_rows($mysqli_link) == 1) {
 		$item_id = mysqli_insert_id($mysqli_link) ;
 		journalise($userId, 'I', "Agenda of FI ($instructor_id) done ($comment). $start => $end") ;
-		$response['message'] = "Agenda mis &agrave; jour." ;
+		$response['message'] = "Agenda mis à jour." ;
 	} else {
-		$response['error'] .= "Un probl&egrave;me technique s'est produit, mise &agrave; jour de l'agenda non effectu&eacute;e..." . mysqli_error($mysqli_link) . "<br/>" ;
+		$response['error'] .= "Un problème technique s'est produit, mise à jour de l'agenda non effectuée..." . mysqli_error($mysqli_link) . "<br/>" ;
 	}
 }
 
