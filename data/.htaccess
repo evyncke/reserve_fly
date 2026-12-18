@@ -8,3 +8,7 @@ Options -Indexes
 
 ExpiresActive On
 ExpiresByType application/javascript "access plus 1 hour"
+
+<Files "*.mmdb">
+	Require all denied 
+</Files>

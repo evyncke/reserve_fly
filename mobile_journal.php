@@ -29,45 +29,58 @@
 require_once "dbi.php" ;
 MustBeLoggedIn() ;
 $need_swiped_events = true ; // Allow swipe events on this page
-$header_postamble = '<link href="https://cdn.jsdelivr.net/npm/simple-datatables@10.3.0/dist/style.css" rel="stylesheet" type="text/css" integrity="sha384-CinX6s1UC1GpaQwL9eKshF7JhtC8H2xchDD0dWqlCgZ8t+GCCcjluxCgmsbVpdEh" crossorigin="anonymous">' ;
+$header_postamble = '<link href="https://cdn.jsdelivr.net/npm/simple-datatables@10.3.0/dist/style.css" rel="stylesheet" type="text/css" integrity="sha384-CinX6s1UC1GpaQwL9eKshF7JhtC8H2xchDD0dWqlCgZ8t+GCCcjluxCgmsbVpdEh" crossorigin="anonymous">
+<style>
+/* Wide enough to display the whole placeholder of the search box, and let the top bar wrap on small screens */
+.datatable-top { flex-wrap: wrap; gap: .5rem; }
+.datatable-search input.datatable-input { width: 22rem; max-width: 100%; }
+</style>' ;
 require_once 'mobile_header5.php' ;
 
 if (!($userIsAdmin or $userIsBoardMember))
 	journalise($userId, "F", "This admin page is reserved to administrators") ;
 
+// Only digits are accepted and the value is cast to an integer: it is used unquoted in the SQL query
+$start = (isset($_GET['start']) and is_string($_GET['start']) and ctype_digit($_GET['start']) and (int) $_GET['start'] > 0) ? (int) $_GET['start'] : DB_MAX_UINT ;
+$sql_filter = '' ;
+$filter_params = array() ; // The active filters, to be kept in the pagination and swipe links
+// Filters can be combined, an empty or an invalid value (e.g., id[]=1) is ignored
+$filter_id = trim(requestString('id')) ;
+if ($filter_id !== '' and ctype_digit($filter_id)) { // Only digits are accepted and the value is cast to an integer: it is used unquoted in the SQL query
+	$sql_filter .= " AND j_jom_id = " . (int) $filter_id ;
+	$filter_params['id'] = $filter_id ;
+}
+foreach (['usr' => 'name', 'msg' => 'j_message', 'ip' => 'j_address'] as $param => $column) {
+	$value = trim(requestString($param)) ;
+	if ($value === '') continue ;
+	$sql_filter .= " AND $column like '%" . web2db(mysqli_real_escape_string($mysqli_link, $value)) . "%'" ;
+	$filter_params[$param] = $value ;
+}
+
 ?><div class="container-fluid">
 <h2>Journal système</h2>
 
+<form id="journal-filter-form" method="get" action="<?=htmlspecialchars($_SERVER['SCRIPT_NAME'])?>" class="d-flex flex-wrap gap-2 align-items-center mb-2">
+<input type="text" class="form-control form-control-sm w-auto" style="max-width: 6rem;" name="id" inputmode="numeric" pattern="[0-9]*" placeholder="Id" title="Identifiant de l'utilisateur (Joomla)" aria-label="Identifiant" value="<?=htmlspecialchars($filter_params['id'] ?? '')?>">
+<input type="text" class="form-control form-control-sm w-auto" style="max-width: 10rem;" name="usr" placeholder="Utilisateur" title="Nom de l'utilisateur" aria-label="Utilisateur" value="<?=htmlspecialchars($filter_params['usr'] ?? '')?>">
+<input type="text" class="form-control form-control-sm w-auto" style="max-width: 12rem;" name="msg" placeholder="Message" title="Texte dans le message" aria-label="Message" value="<?=htmlspecialchars($filter_params['msg'] ?? '')?>">
+<input type="text" class="form-control form-control-sm w-auto" style="max-width: 10rem;" name="ip" placeholder="Adresse IP" title="Adresse IP" aria-label="Adresse IP" value="<?=htmlspecialchars($filter_params['ip'] ?? '')?>">
+<button type="submit" class="btn btn-primary btn-sm">Filtrer</button>
+<?php if (count($filter_params) > 0) { ?><a class="btn btn-outline-secondary btn-sm" href="<?=htmlspecialchars($_SERVER['SCRIPT_NAME'])?>">Effacer</a><?php } ?>
+</form>
 <div class="table-responsive">
 <table class="table table-striped table-hover" id="journal-table">
 <thead>
 <tr>
 <th scope='col'>Date</th>
-<th scope='col'>User</th>
-<th scope='col' class="d-none d-lg-block">IP Address</th>
+<th scope='col'>Membre</th>
+<th scope='col' class="d-none d-lg-block">Adresse IP</th>
 <th scope='col'>Message</th>
 <th scope='col' class="d-none d-lg-block">URI</th>
 </tr>
 </thead>
 <tbody>
 <?php
-// Only digits are accepted and the value is cast to an integer: it is used unquoted in the SQL query
-$start = (isset($_GET['start']) and is_string($_GET['start']) and ctype_digit($_GET['start']) and (int) $_GET['start'] > 0) ? (int) $_GET['start'] : DB_MAX_UINT ;
-$sql_filter = '' ;
-$filter_params = array() ; // The active filter, to be kept in the pagination and swipe links
-if (isset($_REQUEST['id']) and ctype_digit($_REQUEST['id'])) {
-	$sql_filter = " AND j_jom_id = $_REQUEST[id]" ;
-	$filter_params['id'] = $_REQUEST['id'] ;
-} else if (isset($_REQUEST['usr'])) {
-	$sql_filter = " AND name like '%" . web2db(mysqli_real_escape_string($mysqli_link, $_REQUEST['usr'])) . "%'" ;
-	$filter_params['usr'] = $_REQUEST['usr'] ;
-} else if (isset($_REQUEST['msg'])) {
-	$sql_filter = " AND j_message like '%" . web2db(mysqli_real_escape_string($mysqli_link, $_REQUEST['msg'])) . "%'" ;
-	$filter_params['msg'] = $_REQUEST['msg'] ;
-} else if (isset($_REQUEST['ip'])) {
-	$sql_filter = " AND j_address like '%" . web2db(mysqli_real_escape_string($mysqli_link, $_REQUEST['ip'])) . "%'" ;
-	$filter_params['ip'] = $_REQUEST['ip'] ;
-}
 $sql = "SELECT * FROM $table_journal
 			LEFT JOIN $table_person p ON j_jom_id = p.jom_id
 		WHERE j_id <= $start $sql_filter
@@ -111,7 +124,7 @@ while ($row = mysqli_fetch_array($result)) {
 	print("<tr>
 		<td class=\"text-nowrap$specialClass\">$date</td>
 		<td$nameStyle class=\"text-nowrap$specialClass\">$name</td>
-		<td class=\"d-none d-lg-table-cell$specialClass\">" . cleanHTML($row['j_address']) . "</td>
+		<td class=\"d-none d-lg-table-cell$specialClass\">" . cleanHTML($row['j_address']) . country_flag(ip_country_code($row['j_address'])) . "</td>
 		<td class=\"text-start$specialClass\">" . cleanHTML(db2web($row['j_message'])) . "</td>
 		<td class=\"text-start d-none d-lg-table-cell$specialClass\">$uri_cell</td>
 		</tr>\n") ;
@@ -164,11 +177,21 @@ function journalUrl($theFilterParams, $theStart = null) {
         fixedHeight: false,
         paging: false,
         labels: {
-            placeholder: "Rechercher...",
+            placeholder: "Rechercher dans le tableau",
+			searchTitle: "Rechercher dans le tableau",   
+			searchLabel: "Rechercher dans les lignes affichées",
             noRows: "Aucune entrée trouvée",
+			noResults: "Aucun résultat ne correspond à votre recherche", 
             info: "Affichage de {start} à {end} sur {rows} entrées",
         }  
     });
+    // Put the filter form in the same bar as the "Rechercher" box
+    var filterForm = document.getElementById("journal-filter-form") ;
+    var topBar = document.querySelector("#journal-table")?.closest(".datatable-wrapper")?.querySelector(".datatable-top") ;
+    if (filterForm && topBar) {
+        filterForm.classList.remove("mb-2") ;
+        topBar.appendChild(filterForm) ;
+    }
 </script>
 </body>
 </html>

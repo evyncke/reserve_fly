@@ -4,6 +4,7 @@
         "league/oauth2-google": "^4.1",
         "league/oauth2-linkedin": "^5.1",
         "web-auth/webauthn-lib": "^5.2",
-        "lbuchs/webauthn": "^2.2"
+        "lbuchs/webauthn": "^2.2",
+        "geoip2/geoip2": "^3.5"
     }
 }

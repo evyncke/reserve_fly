@@ -8,6 +8,7 @@ PHPExcel.php
 Mobile_Detect.php
 .listing
 .ovhconfig
+*.mmdb
 cache*
 calc_da.php
 curl.php

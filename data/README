@@ -1,0 +1,5 @@
+This directory contains several data files:
+
+- *.mmdb are the MaxMind free geolocation database to be refreshed monthly
+- several *.js are dynamically created based on the MySQL database and consumed by javascripts
+- *.csv are probably leftovers...
