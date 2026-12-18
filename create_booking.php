@@ -85,9 +85,6 @@ function parseBookingDate(string $value): ?DateTime {
 $start_date = parseBookingDate(requestString('start')) ;
 $end_date = parseBookingDate(requestString('end')) ;
 if (!$start_date or !$end_date) {
-	ob_start();
-    var_dump($start_date);
-    $resultSD = ob_get_clean();
 	bookingFail("La date de début (".requestString('start').") ou de fin '$end_date' n'est pas valide.") ;
 	journalise($userId, "E", "La date de début $_REQUEST[start] ou de fin $_REQUEST[end] n'est pas valide.") ;
 }
