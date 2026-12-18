@@ -245,7 +245,7 @@ switch ($_REQUEST['action']) {
 		mysqli_query($mysqli_link, "delete from $table_logbook where l_id = $_REQUEST[id] and l_pilot = $owner") 
 			or $error_message = "Erreur interne: " . mysqli_error($mysqli_link) ;
 		if (mysqli_affected_rows($mysqli_link) < 1) {
-			$error_message = "Aucune ligne enlev&eacute;e" ;
+			$error_message = "Aucune ligne enlevée" ;
 			journalise($userId, 'E', "No pilot logbook deleted (id=$id).") ;
 		} else
 			journalise($userId, 'I', "Pilot logbook entry deleted (id=$id).") ;

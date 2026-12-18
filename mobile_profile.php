@@ -225,7 +225,7 @@ if (isset($_REQUEST['action']) and $_REQUEST['action'] == 'log' and !$read_only)
 		WHERE jom_id = $displayed_id")
 		or journalise($userId, "F", "Erreur systeme lors de la mise a jour de $table_person: " . mysqli_error($mysqli_link)) ;
 	$affected_rows += mysqli_affected_rows($mysqli_link) ;
-	$change_profile_message .= ($affected_rows > 0) ? "Changement(s) effectu&eacute;(s).<br/>" : "Aucun changement effectu&eacute;.<br/>" ;
+	$change_profile_message .= ($affected_rows > 0) ? "Changement(s) effectué(s).<br/>" : "Aucun changement effectué.<br/>" ;
 	if ($affected_rows > 0) 
 		journalise($userId, 'I', "Changement de profil($me[username]/$displayed_id): carnet de vols") ;
 }
@@ -323,8 +323,8 @@ if (isset($_REQUEST['action']) and $_REQUEST['action'] == 'profile' and !$read_o
 	$first_name = web2db(mysqli_real_escape_string($mysqli_link, cleanInput($_REQUEST['first_name']))) ;
 	$last_name = web2db(mysqli_real_escape_string($mysqli_link, cleanInput($_REQUEST['last_name']))) ;
 //	if ($first_name == '' or $last_name == '') {
-//		journalise($userId, 'E', "Nom ou pr&eacute;nom invalides pour $me[username]/$displayed_id: prenom=" . db2web($first_name) . ", nom: " . db2web($last_name)) ;
-//		journalise($userId, "F", "Le nom et/ou le pr&eacute;nom sont invalides. Changements refus&eacute;s.") ;
+//		journalise($userId, 'E', "Nom ou prénom invalides pour $me[username]/$displayed_id: prenom=" . db2web($first_name) . ", nom: " . db2web($last_name)) ;
+//		journalise($userId, "F", "Le nom et/ou le prénom sont invalides. Changements refusés.") ;
 //	}
 	mysqli_query($mysqli_link, "update $table_person set home_phone='$home_phone', work_phone='$work_phone', cell_phone='$cell_phone',
 		address='$address', zipcode='$zipcode', city='$city', country='$country', birthdate='$birthdate', sex=$sex, email='$email',
@@ -341,9 +341,9 @@ if (isset($_REQUEST['action']) and $_REQUEST['action'] == 'profile' and !$read_o
 			or journalise($userId, "F", "Erreur systeme lors de la mise a jour de $table_users/email: " . mysqli_error($mysqli_link)) ;
 		$affected_rows += mysqli_affected_rows($mysqli_link) ;
 	}
-	$change_profile_message = ($affected_rows > 0) ? "Changement(s) effectu&eacute;(s).<br/>" : "Aucun changement effectu&eacute;.<br/>" ;
+	$change_profile_message = ($affected_rows > 0) ? "Changement(s) effectué(s).<br/>" : "Aucun changement effectué.<br/>" ;
 	if ($affected_rows > 0) 
-		journalise($userId, 'I', "Changement de profil($me[username]/$displayed_id): tel $cell_phone / $home_phone / $work_phone, naissance: $birthdate, email: $email, pr&eacute;nom: " .
+		journalise($userId, 'I', "Changement de profil($me[username]/$displayed_id): tel $cell_phone / $home_phone / $work_phone, naissance: $birthdate, email: $email, prénom: " .
 			db2web($first_name) . ", nom: " . db2web($last_name)) ;
 }
 
@@ -910,7 +910,7 @@ if (! $read_only) {
 <th class="validityHeader col-3 col-md-1">Nom</th>
 <th class="validityHeader col-3 col-md-1">Code, identifiant, ...</th>
 <th class="validityHeader col-3 col-md-1">Date d'obtention</th>
-<th class="validityHeader col-3 col-md-1">Limite de validit&eacute;</th>
+<th class="validityHeader col-3 col-md-1">Limite de validité</th>
 </tr>
 </thead>
 <tbody>
@@ -956,7 +956,7 @@ while ($row = mysqli_fetch_array($result)) {
 if ($userId == $displayed_id) {
 	print("
 	<tr>
-	<td class=\"validityCell\">Nouvelle validit&eacute; ou annotation club: <select name=\"newValidityId\" class=\"form-select\">$options</select></td>
+	<td class=\"validityCell\">Nouvelle validité ou annotation club: <select name=\"newValidityId\" class=\"form-select\">$options</select></td>
 	<td class=\"validityCell\"><input type=\"text\" name=\"new_ident_value\"/></td>
 	<td class=\"validityCell\"><input type=\"date\" name=\"new_grant_date\"/></td>
 	<td class=\"validityCell\"><input type=\"date\" name=\"new_expire_date\"/></td>
@@ -970,8 +970,8 @@ if ($user_only) {
 ?>
 <div class="checkbox col-sd-offset-2">
 	<label>
-		<input type="checkbox" onchange="checkboxChanged(this);"> je confirme la validit&eacute; des informations
-		ci-dessus. Toute fausse d&eacute;claration peut entra&icirc;ner l'arr&ecirc;t de mon appartenance au club.
+		<input type="checkbox" onchange="checkboxChanged(this);"> je confirme la validité des informations
+		ci-dessus. Toute fausse déclaration peut entraîner l'arrêt de mon appartenance au club.
 	</label>
 </div> <!-- checkbox -->
 <div class="row col-sd-offset-2">

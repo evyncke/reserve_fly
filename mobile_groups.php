@@ -95,7 +95,7 @@ if ($userNoFlight)
 
 if ($blocked_when) {
 	print("<p class=\"mt-4 p-5 bg-danger text-bg-danger rounded\"> <b>$blocked_reason</b>. 
-		Contactez <a href=\"mailto:info@spa-aviation.be\">l'a&eacute;roclub info@spa-aviation.be</a>.
+		Contactez <a href=\"mailto:info@spa-aviation.be\">l'aéroclub info@spa-aviation.be</a>.
         Choisissez l'option 'mon folio' dans le menu déroulant à droite afin de visualiser votre situation comptable.</p>") ;
 }
 ?>
