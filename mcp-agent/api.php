@@ -476,7 +476,7 @@ function handleMcpRequest($payload) {
     $id = $payload['id'] ?? null;
     $params = $payload['params'] ?? [];
 
-    journalise($userId, 'I', "handleMcpRequest(): method=$method, id=$id");
+//    journalise($userId, 'I', "handleMcpRequest(): method=$method, id=$id");
 
     if ($method === 'initialize') {
         return ['jsonrpc' => '2.0', 'id' => $id, 'result' => [
@@ -484,8 +484,8 @@ function handleMcpRequest($payload) {
             'capabilities' => ['tools' => ['listChanged' => false]],
             'resources' => ['subscribe' => false, 'listChanged' => false],
             'serverInfo' => ['name' => '✈️ Royal Aero Para Club de Spa (RAPCS) Flight club and school based in EBSP (Spa La Sauvenière) airfield MCP Agent', 
-                'version' => '1.2.5', 
-                'description' => '✈️ Provides access to bookings, members, invoices, students, logbooks, planes, incidents and weather data'],
+                'version' => '1.2.6', 
+                'description' => '✈️ Provides access to bookings, members, invoices, students, logbooks, planes, and incidents data'],
             '_meta' => ['cacheScope' => 'public', 'ttlMs' => 3600000]
         ]];
     }
@@ -574,9 +574,9 @@ function handleMcpRequest($payload) {
             case 'get_groups':
                 $toolResult = fetchResourceData('groups');
                 break;
-            case 'get_weather':
-                $toolResult = fetchResourceData('weather');
-                break;
+            // case 'get_weather':
+            //     $toolResult = fetchResourceData('weather');
+            //     break;
             default:
                 journalise($userId, 'E', "handleMcpRequest(): unknown tool method '$name'");
                 return ['jsonrpc' => '2.0', 'id' => $id, 'error' => ['code' => -32601, 'message' => 'Method not found']];
@@ -653,5 +653,5 @@ if ($resource !== '') {
     respondJson(fetchResourceData($resource, $filters, $limit));
 }
 
-respondJson(['message' => 'RAPCS MCP Agent', 'protocol' => 'json-rpc-2.0', 'resources' => ['bookings', 'users', 'invoices', 'students', 'logbooks', 'planes', 'incidents', 'groups', 'weather']]);
+respondJson(['message' => 'RAPCS MCP Agent', 'protocol' => 'json-rpc-2.0', 'resources' => ['bookings', 'users', 'invoices', 'students', 'logbooks', 'planes', 'incidents', 'groups']]);
 ?>
