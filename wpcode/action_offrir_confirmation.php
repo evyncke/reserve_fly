@@ -73,7 +73,10 @@ function rapcs_offrir_confirmation() {
   //print("<br>");
   if(count($_POST)==0) {
     journalise(0, 'D', "Discovery flight: No inputs : aborted") ;
-    smtp_mail("patrick.reginster@gmail.com", "Offrir flight: No inputs : aborted", "Offrir flight: No inputs : aborted action_offrir_confirmation.php");
+    ob_start();
+    var_dump($_SERVER);
+    $dump = ob_get_clean();
+    smtp_mail("patrick.reginster@gmail.com", "Offrir flight: No inputs : aborted", "Offrir flight: No inputs : aborted action_offrir_confirmation.php\n$dump");
     return;
   }
   // Get Inputs
@@ -146,6 +149,11 @@ function rapcs_offrir_confirmation() {
       $pays)) {
         journalise(0, 'D', "Discovery flight ($typeofgift) Bad input : aborted (contact mail=" . substr($contactmail, 0, 100) . ")") ;
         print('<div class="alert alert-danger" role="alert">Votre demande n\'a pas pu être traitée : vérifiez le type de bon et les adresses e-mail, puis réessayez. Ou contactez reservation@spa-aviation.be</div>') ;
+        ob_start();
+        var_dump($_POST);
+        var_dump($_SERVER);
+        $dump = ob_get_clean();
+        smtp_mail("patrick.reginster@gmail.com", "Offrir flight: Bad inputs : aborted", "Offrir flight: Bad inputs : aborted action_offrir_confirmation.php\n$dump");
         return;
       }
 
