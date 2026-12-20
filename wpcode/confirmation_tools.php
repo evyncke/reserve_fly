@@ -3,19 +3,30 @@
 require_once ('/home/spaavie/www/resa/dbi.php');
 
 
+// Safe access to $_POST: returns '' when the key is missing or is not a plain string (e.g., an array)
+function postRaw(string $key): string
+{
+	return (isset($_POST[$key]) and is_string($_POST[$key])) ? $_POST[$key] : '' ;
+}
+
+// Free-text POST field: missing/non-string => '', cleaned with cleanInput() and truncated to $max characters.
+// Single-line fields lose any CR/LF; pass $multiline = true to keep them (remarks, messages).
+function postText(string $key, int $max, bool $multiline = false): string
+{
+	$v = cleanInput(postRaw($key)) ;
+	if (! $multiline)
+		$v = trim(str_replace(array("\r", "\n"), ' ', $v)) ;
+	return mb_substr($v, 0, $max, 'UTF-8') ;
+}
+
 function circuit_name($circuitnumber)
 {
-	//print("circuit_name($circuitnumber)<br>");
 	// Get the contents of the JSON file 
 	$strJsonFileContents = file_get_contents("/home/spaavie/www/resa/voldecouverte/circuits.js");
-	//var_dump($strJsonFileContents);
-	//print("<br>");
 	// Convert to array 
 	$array = json_decode($strJsonFileContents, true);
-	//var_dump($array); // print array
-	//echo("circuit_name:len=".count($array)."<br/>");
-	//echo("circuit_name:name=".$array[$circuitnumber]."<br/>");	
-	$name=$array[$circuitnumber];
+	// Unknown circuit => empty string (no undefined-key warning)
+	$name=(is_array($array) and isset($array[$circuitnumber]) and is_string($array[$circuitnumber])) ? $array[$circuitnumber] : '';
 	return $name;
 }
 function compute_date($date)

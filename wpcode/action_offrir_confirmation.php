@@ -1,4 +1,20 @@
 <?php
+/*
+   Copyright 2026 Patrick Reginster
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+*/
+
 // Need to get the META_PIXEL_ID
 require_once ('/home/spaavie/www/resa/dbi.php');
 require ('/home/spaavie/www/resa/wpcode/confirmation_tools.php');
@@ -47,9 +63,9 @@ src="https://www.facebook.com/tr?id=<?=META_PIXEL_ID?>&ev=PageView&noscript=1" /
   _paq.push(['trackPageView']);
   _paq.push(['enableLinkTracking']);
   (function() {
-    var u="//analytics.vyncke.org/";
+    var u="//www.spa-aviation.be";
     _paq.push(['setTrackerUrl', u+'matomo.php']);
-    _paq.push(['setSiteId', '5']);
+    _paq.push(['setSiteId', '1']);
     var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
     g.type='text/javascript'; g.async=true; g.src=u+'matomo.js'; s.parentNode.insertBefore(g,s);
   })();
@@ -80,46 +96,58 @@ function rapcs_offrir_confirmation() {
     return;
   }
   // Get Inputs
-  // Safe access to $_POST: returns '' when the key is missing or is not a plain string
-  $post = function(string $key): string {
-    return (isset($_POST[$key]) and is_string($_POST[$key])) ? $_POST[$key] : '' ;
-  } ;
-  $language=cleanInput($post("form_language"));
-  $typeofgift=cleanInput($post("typeofgift"));
-  $numberofpassagers=$post("numberofpassagers");
-  $firstname1=cleanInput($post("firstname1"));
-  $lastname1=cleanInput($post("lastname1"));
+  // Closed lists: anything else is rejected (typeofgift) or replaced by a default
+  $language=in_array(postRaw("form_language"), array('french', 'english'), true) ? postRaw("form_language") : 'french';
+  $typeofgift=postRaw("typeofgift");
+  $inputs_ok = in_array($typeofgift, array('vol_initiation', 'vol_decouverte', 'bon_valeur'), true) ;
+  if (! $inputs_ok)
+    $typeofgift = '' ; // chechFlyInputs() will refuse it
+  // Number of passengers: 1..3 (1..2 for an initiation flight), 1 for a voucher
+  $numberofpassagers=1;
+  if ($typeofgift != 'bon_valeur') {
+    $max_pax = ($typeofgift == 'vol_initiation') ? 2 : 3 ;
+    $pax_raw = postRaw("numberofpassagers") ;
+    if (ctype_digit($pax_raw) and strlen($pax_raw) <= 2 and (int) $pax_raw >= 1 and (int) $pax_raw <= $max_pax)
+      $numberofpassagers = (int) $pax_raw ;
+    else
+      $inputs_ok = false ;
+  }
+  $firstname1=postText("firstname1", 60);
+  $lastname1=postText("lastname1", 60);
   $nomdemandeur=$firstname1." ".$lastname1;
-  $firstname2=cleanInput($post("firstname2"));
-  $lastname2=cleanInput($post("lastname2"));
+  $firstname2=postText("firstname2", 60);
+  $lastname2=postText("lastname2", 60);
   $nomdestinataire=$firstname2." ".$lastname2;
   $circuitnumber=0;
-  if($post("circuit") !== "") {
-    // Non-numeric values would throw a TypeError in PHP 8
-    $circuitnumber=(is_numeric($post("circuit"))) ? intval($post("circuit"))+1 : 0;
+  $circuit_raw=postRaw("circuit");
+  if(ctype_digit($circuit_raw) and strlen($circuit_raw) <= 3) {
+    // Must be a known circuit (the form posts the index, the table is shifted by one)
+    $circuitnumber=intval($circuit_raw)+1;
+    if (circuit_name($circuitnumber) === '')
+      $circuitnumber=0;
   }
+  if ($typeofgift == 'vol_decouverte' and $circuitnumber == 0)
+    $inputs_ok = false ; // a circuit is mandatory for a discovery flight
   $circuit=circuit_name($circuitnumber);
-  $valeur_bon=0.0;
-  if($post("valeur_bon") !== "") {
-    $valeur_bon=$post("valeur_bon");
-  }
-  $valeur_bon_libre=$post("valeur_bon_libre");
-  $valeur_versement=$post("valeur_virement");
+  // Amount to pay: a plain decimal number only (it ends up in HTML, in the mail and in the EPC QR code)
+  $valeur_versement=trim(postRaw("valeur_virement"));
+  if (preg_match('/^\d{1,5}(\.\d{1,2})?$/', $valeur_versement) !== 1)
+    $inputs_ok = false ;
   $destinataire_option_name="";
-  if($post("nom_destinataire") !== "") {
-    $destinataire_option_name=cleanInput($post("nom_destinataire"));
+  if(in_array(postRaw("nom_destinataire"), array('demandeur cadeau', 'destinataire cadeau'), true)) {
+    $destinataire_option_name=postRaw("nom_destinataire");
   }
-  $rue=cleanInput($post("rue"));
-  $codepostal=cleanInput($post("codepostal"));
-  $ville=cleanInput($post("ville"));
-  $pays=cleanInput($post("pays"));
-  $contactmail=cleanInput($post("contactmail"));
-  $contactphone=cleanInput($post("contactphone"));
-  $destinatairemail=cleanInput($post("destinatairemail"));
-  $destinatairephone=cleanInput($post("destinatairephone"));
-  $voldansles12mois=$post("voldansles12mois");
-  $remarque=cleanInput($post("remarque"));
-  $messageforgift=cleanInput($post("message"));
+  $rue=postText("rue", 100);
+  $codepostal=postText("codepostal", 12);
+  $ville=postText("ville", 60);
+  $pays=postText("pays", 60);
+  $contactmail=postText("contactmail", 254);
+  $contactphone=postText("contactphone", 30);
+  $destinatairemail=postText("destinatairemail", 254);
+  $destinatairephone=postText("destinatairephone", 30);
+  $voldansles12mois=(postRaw("voldansles12mois") === "oui") ? "oui" : "non";
+  $remarque=postText("remarque", 2000, true);
+  $messageforgift=postText("message", 2000, true);
   $rapcsmember="non";
   if($voldansles12mois=="oui") {
     $rapcsmember="oui";
@@ -131,7 +159,7 @@ function rapcs_offrir_confirmation() {
 /* Date= tommorow */
 
   // Check Inputs
-  if(!chechFlyInputs(
+  if(!$inputs_ok or !chechFlyInputs(
       $typeofgift,
       $lastname1, $firstname1,
       $lastname2, $firstname2,
@@ -479,7 +507,7 @@ function createOutputMessage(
                   <div class="col-12 col-md-6">
                     <div class="h-100 border rounded-3 bg-light p-3">
                       <div class="small text-secondary text-uppercase fw-semibold">Date de la demande</div>
-                      <div class="fw-semibold">'.$today.'</div>
+                      <div class="fw-semibold">'.cleanHTML($today).'</div>
                     </div>
                   </div>
                   <div class="col-12 col-md-6">
@@ -492,20 +520,20 @@ function createOutputMessage(
     $htmlString.='<div class="col-12 col-md-6">
                     <div class="h-100 border rounded-3 bg-light p-3">
                       <div class="small text-secondary text-uppercase fw-semibold">Nombre de passagers</div>
-                      <div class="fw-semibold">'.$numberofpassagers.'</div>
+                      <div class="fw-semibold">'.(int) $numberofpassagers.'</div>
                     </div>
                   </div>';
     $htmlString.='<div class="col-12 col-md-6">
                     <div class="h-100 border rounded-3 bg-light p-3">
                       <div class="small text-secondary text-uppercase fw-semibold">Circuit</div>
-                      <div class="fw-semibold">'.$circuit.'</div>
+                      <div class="fw-semibold">'.cleanHTML($circuit).'</div>
                     </div>
                   </div>';
   }
   $htmlString.='<div class="col-12 col-md-6">
                     <div class="h-100 border rounded-3 bg-light p-3">
                       <div class="small text-secondary text-uppercase fw-semibold">Valeur du bon</div>
-                      <div class="fw-semibold">'.$valeur_versement.' €</div>
+                      <div class="fw-semibold">'.cleanHTML($valeur_versement).' €</div>
                     </div>
                   </div>
                 </div>';
@@ -558,7 +586,7 @@ function createOutputMessage(
                   <div class="card-body">
                     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
                       <span class="text-secondary">Montant à verser</span>
-                      <span class="display-6 fw-bold text-primary">'.$valeur_versement.' €</span>
+                      <span class="display-6 fw-bold text-primary">'.cleanHTML($valeur_versement).' €</span>
                     </div>
                     <div class="alert alert-info mb-4">
                       Le bon cadeau est payable à l`avance par virement bancaire. Nous l’envoyons en pdf par mail ou par la poste à l’adresse de livraison.
