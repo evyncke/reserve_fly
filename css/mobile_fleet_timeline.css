@@ -46,6 +46,17 @@
   border-radius: 3px
 }
 
+/* Legend swatch carrying a symbol, as the markers drawn on the calendar (e.g., the € of the invoices) */
+.pf-swatch-symbol {
+  width: 14px;
+  color: white;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 12px;
+  text-align: center
+}
+
 .pf-scroll {
   overflow: auto;
   border: 1px solid var(--pf-border);
@@ -171,7 +182,7 @@
 
 .pf-native {
   top: 23px;
-  background: #c87c30
+  background: #dc3545 /* Bootstrap red (danger) */
 }
 
 .pf-draft {

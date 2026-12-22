@@ -111,6 +111,26 @@ const PF = (() => {
       gap: Number(f.total) - all - Number(f.un)
     };
   }
+  /** Same totals as financeTotals() but restricted to the period [start, end[ (days since epoch): accounting date of the invoices and of the unassigned lines. */
+  function financeTotalsPeriod(f, ids, start, end) {
+    const inPeriod = d => day(d) >= start && day(d) < end;
+    let fleet = 0,
+      other = 0,
+      un = 0;
+    f.invoices.filter(i => inPeriod(i.dateComptable || i.date)).forEach(i => {
+      if (ids.includes(i.avion)) fleet += Number(i.amount);
+      else other += Number(i.amount);
+    });
+    f.unassigned.filter(l => inPeriod(l.date)).forEach(l => un += Number(l.amount));
+    // total = allocated to aircraft + not allocated: nothing left to reconcile within a period
+    return {
+      fleet,
+      other,
+      un,
+      total: fleet + other + un,
+      gap: 0
+    };
+  }
   if (typeof document === 'undefined') return {
     day,
     iso,
@@ -119,7 +139,8 @@ const PF = (() => {
     bookingBounds,
     gaps,
     logMonths,
-    financeTotals
+    financeTotals,
+    financeTotalsPeriod
   };
   const $ = id => document.getElementById(id);
   const root = $('pf-root');
@@ -156,13 +177,13 @@ const PF = (() => {
     $('pf-finance').hidden = !data?.financeAllowed;
     $('pf-new').hidden = !data || Y() < Number(today().slice(0, 4));
     $('pf-legend').innerHTML = [
-      ['#c87c30', 'Réservation maintenance'],
-      ['#8796a6', 'Sans vol, motif inconnu'],
+      ['#dc3545', 'Réservation maintenance', '<i class="bi bi-wrench"></i>'],
+      ['#8796a6', 'Sans vol'],
       ['#36896e', 'Vol enregistré'],
-      ['#8b434a', 'Réservation échue sans carnet lié'],
-      ['#276aa6', 'Facture (Odoo)'],
+      ['#8b434a', 'Réservation sans carnet lié'],
+      ['#276aa6', 'Facture (Odoo)', '€'],
       ['#7553ae', 'Simulation hachurée']
-    ].map(([c, t]) => '<span><i class="pf-swatch" style="background:' + c + '"></i>' + t + '</span>').join('');
+    ].map(([c, t, symbol]) => '<span><i class="pf-swatch' + (symbol ? ' pf-swatch-symbol' : '') + '" style="background:' + c + '">' + (symbol || '') + '</i>' + t + '</span>').join('');
   }
   async function load(mode = 'technical') {
     const y = Y(),
@@ -234,7 +255,12 @@ const PF = (() => {
       new Date(d * 86400000).getUTCDay()
     ] + ' ' + (i + 1) : names[m0 + i]) + '</div>').join('');
     let html = '<div class="pf-row pf-axis"><div class="pf-reg">Avion / échéance</div>' + cells(axis) +
-      '<div class="pf-num">Charges annuelles</div></div>';
+      '<div class="pf-num">' + (view === 'quarter' ? 'Charges trimestrielles' : view === 'month' ? 'Charges mensuelles' :
+        'Charges annuelles') + '</div></div>';
+    // Odoo charges of one aircraft within the displayed period [start, end[ (accounting date, as in the Odoo query); the whole year uses the Odoo totals
+    const charges = id => view === 'year' ? (finance.totals[id] || 0) : finance.invoices
+      .filter(i => i.avion === id && day(i.dateComptable || i.date) >= start && day(i.dateComptable || i.date) < end)
+      .reduce((t, i) => t + Number(i.amount), 0);
     if (!daily) {
       const max = Math.max(1, ...data.flux);
       html += '<div class="pf-row pf-axis"><div class="pf-reg">Flux ' + data.fluxYear + '</div>' + cells(data.flux
@@ -245,12 +271,12 @@ const PF = (() => {
       activePlans = plans.filter(p => p.status !== 'Annulé'),
       eventIndex = {};
     let k = 0;
-    const add = (a, b, cls, attrs, label, color) => {
+    const add = (a, b, cls, attrs, label, color, icon) => {
       const s = Math.max(start, a),
         t = Math.min(end, b);
       if (t <= s) return '';
       return '<button type="button" class="pf-mark ' + cls + '" ' + attrs + ' style="left:' + pct(s) +
-        '%;width:' + (pct(t) - pct(s)) + '%;' + (color ? 'background-color:' + color : '') + '">' + esc(label) +
+        '%;width:' + (pct(t) - pct(s)) + '%;' + (color ? 'background-color:' + color : '') + '">' + (icon || '') + esc(label) +
         '</button>';
     };
     for (const f of data.fleet) {
@@ -288,7 +314,7 @@ const PF = (() => {
         };
         const [s, t] = bookingBounds(b);
         marks += add(s, t, 'pf-native', 'data-event="' + id + '" title="' + esc(b.commentaire ||
-          'Maintenance') + '"', 'Maintenance');
+          'Maintenance') + '"', t - s > 1 ? ' ' + (t - s) + ' j' : '', '', '<i class="bi bi-wrench"></i>');
       });
       activePlans.filter(p => p.avion === f.id).forEach(p => {
         const id = ++k;
@@ -343,7 +369,7 @@ const PF = (() => {
         esc(f.id) + '">' + esc(f.id) + '</button><div class="pf-small">' + esc(f.type || 'Échéance inconnue') +
         ' · ' + counter(f.limit, f.format) + '</div><div class="pf-small ' + risk + '">' + counter(f.remaining, f
           .format) + ' rest.</div></div><div class="pf-track">' + marks + '</div><div class="pf-num">' + (finance ?
-          money(finance.totals[f.id] || 0) : '—') + '</div></div>';
+          money(charges(f.id)) : '—') + '</div></div>';
     }
     const relevantPlans = activePlans.filter(p => data.fleet.some(f => f.id === p.avion));
     if (end > day(today())) {
@@ -365,13 +391,15 @@ const PF = (() => {
         '<div class="pf-small">théorique</div></div>';
     }
     if (finance) {
-      const a = financeTotals(finance, data.fleet.map(f => f.id));
+      const fleetIds = data.fleet.map(f => f.id);
+      const a = view === 'year' ? financeTotals(finance, fleetIds) : financeTotalsPeriod(finance, fleetIds, start, end);
+      const scope = view === 'year' ? 'exercice complet' : view === 'quarter' ? 'trimestre affiché' : 'mois affiché';
       const row = (n, desc, val) => '<div class="pf-row pf-axis pf-summary"><div class="pf-reg">' + n +
         '</div><div class="pf-small">' + desc + '</div><div class="pf-num">' + money(val) + '</div></div>';
-      html += row('Total flotte', 'Charges 603, exercice complet', a.fleet);
-      if (Math.abs(a.other) > .005) html += row('Autres avions', 'Imputations hors flotte affichée', a.other);
-      html += row('Non attribué', 'Charges non ventilées vers les comptes analytiques avions', a.un) + row(
-        'TOTAL 603', 'Solde comptable société configurée', a.total);
+      html += row('Total flotte', 'Charges 603, ' + scope, a.fleet);
+      if (Math.abs(a.other) > .005) html += row('Autres avions', 'Imputations hors flotte affichée, ' + scope, a.other);
+      html += row('Non attribué', 'Charges non ventilées vers les comptes analytiques avions, ' + scope, a.un) + row(
+        'TOTAL 603', 'Solde comptable société configurée, ' + scope, a.total);
       if (Math.abs(a.gap) > .005) html += row('Écart', 'À rapprocher', a.gap);
     }
     const budget = relevantPlans.filter(p => p.from.startsWith(String(y))).reduce((s, p) => s + Number(p.budget ||
@@ -555,7 +583,8 @@ const PF = (() => {
     bookingBounds,
     gaps,
     logMonths,
-    financeTotals
+    financeTotals,
+    financeTotalsPeriod
   };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = PF;

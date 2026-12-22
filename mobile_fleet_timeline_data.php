@@ -88,7 +88,7 @@ try {
         $latest=pf_rows($mysqli_link,"SELECT l.$h AS h,l.$m AS m,l.l_end AS date_utc
             FROM $table_logbook l JOIN $table_bookings r ON l.l_booking=r.r_id
             JOIN $table_person p ON p.jom_id=IF(l.l_audit_who<=0,IF(l.l_instructor IS NULL,l.l_pilot,l.l_instructor),l.l_audit_who)
-            WHERE l.l_plane=? AND l.l_booking IS NOT NULL AND l.l_end_hour>0
+            WHERE l.l_plane=? AND r.r_cancel_date IS NULL AND l.l_booking IS NOT NULL AND l.l_end_hour>0
             ORDER BY l.l_end DESC,l.l_id DESC LIMIT 1",'s',[$a['native_id']]);
         $current=$latest?pf_minutes($latest[0]['h'],$latest[0]['m']):null;
         $limit=pf_hours($a['entretien']);
