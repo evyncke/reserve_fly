@@ -60,6 +60,24 @@ const PF = (() => {
     return [from, end + (/ 00:00(?::00)?$/.test(b.fin) ? 0 : 1)];
   }
 
+  // Merge maintenance bookings covering consecutive (or overlapping) days into one entry.
+  function mergeBookings(list) {
+    const sorted = list.slice().sort((a, b) => a.debut < b.debut ? -1 : a.debut > b.debut ? 1 : 0),
+      out = [];
+    sorted.forEach(b => {
+      const last = out[out.length - 1];
+      if (last && bookingBounds(b)[0] <= bookingBounds(last)[1]) {
+        if (bookingBounds(b)[1] > bookingBounds(last)[1]) last.fin = b.fin;
+        last.id += ', #' + b.id;
+        if (b.commentaire && !(last.commentaire || '').includes(b.commentaire))
+          last.commentaire = last.commentaire ? last.commentaire + ' / ' + b.commentaire : b.commentaire;
+      } else out.push({
+        ...b
+      });
+    });
+    return out;
+  }
+
   function gaps(days, start, end, min = 14) {
     const active = new Set(days.map(r => day(r.jour))),
       out = [];
@@ -281,7 +299,7 @@ const PF = (() => {
     };
     for (const f of data.fleet) {
       const currentDays = data.days.filter(r => r.avion === f.id),
-        native = data.bookings.filter(b => b.avion === f.id);
+        native = mergeBookings(data.bookings.filter(b => b.avion === f.id));
       let marks = edges.slice(1, -1).map(d => '<i class="pf-tick" style="left:' + pct(d) + '%"></i>').join('');
       if (daily) marks += edges.slice(0, -1).filter(weekend).map(d => '<i class="pf-band" style="left:' + pct(d) +
         '%;width:' + 100 / span + '%"></i>').join('');
