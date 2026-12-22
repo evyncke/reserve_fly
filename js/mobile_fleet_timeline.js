@@ -44,7 +44,6 @@ const PF = (() => {
     currency: 'EUR'
   });
 
-  console.log('*EVY* start of PF module L47') ;
   function counter(n, format) {
     if (n === null || n === undefined || !Number.isFinite(n)) return '—';
     const sign = n < 0 ? '−' : '',
@@ -162,7 +161,6 @@ const PF = (() => {
   };
   const $ = id => document.getElementById(id);
   const root = $('pf-root');
-  console.log('*EVY* found doc root as', root) ;
   if (!root) return {};
   let data = null,
     finance = null,
@@ -176,7 +174,6 @@ const PF = (() => {
   const Y = () => Number($('pf-year').value),
     today = () => data?.today || iso(Math.floor(Date.now() / 86400000));
   const nowYear = new Date().getFullYear();
-  console.log('*EVY* L140 before for (let y = Math.min(2026, nowYear - 1)') ;
   for (let y = Math.min(2026, nowYear - 1); y <= Math.max(2028, nowYear + 2); y++) $('pf-year').add(new Option(
     String(y), String(y)));
   $('pf-year').value = String(Math.max(2026, nowYear));
@@ -184,7 +181,7 @@ const PF = (() => {
     $('pf-state').textContent = t;
     $('pf-state').classList.toggle('pf-error', err)
   };
-  console.log('*EVY* around L148 after all (?) init code') ;
+
   function controls() {
     $('pf-period').hidden = view === 'year';
     $('pf-period').innerHTML = (view === 'quarter' ? [0, 3, 6, 9].map((m, i) => [m, 'Trimestre ' + (i + 1)]) : full
@@ -573,7 +570,6 @@ const PF = (() => {
       state('Simulation locale : aucune réservation réelle créée.');
     };
   }
-  console.log('*EVY* L528 before all the event settings') ;
   $('pf-year').onchange = () => load();
   $('pf-refresh').onclick = () => load();
   $('pf-finance').onclick = () => load('finance');
@@ -583,7 +579,6 @@ const PF = (() => {
     view = b.dataset.view;
     controls();
     render();
-    console.log('*EVY* in document.querySelectorAll() loop L538');
   });
   $('pf-period').onchange = () => {
     month = +$('pf-period').value;
@@ -592,7 +587,6 @@ const PF = (() => {
   $('pf-gaps').onchange = render;
   controls();
   load();
-  console.log("*EVY* L547 after the load()") ;
   return {
     day,
     iso,

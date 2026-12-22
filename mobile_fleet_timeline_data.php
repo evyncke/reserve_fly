@@ -40,7 +40,6 @@ if ($year < 2020 || $year > (int)date('Y')+5) pf_response(400,['error'=>'Exercic
 $mode = $_GET['mode'] ?? 'technical';
 if (!in_array($mode, ['technical','finance'], true)) pf_response(400,['error'=>'Mode inconnu.']);
 
-journalise($userId, "D", "Getting fleet timeline for mode$mode and year=$year") ;
 function pf_rows(mysqli $db, string $sql, string $types='', array $params=[]): array {
     $stmt=$db->prepare($sql);
     if (!$stmt) throw new RuntimeException('Préparation SQL impossible.');
