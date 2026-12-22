@@ -174,7 +174,7 @@ const PF = (() => {
   const Y = () => Number($('pf-year').value),
     today = () => data?.today || iso(Math.floor(Date.now() / 86400000));
   const nowYear = new Date().getFullYear();
-  for (let y = Math.min(2026, nowYear - 1); y <= Math.max(2028, nowYear + 2); y++) $('pf-year').add(new Option(
+  for (let y = Math.min(2024, nowYear - 1); y <= Math.max(2028, nowYear + 2); y++) $('pf-year').add(new Option(
     String(y), String(y)));
   $('pf-year').value = String(Math.max(2026, nowYear));
   const state = (t, err = false) => {
@@ -189,7 +189,6 @@ const PF = (() => {
     $('pf-period').value = String(view === 'quarter' ? Math.floor(month / 3) * 3 : month);
     document.querySelectorAll('#pf-root [data-view]').forEach(b => b.classList.toggle('active', b.dataset.view ===
       view));
-    $('pf-finance').hidden = !data?.financeAllowed;
     $('pf-new').hidden = !data || Y() < Number(today().slice(0, 4));
     $('pf-legend').innerHTML = [
       ['#dc3545', 'Réservation maintenance', '<i class="bi bi-wrench"></i>'],
@@ -572,7 +571,6 @@ const PF = (() => {
   }
   $('pf-year').onchange = () => load();
   $('pf-refresh').onclick = () => load();
-  $('pf-finance').onclick = () => load('finance');
   $('pf-print').onclick = () => window.print();
   $('pf-new').onclick = () => form();
   document.querySelectorAll('#pf-root [data-view]').forEach(b => b.onclick = () => {

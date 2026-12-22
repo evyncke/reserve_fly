@@ -23,7 +23,7 @@ if (!($userIsAdmin || $userIsBoardMember || $userIsInstructor || $userIsMechanic
 }
 if ($userId != 62) journalise($userId, "I", "Use of pilotage flotte") ;
 header('Cache-Control: private, no-store');
-$body_attributes='' ;
+//$body_attributes='' ;
 // The modification time in the URL defeats the 1-day browser cache set in .htaccess; the preload URL must be identical to the one in the page to be used
 $fleet_js_version = filemtime(__DIR__ . '/js/mobile_fleet_timeline.js') ;
 $fleet_css_version = filemtime(__DIR__ . '/css/mobile_fleet_timeline.css') ;
@@ -44,7 +44,6 @@ require_once __DIR__ . '/mobile_header5.php';
     <select id="pf-period" class="form-select form-select-sm" aria-label="Période" hidden></select>
     <label><input id="pf-gaps" type="checkbox" checked> Absences ≥ 14 j</label>
     <button id="pf-refresh" type="button" class="btn btn-outline-primary"><i class="bi bi-arrow-clockwise"></i> Actualiser</button>
-    <button id="pf-finance" type="button" class="btn btn-outline-primary" hidden><i class="bi bi-arrow-clockwise"></i> Actualiser Odoo</button>
     <button id="pf-new" type="button" class="btn btn-outline-primary" hidden>＋ Simulation</button>
   </div>
   <p id="pf-state" role="status" class="pf-small"></p>
