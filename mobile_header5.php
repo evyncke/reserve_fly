@@ -18,18 +18,32 @@
 
 ob_start("ob_gzhandler");
 
+// Cache-busting: '?v=<file modification time>' so that browsers always load the current version
+// The very same URL must be used in the preload header and in the HTML element, else the preload is wasted
+function header_asset_version($relativePath) {
+  $mtime = @filemtime(__DIR__ . '/' . $relativePath) ;
+  return $mtime ? '?v=' . $mtime : '' ;
+}
+$v_mobile_js = header_asset_version('js/mobile.js') ;
+$v_members_js = header_asset_version('data/members.js') ;
+$v_planes_js = header_asset_version('data/planes.js') ;
+$v_swiped_js = header_asset_version('js/swiped-events.js') ;
+$v_logo_white = header_asset_version('../logo_rapcs_256x256_white.png') ;
+
 if (!isset($additional_preload))
   $additional_preload = '' ;
 elseif (! str_starts_with($additional_preload, ',')) // Ensure it starts with a comma
   $additional_preload = ',' . $additional_preload ; 
 
 if (isset($need_swiped_events) and $need_swiped_events) {
-    $additional_preload .= ',</' . SITE_PATH . '/js/swiped-events.js>;rel=preload;as=script' ;
+    $additional_preload .= ',</' . SITE_PATH . '/js/swiped-events.js' . $v_swiped_js . '>;rel=preload;as=script' ;
 }
 
 # HTTP/2 push of some JS scripts via header()
-header('Link: </' . SITE_PATH . '/js/mobile.js>;rel=preload;as=script,</' . SITE_PATH . '/data/members.js>;rel=preload;as=script,</' . SITE_PATH . '/data/planes.js>;rel=preload;as=script,' .
-  '</logo_rapcs_256x256_white.png>;rel=preload;as=image' . 
+header('Link: </' . SITE_PATH . '/js/mobile.js' . $v_mobile_js . '>;rel=preload;as=script,' . 
+  '</'. SITE_PATH . '/data/members.js' . $v_members_js . '>;rel=preload;as=script,' . 
+  '</' . SITE_PATH . '/data/planes.js' . $v_planes_js . '>;rel=preload;as=script,' .
+  '</logo_rapcs_256x256_white.png' . $v_logo_white . '>;rel=preload;as=image' . 
   $additional_preload) ;
 
 # Handle the toggle between dark/light themes
@@ -96,7 +110,7 @@ if (isset($need_swiped_events) and $need_swiped_events) {
 ?>
 <!-- Allow the swipe events on phones & tablets -->
 <!-- only be loaded when required -->
-<script src="js/swiped-events.js" defer></script>
+<script src="js/swiped-events.js<?= $v_swiped_js ?>" defer></script>
 <script>
   var swipeMinWidth = 0 ; // Default Minimum width to activate swipe events, i.e., by default always
 </script>
@@ -141,9 +155,9 @@ function pilotSelectChanged() {
 			'<?= ((isset($_REQUEST['previous'])) ? '&previous' : '')?>' ;
 }
 </script>
-<script src="js/mobile.js"></script>
-<script src="data/planes.js"></script>
-<script src="data/members.js"></script> <!-- TODO load only if pilotSelect is active -->
+<script src="js/mobile.js<?= $v_mobile_js ?>"></script>
+<script src="data/planes.js<?= $v_planes_js ?>"></script>
+<script src="data/members.js<?= $v_members_js ?>"></script> <!-- TODO load only if pilotSelect is active -->
 <?php
 if (!isset($_REQUEST['kiosk'])) { // No matomo analytics in kiosk mode
 ?>
@@ -269,7 +283,7 @@ if ($christmas_theme and strpos($_SERVER['SCRIPT_NAME'], 'mobile_webcam') === fa
       </button>
       <!-- below in the <a the navbar-collapse widen the space by adding right margin !!! -->
       <a class="navbar-brand multi-collapse collapse navbar-collapse" href="https://www.spa-aviation.be" style="max-width: 40px;">
-        <img src="/logo_rapcs_256x256_white.png" width="24px" height="24px">
+        <img src="/logo_rapcs_256x256_white.png<?= $v_logo_white ?>" width="24px" height="24px">
         <?= SITE_ICON ?>
       </a>
       <ul class="navbar-nav multi-collapse collapse navbar-collapse"><!-- nav-bar left with most of the dropdown -->
