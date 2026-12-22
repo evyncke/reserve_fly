@@ -1,0 +1,320 @@
+.pf-root {
+  --pf-navy: #17365b;
+  --pf-text: #24374a;
+  --pf-border: #d5e0e8;
+  color: var(--bs-body-color, #24374a);
+  max-width: 1800px;
+  margin: auto;
+  padding: 16px !important
+}
+
+.pf-controls,
+.pf-legend {
+  display: flex;
+  align-items: center;
+  gap: 9px 14px;
+  flex-wrap: wrap;
+  margin: 12px 0
+}
+
+.pf-controls label {
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px
+}
+
+.pf-controls select {
+  width: auto
+}
+
+.pf-controls [hidden] {
+  display: none !important
+}
+
+.pf-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px
+}
+
+.pf-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px
+}
+
+.pf-scroll {
+  overflow: auto;
+  border: 1px solid var(--pf-border);
+  border-radius: 8px;
+  background: var(--bs-body-bg, #fff)
+}
+
+.pf-grid {
+  min-width: 1050px;
+  padding: 8px
+}
+
+.pf-row {
+  display: grid;
+  grid-template-columns: 154px minmax(0, 1fr) 126px;
+  gap: 7px;
+  min-height: 77px;
+  align-items: center;
+  border-bottom: 1px solid var(--bs-border-color, #e4e9ef)
+}
+
+.pf-axis {
+  min-height: 37px
+}
+
+.pf-reg {
+  font-weight: 650;
+  font-size: 14px;
+  min-width: 0
+}
+
+.pf-small {
+  font-size: 13px;
+  opacity: .85
+}
+
+.pf-num {
+  text-align: right;
+  font-size: 14px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums
+}
+
+.pf-cells {
+  display: grid;
+  height: 100%
+}
+
+.pf-cell {
+  border-left: 1px solid #d5e0e8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 3px;
+  min-height: 32px;
+  font-size: 12px
+}
+
+.pf-track {
+  position: relative;
+  height: 70px;
+  border-radius: 4px;
+  background: #edf2f6;
+  overflow: hidden
+}
+
+.pf-tick,
+.pf-band,
+.pf-fly {
+  position: absolute;
+  pointer-events: none
+}
+
+.pf-tick {
+  height: 100%;
+  border-left: 1px solid #ccd9e5
+}
+
+.pf-band {
+  height: 100%;
+  background: #dce4ec
+}
+
+.pf-outside {
+  background: repeating-linear-gradient(135deg, #f6f7f9, #f6f7f9 4px, #dce4ec 4px, #dce4ec 6px)
+}
+
+.pf-fly {
+  top: 52px;
+  height: 4px;
+  background: #36896e
+}
+
+.pf-mark {
+  position: absolute;
+  height: 19px;
+  border: 0;
+  border-radius: 3px;
+  color: white;
+  font: 600 11px system-ui;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: clip;
+  min-width: 4px;
+  padding: 0 3px
+}
+
+.pf-mark:hover {
+  filter: brightness(.85)
+}
+
+.pf-mark:focus-visible {
+  outline: 2px solid #102f54;
+  outline-offset: 1px;
+  z-index: 5
+}
+
+.pf-gap {
+  top: 2px;
+  background: #8796a6
+}
+
+.pf-native {
+  top: 23px;
+  background: #c87c30
+}
+
+.pf-draft {
+  top: 2px;
+  background-image: repeating-linear-gradient(135deg, transparent 0, transparent 4px, #ffffff70 4px, #ffffff70 7px)
+}
+
+.pf-invoice {
+  top: 58px;
+  left: 0;
+  transform: translateX(-50%);
+  height: 12px;
+  line-height: 12px;
+  width: 14px;
+  padding: 0;
+  background: #276aa6
+}
+
+.pf-missing {
+  top: 44px;
+  background: #8b434a;
+  height: 6px;
+  width: 7px;
+  padding: 0;
+  transform: translateX(-50%)
+}
+
+.pf-bad {
+  color: #b23b32;
+  font-weight: 700
+}
+
+.pf-watch {
+  color: #956018;
+  font-weight: 650
+}
+
+.pf-line {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--bs-border-color, #e4e9ef)
+}
+
+.pf-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin: 8px 0
+}
+
+.pf-summary {
+  background: #dbe8f3;
+  color: #19375a
+}
+
+.pf-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px
+}
+
+.pf-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px
+}
+
+.pf-wide {
+  grid-column: 1/-1
+}
+
+.pf-form input,
+.pf-form select {
+  min-width: 0;
+  width: 100%
+}
+
+.pf-alert {
+  background: #ffeadc;
+  color: #963819;
+  font-weight: bold
+}
+
+.pf-error {
+  color: #b23b32
+}
+
+@media(max-width:700px) {
+  .pf-root {
+    padding: 8px !important
+  }
+
+  .pf-form {
+    grid-template-columns: 1fr 1fr
+  }
+}
+
+@media print {
+  body>* {
+    visibility: hidden !important
+  }
+
+  .pf-root,
+  .pf-root * {
+    visibility: visible !important
+  }
+
+  .pf-root {
+    position: absolute !important;
+    inset: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    padding: 0 !important
+  }
+
+  .pf-scroll {
+    overflow: visible
+  }
+
+  .pf-grid {
+    min-width: 0
+  }
+
+  .pf-controls,
+  .pf-form {
+    display: none !important
+  }
+
+  .pf-row {
+    grid-template-columns: 92px minmax(0, 1fr) 88px
+  }
+
+  .pf-num,
+  .pf-reg,
+  .pf-small {
+    font-size: 10px
+  }
+
+  .pf-cell {
+    font-size: 9px
+  }
+
+  .pf-root * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact
+  }
+}
