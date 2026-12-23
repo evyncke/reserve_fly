@@ -18,7 +18,7 @@ error_reporting(E_ERROR | E_WARNING | E_PARSE | E_NOTICE);
 */
 
 // Alas need to block some addresses...
-$client_ip = $_SERVER['REMOTE_ADDR'];
+$client_ip = $_SERVER['REMOTE_ADDR'] ?? '127.0.0.1' ;
 // Would probably need to use the X-Forwarded-For header if behind a proxy
 
 // The blocked prefix and subnet mask length should probably be an array with mix IPv4/IPv6 addresses
@@ -463,7 +463,7 @@ function canonicalizePhone(?string $phone): string {
 
 // IP addresses are fetched from the X-Forwarded-For HTTP header
 function getClientAddress(): string {
-	$remote_address = (isset($_SERVER['HTTP_X_FORWARDED_FOR'])) ? $_SERVER['HTTP_X_FORWARDED_FOR'] : $_SERVER['REMOTE_ADDR'] ;
+	$remote_address = (isset($_SERVER['HTTP_X_FORWARDED_FOR'])) ? $_SERVER['HTTP_X_FORWARDED_FOR'] : ($_SERVER['REMOTE_ADDR'] ?? '::1') ;
 	$remote_address = (isset($_SERVER['HTTP_CF_CONNECTING_IP'])) ? $_SERVER['HTTP_CF_CONNECTING_IP'] : $remote_address ;
 	return $remote_address ;
 }

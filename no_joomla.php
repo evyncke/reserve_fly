@@ -51,7 +51,7 @@ function startSessionIfRequired(): bool {
 		 session_set_cookie_params([
 		 	'lifetime' => SESSION_COOKIE_LIFETIME,
 		 	'path' => '/',
-		 	'domain' => $_SERVER['HTTP_HOST'],
+		 	'domain' => $_SERVER['HTTP_HOST'] ?? 'localhost',
 		 	'secure' => true,     // Recommended: only send over HTTPS
 		 	'httponly' => true,   // Recommended: prevents JS access to the cookie
 		 	'samesite' => 'Lax'   // Recommended: protects against CSRF
