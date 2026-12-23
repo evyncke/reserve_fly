@@ -269,8 +269,8 @@ const PF = (() => {
       new Date(d * 86400000).getUTCDay()
     ] + ' ' + (i + 1) : names[m0 + i]) + '</div>').join('');
     let html = '<div class="pf-row pf-axis"><div class="pf-reg">Avion / échéance</div>' + cells(axis) +
-      '<div class="pf-num">' + (view === 'quarter' ? 'Charges trimestrielles' : view === 'month' ? 'Charges mensuelles' :
-        'Charges annuelles') + '</div></div>';
+      '<div class="pf-num">' + (view === 'quarter' ? 'Charges maintenance trimestrielles' : view === 'month' ? 'Charges maintenance mensuelles' :
+        'Charges maintenance annuelles') + '</div></div>';
     // Odoo charges of one aircraft within the displayed period [start, end[ (accounting date, as in the Odoo query); the whole year uses the Odoo totals
     const charges = id => view === 'year' ? (finance.totals[id] || 0) : finance.invoices
       .filter(i => i.avion === id && day(i.dateComptable || i.date) >= start && day(i.dateComptable || i.date) < end)
@@ -437,7 +437,7 @@ const PF = (() => {
     $('pf-note').textContent =
       'Réservations maintenance = plages enregistrées, pas preuve de réalisation ni remise en service. Les journées de vol sont en UTC, réservations en heure locale. Échéances actuelles, non historiques ; aucun calcul de navigabilité.' +
       (invalid ? ' ' + invalid + ' index de vol incohérent(s) exclu(s) des flux.' : '') + (finance ?
-        ' Odoo : charges 603 uniquement, hors investissements ; factures datées de leur émission. ' + finance
+        ' Odoo : le compte 603 correspond à la maintenance ; factures datées de leur émission. ' + finance
         .message : '');
   }
 

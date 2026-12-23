@@ -124,6 +124,10 @@ function pf_odoo_read(int $year): array
 {
     $map = pf_odoo_analytic_map();
 
+    // 600000 => fuel
+    // 603xxx => maintenance
+    // 610xxx => redevances (hangars, insurance)
+
     $domain = [
         ['account_id.code', '=like', '603%'],
         ['date', '>=', "$year-01-01"],
