@@ -164,6 +164,7 @@ const PF = (() => {
   if (!root) return {};
   let data = null,
     finance = null,
+    financeLoading = false, // true while the (slow) Odoo request is running: spinner in the charges columns
     view = 'year',
     month = 0,
     selected = null,
@@ -185,8 +186,10 @@ const PF = (() => {
   for (let y = Math.min(2024, nowYear - 1); y <= Math.max(2028, nowYear + 2); y++) $('pf-year').add(new Option(
     String(y), String(y)));
   $('pf-year').value = String(Math.max(2026, nowYear));
-  const state = (t, err = false) => {
+  const SPINNER = '<span class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">En cours…</span></span>';
+  const state = (t, err = false, busy = false) => {
     $('pf-state').textContent = t;
+    if (busy) $('pf-state').insertAdjacentHTML('afterbegin', SPINNER + ' ');
     $('pf-state').classList.toggle('pf-error', err)
   };
 
@@ -221,7 +224,7 @@ const PF = (() => {
         $('pf-detail').replaceChildren();
         controls();
       }
-      state(mode === 'finance' ? 'Lecture Odoo…' : 'Lecture native Spa-Aviation…');
+      state(mode === 'finance' ? 'Lecture Odoo…' : 'Lecture native Spa-Aviation…', false, true);
       const u = new URL(root.dataset.api, location.href);
       u.searchParams.set('year', y);
       u.searchParams.set('mode', mode);
@@ -235,6 +238,7 @@ const PF = (() => {
       if (!response.ok || result.error) throw new Error(result.error || ('HTTP ' + response.status));
       if (mode === 'technical') {
         data = result;
+        financeLoading = !!data.financeAllowed; // the Odoo request follows: spinners until it completes
         controls();
         render();
         show();
@@ -244,13 +248,20 @@ const PF = (() => {
         if (data.financeAllowed) load('finance');
       } else {
         finance = result;
+        financeLoading = false;
         render();
         show();
         state('Odoo : ' + money(result.total) + ' · ' + result.invoices.length + ' ventilations · ' + result
           .ambiguous + ' ambiguïtés.' + (result.warnings.length ? ' ' + result.warnings.join(' ') : ''));
       }
     } catch (e) {
-      if (ticket === requestNo && e.name !== 'AbortError') state(e.message || 'Lecture impossible.', true);
+      if (ticket === requestNo && e.name !== 'AbortError') {
+        state(e.message || 'Lecture impossible.', true);
+        if (financeLoading) {
+          financeLoading = false;
+          render(); // remove the spinners
+        }
+      }
     }
   }
 
@@ -400,8 +411,8 @@ const PF = (() => {
         '<div class="pf-row"><div class="pf-reg"><button type="button" class="btn btn-link p-0" data-aircraft="' +
         esc(f.id) + '">' + esc(f.id) + '</button><div class="pf-small">' + esc(f.type || 'Échéance inconnue') +
         ' · ' + counter(f.limit, f.format) + '</div><div class="pf-small ' + risk + '">' + counter(f.remaining, f
-          .format) + ' rest.</div></div><div class="pf-track">' + marks + '</div>' + sources.map(src => '<div class="pf-num">' + (finance ? money(charges(f.id, src)) : '—') +
-          '</div>').join('') + '</div>';
+          .format) + ' rest.</div></div><div class="pf-track">' + marks + '</div>' + sources.map(src => '<div class="pf-num">' + (finance ? money(charges(f.id, src)) : financeLoading ?
+          SPINNER : '—') + '</div>').join('') + '</div>';
     }
     const relevantPlans = activePlans.filter(p => data.fleet.some(f => f.id === p.avion));
     if (end > day(today())) {
