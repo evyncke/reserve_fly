@@ -1,6 +1,6 @@
 <?php
 /*
-   Copyright 2014-2025 Eric Vyncke
+   Copyright 2014-2026 Eric Vyncke
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -20,8 +20,26 @@
 // TODO: every month, send email about maintenance of the plane + inactive planes
 // TODO: every month, statistics on WE ?
 
-require_once 'dbi.php' ;
-ob_start() ; // To allow the ob_flush()
+// Redirect everything printed (stdout, PHP warnings/errors/fatal errors, uncaught exceptions) to log/cron.log
+// The file is overwritten at each run (mode 'w'), not appended
+$cron_log_dir = __DIR__ . '/log' ;
+if (!is_dir($cron_log_dir)) @mkdir($cron_log_dir, 0755, true) ;
+$cron_log = @fopen($cron_log_dir . '/cron-monthly.log', 'w') ;
+if ($cron_log) {
+	ini_set('display_errors', '1') ; // Warnings & fatal errors are sent to the output buffer hence to the log...
+	ini_set('log_errors', '0') ; // ... and not duplicated in the web server/CLI error log
+	ob_start(function ($buffer) use ($cron_log) {
+		fwrite($cron_log, $buffer) ;
+		fflush($cron_log) ;
+		return '' ; // Nothing on the real stdout
+	}, 1) ; // chunk_size = 1: every output is written immediately (survives a crash)
+	set_exception_handler(function ($e) {
+		print(date('Y-m-d H:i:s') . ': uncaught ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine() . "\n" . $e->getTraceAsString() . "\n") ;
+		exit(1) ;
+	}) ;
+}
+
+require_once __DIR__ . '/dbi.php' ;
 
 // SMTP email debuging & optimization
 //$smtp_info['debug'] = True;
@@ -80,7 +98,6 @@ function print_plane_table($title, $sql, $columns) {
 	mysqli_free_result($result) ;
 	$email_body .= "</table>\n$n ligne(s).<br/>\n" ;
 	print(date('Y-m-d H:i:s') . ": ($title) $n lines\n") ;
-	ob_flush() ;
 }
 
 if (strpos($actions, 'b') !== FALSE) {
@@ -143,8 +160,6 @@ if (strpos($actions, 'b') !== FALSE or strpos($actions, 'l') !== FALSE or strpos
  	} else
 		@smtp_mail($email_recipients, "Statistiques sur l'utilisation des avions", $email_body, $email_header) ;
 
-	ob_flush() ;
-
 	mysqli_close($mysqli_link) ; // Sometimes OVH times out ...
 	$mysqli_link = mysqli_connect($db_host, $db_user, $db_password) ;
 	if (! $mysqli_link) die("Impossible de se connecter a MySQL:" . mysqli_connect_error()) ;
@@ -167,7 +182,7 @@ $sql = "select *,u.name as full_name
 	from $table_users u left join $table_person p on u.id = p.jom_id
 	where block = 0 and exists (select * from $table_user_usergroup_map m
 		where u.id = m.user_id and m.group_id in ($joomla_admin_group, $joomla_pilot_group, $joomla_student_group, $joomla_instructor_group))" ; 
-print(date('Y-m-d H:i:s') . ": executing: $sql\n") ; ob_flush() ;
+print(date('Y-m-d H:i:s') . ": executing: $sql\n") ;
 $result = mysqli_query($mysqli_link, $sql) or die(date('Y-m-d H:i:s') . ": Erreur systeme lors de la lecture des profils: " . mysqli_error($mysqli_link)) ;
 $all_rows = mysqli_fetch_all($result, MYSQLI_ASSOC) ;
 $email_count = 0 ;
@@ -194,7 +209,7 @@ foreach ($all_rows as $row) {
 		if ($profile_count < $max_profile_count/2) 
 			journalise($row['jom_id'], 'W', db2web("Incomplete profile for $row[name]/$row[username]/$row[full_name]: profile items count $profile_count ($missing_items_string)")) ;
 		if ($row['email'] == '') {
-			print(date('Y-m-d H:i:s').": no email address... skipping !!!!!\n") ; ob_flush() ;
+			print(date('Y-m-d H:i:s').": no email address... skipping !!!!!\n") ;
 			continue ;
 	}
 	// Need to warn the user...
@@ -233,7 +248,7 @@ foreach ($all_rows as $row) {
 	$email_count ++ ;
 }
 mysqli_free_result($result) ;
-print(date('Y-m-d H:i:s').": End of profile checks.\n") ; ob_flush() ;
+print(date('Y-m-d H:i:s').": End of profile checks.\n") ;
 mysqli_close($mysqli_link) ; // Sometimes OVH times out ...
 $mysqli_link = mysqli_connect($db_host, $db_user, $db_password) ;
 if (! $mysqli_link) die("Impossible de se connecter a MySQL:" . mysqli_connect_error()) ;
@@ -247,7 +262,7 @@ $mysqli_link = mysqli_connect($db_host, $db_user, $db_password) ;
 if (! $mysqli_link) die("Impossible de se connecter a MySQL:" . mysqli_connect_error()) ;
 if (! mysqli_select_db($mysqli_link, $db_name)) die("Impossible d'ouvrir la base de donnees:" . mysqli_error($mysqli_link)) ;
 
-print(date('Y-m-d H:i:s').": preparing lists of pilots/students/members.\n") ; ob_flush() ;
+print(date('Y-m-d H:i:s').": preparing lists of pilots/students/members.\n") ;
 
 $email_body = "<p>Voici la liste mensuelle des divers utilisateurs du site " . SITE_SHORT_NAME . ".</p>" ;
 
@@ -255,7 +270,7 @@ function print_table($title, $sql) {
 	global $email_body, $mysqli_link ;
 
 	$email_body .= "<h2>$title</h2>\n<table border='1'><tr><th>Username</th><th>Nom</th><th>Email</th></tr>\n" ;
-	print(date('Y-m-d H:i:s') . ": ($title) executing: $sql\n") ; ob_flush() ;
+	print(date('Y-m-d H:i:s') . ": ($title) executing: $sql\n") ;
 	$result = mysqli_query($mysqli_link, $sql) or die(date('Y-m-d H:i:s') . ": Erreur systeme lors de la lecture des profils: " . mysqli_error($mysqli_link)) ;
 	$n = 0 ;
 	while ($row = mysqli_fetch_array($result)) {
@@ -266,7 +281,7 @@ function print_table($title, $sql) {
 	}
 	mysqli_free_result($result) ;
 	$email_body .= "</table>\n$n ligne(s).<br/>\n" ;
-	print(date('Y-m-d H:i:s') . ": ($title) $n lines\n") ; ob_flush() ;
+	print(date('Y-m-d H:i:s') . ": ($title) $n lines\n") ; 
 }
 
 $sql = "select *,concat(u.name, ' - ', count(*), ' vol(s)') as full_name
@@ -367,6 +382,6 @@ if (! mysqli_select_db($mysqli_link, $db_name)) die("Impossible d'ouvrir la base
 journalise(0, "I", "Cron-monthly: misc lists sent") ;
 } // End of actions e
 
-print(date('Y-m-d H:i:s').": end of job.\n") ; ob_flush() ;
+print(date('Y-m-d H:i:s').": end of job.\n") ;
 journalise(0, "I", "End of monthly cron job (actions=$actions)") ;
 ?>

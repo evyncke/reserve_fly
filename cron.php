@@ -1,7 +1,7 @@
 <pre>
 <?php
 /*
-   Copyright 2014-2025 Eric Vyncke
+   Copyright 2014-2026 Eric Vyncke
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -28,10 +28,30 @@
 
 putenv('LANG=') ;
 
-require_once 'dbi.php' ;
+// Redirect everything printed (stdout, PHP warnings/errors/fatal errors, uncaught exceptions) to log/cron.log
+// The file is overwritten at each run (mode 'w'), not appended
+$cron_log_dir = __DIR__ . '/log' ;
+if (!is_dir($cron_log_dir)) @mkdir($cron_log_dir, 0755, true) ;
+$cron_log = @fopen($cron_log_dir . '/cron.log', 'w') ;
+if ($cron_log) {
+	ini_set('display_errors', '1') ; // Warnings & fatal errors are sent to the output buffer hence to the log...
+	ini_set('log_errors', '0') ; // ... and not duplicated in the web server/CLI error log
+	ob_start(function ($buffer) use ($cron_log) {
+		fwrite($cron_log, $buffer) ;
+		fflush($cron_log) ;
+		return '' ; // Nothing on the real stdout
+	}, 1) ; // chunk_size = 1: every output is written immediately (survives a crash)
+	set_exception_handler(function ($e) {
+		print(date('Y-m-d H:i:s') . ': uncaught ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine() . "\n" . $e->getTraceAsString() . "\n") ;
+		exit(1) ;
+	}) ;
+}
+
+require_once __DIR__ . '/dbi.php' ;
 
 // Let's also get some data from Odoo
-require_once 'odoo.class.php' ;
+require_once __DIR__ . '/odoo.class.php' ;
+
 $odooClient = new OdooClient($odoo_host, $odoo_db, $odoo_username, $odoo_password) ;
 
 //$test_mode =true ;
@@ -452,7 +472,7 @@ while ($row = mysqli_fetch_array($result)) {
 
 // Synchronize the Odoo partners with profile information
 print(date('Y-m-d H:i:s').": synchronizing Odoo partners with " . SITE_SHORT_NAME . " profile information.\n") ;
-require_once("odoo_synch.php") ;
+require_once(__DIR__ . "/odoo_synch.php") ;
 odooSynchronize() ;
 
 print(date('Y-m-d H:i:s').": preparing JS files.\n") ;
@@ -785,6 +805,7 @@ $result = mysqli_query($mysqli_link, "SELECT round(SUM(data_length + index_lengt
 $row = mysqli_fetch_row($result) ;
 $db_size = $row[0] ;
 
+if (false) { // Disabling METAR as Skeyes blocks it
 // Historique des METAR (move to the end as vyncke.org tends to be too slow and cause a mySql disconnect
 print(date('Y-m-d H:i:s').": building METAR history.\n") ;
 
@@ -817,6 +838,9 @@ if (time() + 3600 >= airport_opening_local_time($year, $month, $day) and time() 
 			mh_mmc=mh_mmc+$metar_mmc, mh_imc=mh_imc+$metar_imc")
 		or journalise($userId, 'E', "Cannot update METAR history: " . mysqli_error($mysqli_link)) ;
 	print(date('Y-m-d H:i:s').": Latest METAR for $default_metar_station: VMC=$metar_vmc, MMC=$metar_mmc, IMC=$metar_imc, UNKNOWN=$metar_unknown.\n") ;
+}
+} else { // End of disabling METAR
+	$metar['condition'] = 'UNKNOWN' ;
 }
 
 print(date('Y-m-d H:i:s').": End of CRON.\n") ;

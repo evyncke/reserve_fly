@@ -53,3 +53,5 @@ dto_import.php
 data/crews.json
 js/mobile_fleet_control.js
 mobile_fleet_control.php
+log/*
+!log/.htaccess
