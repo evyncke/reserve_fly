@@ -201,6 +201,13 @@
   background: #276aa6
 }
 
+/* Fuel / charges diverses invoices: Bootstrap warning yellow, shifted to the right of a maintenance invoice of the same day */
+.pf-invoice-other {
+  background: #ffc107;
+  color: #000;
+  margin-left: 16px
+}
+
 .pf-missing {
   top: 44px;
   background: #8b434a;

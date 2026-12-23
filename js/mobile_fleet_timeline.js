@@ -207,8 +207,11 @@ const PF = (() => {
       ['#36896e', 'Vol enregistré'],
       ['#8b434a', 'Réservation sans carnet lié'],
       ['#276aa6', 'Facture maintenance', '€'],
+      ...(view === 'year' ? [] : [
+        ['#ffc107', 'Facture fuel / charges diverses', '€', '#000']
+      ]),
       ['#7553ae', 'Simulation hachurée']
-    ].map(([c, t, symbol]) => '<span><i class="pf-swatch' + (symbol ? ' pf-swatch-symbol' : '') + '" style="background:' + c + '">' + (symbol || '') + '</i>' + t + '</span>').join('');
+    ].map(([c, t, symbol, fg]) => '<span><i class="pf-swatch' + (symbol ? ' pf-swatch-symbol' : '') + '" style="background:' + c + (fg ? ';color:' + fg : '') + '">' + (symbol || '') + '</i>' + t + '</span>').join('');
   }
   async function load(mode = 'technical') {
     const y = Y(),
@@ -381,30 +384,45 @@ const PF = (() => {
           day(m.jour) + .5))) + '%"></button>';
       });
       if (finance) {
-        const groups = {};
-        finance.invoices.filter(i => i.avion === f.id && day(i.date) >= start && day(i.date) < end).forEach(i => (
-          groups[i.date] ??= []).push(i));
-        const clustered = [];
-        Object.keys(groups).sort().forEach(date => {
-          const last = clustered.at(-1),
-            d = day(date);
-          if (last && (d - last.day) / span * 100 < 1.6) last.rows.push(...groups[date]);
-          else clustered.push({
-            day: d,
-            rows: groups[date]
+        // Invoice markers of one aircraft, grouped by invoice date and merged when too close; 'cls' = marker style
+        const invoiceMarks = (list, cls) => {
+          const groups = {};
+          list.filter(i => i.avion === f.id && day(i.date) >= start && day(i.date) < end).forEach(i => (
+            groups[i.date] ??= []).push(i));
+          const clustered = [];
+          Object.keys(groups).sort().forEach(date => {
+            const last = clustered.at(-1),
+              d = day(date);
+            if (last && (d - last.day) / span * 100 < 1.6) last.rows.push(...groups[date]);
+            else clustered.push({
+              day: d,
+              rows: groups[date]
+            });
           });
-        });
-        clustered.forEach(g => {
-          const id = ++k;
-          eventIndex[id] = {
-            kind: 'invoice',
-            avion: f.id,
-            rows: g.rows
-          };
-          marks += '<button type="button" class="pf-mark pf-invoice" data-event="' + id +
-            '" title="Factures Odoo : ' + g.rows.length + '" style="left:' + Math.max(.7, Math.min(99.3, pct(g
-              .day + .5))) + '%">' + (g.rows.length > 1 ? g.rows.length : '€') + '</button>';
-        });
+          clustered.forEach(g => {
+            const id = ++k;
+            eventIndex[id] = {
+              kind: 'invoice',
+              avion: f.id,
+              rows: g.rows
+            };
+            marks += '<button type="button" class="pf-mark ' + cls + '" data-event="' + id +
+              '" title="Factures Odoo : ' + g.rows.length + '" style="left:' + Math.max(.7, Math.min(99.3, pct(g
+                .day + .5))) + '%">' + (g.rows.length > 1 ? g.rows.length : '€') + '</button>';
+          });
+        };
+        invoiceMarks(finance.invoices, 'pf-invoice'); // maintenance (603): blue
+        // Fuel (600) and charges diverses (610): yellow, only in the quarter and month views (too many for a year)
+        if (view !== 'year') invoiceMarks([
+          ...(finance.fuel?.invoices || []).map(i => ({
+            ...i,
+            cat: 'Fuel'
+          })),
+          ...(finance.misc?.invoices || []).map(i => ({
+            ...i,
+            cat: 'Charges diverses'
+          }))
+        ], 'pf-invoice pf-invoice-other');
       }
       const risk = f.remaining === null ? '' : f.remaining <= 300 ? 'pf-bad' : f.remaining <= 600 ? 'pf-watch' : '';
       html +=
@@ -482,7 +500,7 @@ const PF = (() => {
 
   function bill(i) {
     const url = safeLink(i.url);
-    return '<div class="pf-line"><strong>' + esc(i.document) + ' · ' + esc(i.supplier) + ' · ' + money(i.amount) +
+    return '<div class="pf-line"><strong>' + (i.cat ? '<span class="badge text-bg-warning">' + esc(i.cat) + '</span> ' : '') + esc(i.document) + ' · ' + esc(i.supplier) + ' · ' + money(i.amount) +
       '</strong><div class="pf-small">Réf. ' + esc(i.ref) + ' · ' + fmt(i.date) + ' · comptabilisée ' + fmt(i
         .dateComptable) + '</div><ul>' + i.lines.map(l => '<li>' + esc(l.name) + ' — ' + money(l.amount) + '</li>')
       .join('') + '</ul><div class="pf-links">' + (url ? '<a target="_blank" rel="noopener noreferrer" href="' +
