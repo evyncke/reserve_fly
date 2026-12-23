@@ -71,7 +71,7 @@
 
 .pf-row {
   display: grid;
-  grid-template-columns: 154px minmax(0, 1fr) 126px;
+  grid-template-columns: 154px minmax(0, 1fr) 126px 90px 110px;
   gap: 7px;
   min-height: 77px;
   align-items: center;
@@ -311,7 +311,7 @@
   }
 
   .pf-row {
-    grid-template-columns: 92px minmax(0, 1fr) 88px
+    grid-template-columns: 92px minmax(0, 1fr) 88px 60px 70px
   }
 
   .pf-num,

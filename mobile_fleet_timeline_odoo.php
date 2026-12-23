@@ -124,12 +124,18 @@ function pf_odoo_read(int $year): array
 {
     $map = pf_odoo_analytic_map();
 
-    // 600000 => fuel
-    // 603xxx => maintenance
-    // 610xxx => redevances (hangars, insurance)
+    // 600xxx => fuel (own column 'fuel' of the answer)
+    // 603xxx => maintenance (main part of the answer)
+    // 610xxx => 'misc' (Charges diverses), except the account 610100 which is not read
 
     $domain = [
+        '|',
+        '|',
         ['account_id.code', '=like', '603%'],
+        ['account_id.code', '=like', '600%'],
+        '&',
+        ['account_id.code', '=like', '610%'],
+        ['account_id.code', '!=', '610100'],
         ['date', '>=', "$year-01-01"],
         ['date', '<=', "$year-12-31"],
         ['parent_state', '=', 'posted']
@@ -170,6 +176,47 @@ function pf_odoo_read(int $year): array
         }
     }
 
+    // The account code is the first word of the account display name ("603000 Entretien ...")
+    $maintenance = [];
+    $fuel = [];
+    $misc = [];
+    foreach ($rows as $r) {
+        if (!is_numeric($r['balance'])) {
+            throw new RuntimeException('Solde Odoo invalide.');
+        }
+        $account = trim((string) ($r['account_id'][1] ?? ''));
+        if (str_starts_with($account, '600')) {
+            $fuel[] = $r;
+        } elseif (str_starts_with($account, '610')) {
+            $misc[] = $r;
+        } else {
+            $maintenance[] = $r;
+        }
+    }
+
+    $result = pf_odoo_summarise($maintenance, $moves, $pdfs, $map);
+    $result = [
+        'year' => $year,
+        'currency' => 'EUR',
+        'scope' => 'Charges 603 (maintenance), 600 (fuel) et 610 hors 610100 (charges diverses), solde comptable société configurée',
+        'total' => $result['total'],
+        'un' => $result['un'],
+        'ambiguous' => $result['ambiguous'],
+        'totals' => $result['totals'],
+        'invoices' => $result['invoices'],
+        'unassigned' => $result['unassigned'],
+        'fuel' => pf_odoo_summarise($fuel, $moves, $pdfs, $map), // same structure, for the accounts 600
+        'misc' => pf_odoo_summarise($misc, $moves, $pdfs, $map), // same structure, for the accounts 610 (but 610100)
+        'warnings' => array_values(array_unique($warnings)),
+        'message' => 'Montants en devise société (EUR à confirmer lors de la configuration).'
+    ];
+    $result['ambiguous'] += $result['fuel']['ambiguous'] + $result['misc']['ambiguous'];
+    return $result;
+}
+
+/** Totals, invoices and unassigned amounts of a set of account.move.line (one category of accounts). */
+function pf_odoo_summarise(array $rows, array $moves, array $pdfs, array $map): array
+{
     $total = 0.0;
     $un = 0.0;
     $ambigu = 0;
@@ -231,16 +278,11 @@ function pf_odoo_read(int $year): array
     }
 
     return [
-        'year' => $year,
-        'currency' => 'EUR',
-        'scope' => 'Charges 603, solde comptable société configurée',
         'total' => $total,
         'un' => $un,
         'ambiguous' => $ambigu,
         'totals' => (object) $totals,
         'invoices' => array_values($groups),
-        'unassigned' => $unrows,
-        'warnings' => array_values(array_unique($warnings)),
-        'message' => 'Montants en devise société (EUR à confirmer lors de la configuration).'
+        'unassigned' => $unrows
     ];
 }

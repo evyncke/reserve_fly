@@ -173,6 +173,14 @@ const PF = (() => {
     controller = null;
   const Y = () => Number($('pf-year').value),
     today = () => data?.today || iso(Math.floor(Date.now() / 86400000));
+  // Odoo charges columns (same order as in the rendering): labels for the year / quarter / month views
+  const pfColumns = [{
+    label: ['Charges maintenance annuelles', 'Charges maintenance trimestrielles', 'Charges maintenance mensuelles']
+  }, {
+    label: ['Fuel annuel', 'Fuel trimestriel', 'Fuel mensuel']
+  }, {
+    label: ['Charges diverses annuelles', 'Charges diverses trimestrielles', 'Charges diverses mensuelles']
+  }];
   const nowYear = new Date().getFullYear();
   for (let y = Math.min(2024, nowYear - 1); y <= Math.max(2028, nowYear + 2); y++) $('pf-year').add(new Option(
     String(y), String(y)));
@@ -195,7 +203,7 @@ const PF = (() => {
       ['#8796a6', 'Sans vol'],
       ['#36896e', 'Vol enregistré'],
       ['#8b434a', 'Réservation sans carnet lié'],
-      ['#276aa6', 'Facture (Odoo)', '€'],
+      ['#276aa6', 'Facture maintenance', '€'],
       ['#7553ae', 'Simulation hachurée']
     ].map(([c, t, symbol]) => '<span><i class="pf-swatch' + (symbol ? ' pf-swatch-symbol' : '') + '" style="background:' + c + '">' + (symbol || '') + '</i>' + t + '</span>').join('');
   }
@@ -269,10 +277,11 @@ const PF = (() => {
       new Date(d * 86400000).getUTCDay()
     ] + ' ' + (i + 1) : names[m0 + i]) + '</div>').join('');
     let html = '<div class="pf-row pf-axis"><div class="pf-reg">Avion / échéance</div>' + cells(axis) +
-      '<div class="pf-num">' + (view === 'quarter' ? 'Charges maintenance trimestrielles' : view === 'month' ? 'Charges maintenance mensuelles' :
-        'Charges maintenance annuelles') + '</div></div>';
+      pfColumns.map(c => '<div class="pf-num">' + c.label[view === 'quarter' ? 1 : view === 'month' ? 2 : 0] + '</div>')
+      .join('') + '</div>';
     // Odoo charges of one aircraft within the displayed period [start, end[ (accounting date, as in the Odoo query); the whole year uses the Odoo totals
-    const charges = id => view === 'year' ? (finance.totals[id] || 0) : finance.invoices
+    // src = finance (accounts 603, maintenance), finance.fuel (accounts 600) or finance.misc (accounts 610): same structure
+    const charges = (id, src = finance) => view === 'year' ? (src.totals[id] || 0) : src.invoices
       .filter(i => i.avion === id && day(i.dateComptable || i.date) >= start && day(i.dateComptable || i.date) < end)
       .reduce((t, i) => t + Number(i.amount), 0);
     if (!daily) {
@@ -293,6 +302,15 @@ const PF = (() => {
         '%;width:' + (pct(t) - pct(s)) + '%;' + (color ? 'background-color:' + color : '') + '">' + (icon || '') + esc(label) +
         '</button>';
     };
+    // The Odoo charges columns: [label year/quarter/month, source of the figures]
+    const empty = {
+        totals: {},
+        invoices: [],
+        unassigned: [],
+        un: 0,
+        total: 0
+      },
+      sources = [finance, finance && finance.fuel || empty, finance && finance.misc || empty];
     for (const f of data.fleet) {
       const currentDays = data.days.filter(r => r.avion === f.id),
         native = mergeBookings(data.bookings.filter(b => b.avion === f.id));
@@ -382,8 +400,8 @@ const PF = (() => {
         '<div class="pf-row"><div class="pf-reg"><button type="button" class="btn btn-link p-0" data-aircraft="' +
         esc(f.id) + '">' + esc(f.id) + '</button><div class="pf-small">' + esc(f.type || 'Échéance inconnue') +
         ' · ' + counter(f.limit, f.format) + '</div><div class="pf-small ' + risk + '">' + counter(f.remaining, f
-          .format) + ' rest.</div></div><div class="pf-track">' + marks + '</div><div class="pf-num">' + (finance ?
-          money(charges(f.id)) : '—') + '</div></div>';
+          .format) + ' rest.</div></div><div class="pf-track">' + marks + '</div>' + sources.map(src => '<div class="pf-num">' + (finance ? money(charges(f.id, src)) : '—') +
+          '</div>').join('') + '</div>';
     }
     const relevantPlans = activePlans.filter(p => data.fleet.some(f => f.id === p.avion));
     if (end > day(today())) {
@@ -406,15 +424,18 @@ const PF = (() => {
     }
     if (finance) {
       const fleetIds = data.fleet.map(f => f.id);
-      const a = view === 'year' ? financeTotals(finance, fleetIds) : financeTotalsPeriod(finance, fleetIds, start, end);
+      const calc = src => view === 'year' ? financeTotals(src, fleetIds) : financeTotalsPeriod(src, fleetIds, start, end);
+      const t = sources.map(calc); // one set of totals per column: maintenance (603), fuel (600), charges diverses (610)
       const scope = view === 'year' ? 'exercice complet' : view === 'quarter' ? 'trimestre affiché' : 'mois affiché';
-      const row = (n, desc, val) => '<div class="pf-row pf-axis pf-summary"><div class="pf-reg">' + n +
-        '</div><div class="pf-small">' + desc + '</div><div class="pf-num">' + money(val) + '</div></div>';
-      html += row('Total flotte', 'Charges 603, ' + scope, a.fleet);
-      if (Math.abs(a.other) > .005) html += row('Autres avions', 'Imputations hors flotte affichée, ' + scope, a.other);
-      html += row('Non attribué', 'Charges non ventilées vers les comptes analytiques avions, ' + scope, a.un) + row(
-        'TOTAL 603', 'Solde comptable société configurée, ' + scope, a.total);
-      if (Math.abs(a.gap) > .005) html += row('Écart', 'À rapprocher', a.gap);
+      const row = (n, desc, key) => '<div class="pf-row pf-axis pf-summary"><div class="pf-reg">' + n +
+        '</div><div class="pf-small">' + desc + '</div>' + t.map(x => '<div class="pf-num">' + money(x[key]) + '</div>')
+        .join('') + '</div>';
+      html += row('Total flotte', 'Charges 603 (maintenance), 600 (fuel) et 610 (charges diverses), ' + scope, 'fleet');
+      if (t.some(x => Math.abs(x.other) > .005)) html += row('Autres avions', 'Imputations hors flotte affichée, ' +
+        scope, 'other');
+      html += row('Non attribué', 'Charges non ventilées vers les comptes analytiques avions, ' + scope, 'un') +
+        row('TOTAL 603 / 600 / 610', 'Solde comptable société configurée, ' + scope, 'total');
+      if (t.some(x => Math.abs(x.gap) > .005)) html += row('Écart', 'À rapprocher', 'gap');
     }
     const budget = relevantPlans.filter(p => p.from.startsWith(String(y))).reduce((s, p) => s + Number(p.budget ||
       0), 0);
@@ -437,7 +458,7 @@ const PF = (() => {
     $('pf-note').textContent =
       'Réservations maintenance = plages enregistrées, pas preuve de réalisation ni remise en service. Les journées de vol sont en UTC, réservations en heure locale. Échéances actuelles, non historiques ; aucun calcul de navigabilité.' +
       (invalid ? ' ' + invalid + ' index de vol incohérent(s) exclu(s) des flux.' : '') + (finance ?
-        ' Odoo : le compte 603 correspond à la maintenance ; factures datées de leur émission. ' + finance
+        ' Odoo : le compte 603 correspond à la maintenance, le compte 600 au carburant (colonne « Fuel ») et les comptes 610 hors 610100 aux « Charges diverses » ; factures datées de leur émission. ' + finance
         .message : '');
   }
 
