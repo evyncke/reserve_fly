@@ -298,9 +298,6 @@ if ($userIsAdmin or $userIsInstructor or $userIsBoardMember) {
     <ul class="dropdown-menu">
       <li><h6 class="dropdown-header">Réservé aux administrateurs/comptables</h6></li>
       <li><a class="dropdown-item" href="mobile_journal.php">Journal système</a></li>
-<?php if ($userIsBoardMember) { ?>
-      <li><a class="dropdown-item" href="mobile_fleet_control.php">Pilotage de la flotte</a></li>
-<?php } ?>
       <li><a class="dropdown-item" href="gestionMembres.php">Gestion membres</a></li>
       <li><a class="dropdown-item" href="odoo_inscription.php">Introduction d'un nouveau membre</a></li>
       <li><a class="dropdown-item" href="mobile_members_map.php">Localisation de nos membres</a></li>
@@ -451,7 +448,13 @@ if ($userId > 0) {
 if ($userIsAdmin or $userIsInstructor or $userIsBoardMember) {
 ?>
           <li><h6 class="dropdown-header">Disponible pour les FIs et administrateurs</h6></li>
+<?php
+if (in_array($userId, [53, 62, 66, 306])) {
+?>
           <li><a class="dropdown-item text-warning fst-italic" href="mobile_fleet_timeline.php">Pilotage de la flotte</a></li>
+<?php
+}
+?>
           <li><a class="dropdown-item text-warning fst-italic" href="mobile_plane_planning.php">Echéances des avions</a></li>
           <li><a class="dropdown-item text-warning fst-italic" href="mobile_plane_4_camo.php">Rapport hebdomadaire des avions pour CAMO</a></li>
           <li><a class="dropdown-item text-warning fst-italic" href="mobile_shared_flights.php">Vols en codes partagés</a></li>

@@ -21,6 +21,11 @@ if (!($userIsAdmin || $userIsBoardMember || $userIsInstructor || $userIsMechanic
     http_response_code(403);
     exit('Accès réservé aux responsables autorisés.');
 }
+if (! in_array($userId, [53, 62, 66, 306])) {
+    http_response_code(403);
+    exit('Accès réservé aux responsables autorisés.');
+}
+
 if ($userId != 62) journalise($userId, "I", "Use of pilotage flotte") ;
 header('Cache-Control: private, no-store');
 //$body_attributes='' ;
