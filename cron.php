@@ -1,4 +1,3 @@
-<pre>
 <?php
 /*
    Copyright 2014-2026 Eric Vyncke
@@ -61,6 +60,7 @@ $smtp_info['debug'] = True;
 $smtp_info['persist'] = True;
 $managerEmail = $smtp_from ; // Allow more debugging
 
+print("<pre>\n") ;
 print(date('Y-m-d H:i:s').": starting.\n") ;
 $load = sys_getloadavg(); 
 // TODO also use http://php.net/manual/fr/function.getrusage.php
@@ -477,7 +477,7 @@ odooSynchronize() ;
 
 print(date('Y-m-d H:i:s').": preparing JS files.\n") ;
 
-$f = fopen("data/planes.js", "w") ;
+$f = fopen(__DIR__ . "/data/planes.js", "w") ;
 if (! $f) journalise($userId, "E", "Cannot open data/planes.js for writing") ;
 else {
 	fwrite($f, '// This file is generated automatically every hour from the SQL database' . "\n") ;
@@ -498,7 +498,7 @@ else {
 	fclose($f) ;
 }
 
-$f = fopen("data/allPlanes.js", "w") ;
+$f = fopen(__DIR__ . "/data/allPlanes.js", "w") ;
 if (! $f) journalise($userId, "E", "Cannot open data/allPlanes.js for writing") ;
 else {
 	fwrite($f, '// This file is generated automatically every hour from the SQL database' . "\n") ;
@@ -519,7 +519,7 @@ else {
 	fclose($f) ;
 }
 
-$f = fopen("data/ressources.js", "w") ;
+$f = fopen(__DIR__ . "/data/ressources.js", "w") ;
 if (! $f) journalise($userId, "E", "Cannot open data/ressources.js for writing") ;
 else {
 	fwrite($f, '// This file is generated automatically every hour from the SQL database' . "\n") ;
@@ -540,7 +540,7 @@ else {
 	fclose($f) ;
 }
 
-$f = fopen("data/pilots.js", "w") ;
+$f = fopen(__DIR__ . "/data/pilots.js", "w") ;
 if (! $f) journalise($userId, "E", "Cannot open data/pilots.js for writing") ;
 else {
 	fwrite($f, '// This file is generated automatically every hour from the SQL database' . "\n") ;
@@ -571,7 +571,7 @@ else {
 	fclose($f) ;
 }
 
-$f = fopen("data/instructors.js", "w") ;
+$f = fopen(__DIR__ . "/data/instructors.js", "w") ;
 if (! $f) journalise($userId, "E", "Cannot open data/instructors.js for writing") ;
 else {
 	fwrite($f, '// This file is generated automatically every hour from the SQL database' . "\n") ;
@@ -597,7 +597,7 @@ else {
 
 // Let's prepare the email aliases
 
-$e = fopen("email.tkis", "w") ;
+$e = fopen(__DIR__ . "/data/email.tkis", "w") ;
 if (! $e) journalise($userId, "E", "Cannot open email.tkis for writing") ;
 else {
 	$result = mysqli_query($mysqli_link, "select id, name, email from $table_users join $table_user_usergroup_map on id=user_id
@@ -610,7 +610,7 @@ else {
 	fclose($e) ;
 }
 
-$f = fopen("data/members.js", "w") ;
+$f = fopen(__DIR__ . "/data/members.js", "w") ;
 if (! $f) journalise($userId, "E", "Cannot open data/members.js for writing") ;
 else {
 	$first = true ;
@@ -643,7 +643,7 @@ else {
 }
 
 # Generate email aliases for pilots
-$f = fopen("email.pilotes", "w") ;
+$f = fopen(__DIR__ . "/data/email.pilotes", "w") ;
 if (! $f) journalise($userId, "E", "Cannot open email.pilotes for writing") ;
 else {
 	$result = mysqli_query($mysqli_link, "select distinct id, name, email from $table_users join $table_user_usergroup_map on id=user_id
@@ -660,7 +660,7 @@ else {
 }
 
 # Generate email aliases for students
-$f = fopen("email.eleves", "w") ;
+$f = fopen(__DIR__ . "/data/email.eleves", "w") ;
 if (! $f) journalise($userId, "E", "Cannot open email.eleves for writing") ;
 else {
 	$result = mysqli_query($mysqli_link, "select distinct id, name, email from $table_users join $table_user_usergroup_map on id=user_id
@@ -677,7 +677,7 @@ else {
 }
 
 # Generate email aliases for members
-$f = fopen("email.membres", "w") ;
+$f = fopen(__DIR__ . "/data/email.membres", "w") ;
 if (! $f) journalise($userId, "E", "Cannot open email.membres for writing") ;
 else {
 	$result = mysqli_query($mysqli_link, "select distinct id, name, email from $table_users join $table_user_usergroup_map on id=user_id
@@ -694,7 +694,7 @@ else {
 
 
 # Generate email aliases for admin
-$f = fopen("email.webmasters", "w") ;
+$f = fopen(__DIR__ . "/data/email.webmasters", "w") ;
 if (! $f) journalise($userId, "E", "Cannot open email.webmasters for writing") ;
 else {
 	$result = mysqli_query($mysqli_link, "select distinct id, name, email from $table_users join $table_user_usergroup_map on id=user_id
@@ -710,7 +710,7 @@ else {
 }
 
 # Generate email aliases for OA
-$f = fopen("email.ca", "w") ;
+$f = fopen(__DIR__ . "/data/email.ca", "w") ;
 if (! $f) journalise($userId, "E", "Cannot open email.ca for writing") ;
 else {
 	$result = mysqli_query($mysqli_link, "select distinct id, name, email from $table_users join $table_user_usergroup_map on id=user_id
@@ -726,7 +726,7 @@ else {
 }
 
 # Generate email aliases for Fleet
-$f = fopen("email.fleet", "w") ;
+$f = fopen(__DIR__ . "/data/email.fleet", "w") ;
 if (! $f) journalise($userId, "E", "Cannot open email.fleet for writing") ;
 else {
 	$result = mysqli_query($mysqli_link, "select distinct id, name, email from $table_users join $table_user_usergroup_map on id=user_id
@@ -740,7 +740,7 @@ else {
 }
 
 # Generate email aliases for eric
-$f = fopen("email.eric", "w") ;
+$f = fopen(__DIR__ . "/data/email.eric", "w") ;
 if (! $f) journalise(0, "E", "Cannot open email.eric for writing") ;
 else {
 	$result = mysqli_query($mysqli_link, "select distinct id, name, email from $table_users join $table_user_usergroup_map on id=user_id
@@ -848,5 +848,5 @@ if (isset($metar['condition']))
 	journalise($userId, "I", "End of hourly cron; $flight_reminders flight, $engine_reminders engine reminder emails sent, $metar[condition], CPU load $load[0]/$load[1]/$load[2], DB size $db_size MB.") ;
 else
 	journalise($userId, "I", "End of hourly cron; $flight_reminders flight, $engine_reminders engine reminder emails sent, unknown METAR, CPU load $load[0]/$load[1]/$load[2], DB size $db_size MB.") ;
+print("</pre>\n") ;
 ?>
-</pre>
