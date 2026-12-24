@@ -175,8 +175,8 @@ const PF = (() => {
   const Y = () => Number($('pf-year').value),
     today = () => data?.today || iso(Math.floor(Date.now() / 86400000));
   // Columns on the right-hand side of the calendar, in the order of the rendering: the Odoo charges (fuel 600,
-  // maintenance 603, divers 610), then the engine time
-  const pfColumns = ['Fuel', 'Maintenance', 'Divers', 'Heures moteur'];
+  // maintenance 603, divers 610), then the engine time and the cost per engine hour
+  const pfColumns = ['Fuel', 'Maintenance', 'Divers', 'Heures moteur', 'Coût à l’heure'];
   const nowYear = new Date().getFullYear();
   for (let y = Math.min(2024, nowYear - 1); y <= Math.max(2028, nowYear + 2); y++) $('pf-year').add(new Option(
     String(y), String(y)));
@@ -323,6 +323,8 @@ const PF = (() => {
     const hhmm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
     const engineMinutes = id => data.days.filter(r => r.avion === id && day(r.jour) >= start && day(r.jour) < end)
       .reduce((t, r) => t + Number(r.minutes || 0), 0);
+    // Cost per engine hour = all the charges (fuel + maintenance + divers) / engine hours, 2 decimals; '—' without engine time
+    const perHour = (total, minutes) => minutes > 0 ? money(Math.round(total / (minutes / 60) * 100) / 100) : '—';
     for (const f of data.fleet) {
       const currentDays = data.days.filter(r => r.avion === f.id),
         native = mergeBookings(data.bookings.filter(b => b.avion === f.id));
@@ -428,7 +430,9 @@ const PF = (() => {
         esc(f.id) + '">' + esc(f.id) + '</button><div class="pf-small">' + esc(f.type || 'Échéance inconnue') +
         ' · ' + counter(f.limit, f.format) + '</div><div class="pf-small ' + risk + '">' + counter(f.remaining, f
           .format) + ' rest.</div></div><div class="pf-track">' + marks + '</div>' + sources.map(src => '<div class="pf-num">' + (finance ? money(charges(f.id, src)) : financeLoading ?
-          SPINNER : '—') + '</div>').join('') + '<div class="pf-num">' + hhmm(engineMinutes(f.id)) + '</div></div>';
+          SPINNER : '—') + '</div>').join('') + '<div class="pf-num">' + hhmm(engineMinutes(f.id)) + '</div><div class="pf-num">' + (finance ?
+          perHour(sources.reduce((t, src) => t + charges(f.id, src), 0), engineMinutes(f.id)) : financeLoading ?
+          SPINNER : '—') + '</div></div>';
     }
     const relevantPlans = activePlans.filter(p => data.fleet.some(f => f.id === p.avion));
     if (end > day(today())) {
@@ -451,7 +455,8 @@ const PF = (() => {
     }
     const fleetIds = data.fleet.map(f => f.id),
       scope = view === 'year' ? 'exercice complet' : view === 'quarter' ? 'trimestre affiché' : 'mois affiché',
-      engineTotal = hhmm(fleetIds.reduce((t, id) => t + engineMinutes(id), 0));
+      engineFleet = fleetIds.reduce((t, id) => t + engineMinutes(id), 0),
+      engineTotal = hhmm(engineFleet);
     const summary = (n, desc, cells) => '<div class="pf-row pf-axis pf-summary"><div class="pf-reg">' + n +
       '</div><div class="pf-small">' + desc + '</div>' + cells + '</div>';
     if (finance) {
@@ -460,7 +465,8 @@ const PF = (() => {
       const row = (n, desc, key, extra = '') => summary(n, desc, t.map(x => '<div class="pf-num">' + money(x[key]) +
         '</div>').join('') + extra);
       html += row('Total flotte', 'Charges 600 (fuel), 603 (maintenance) et 610 (divers), ' + scope, 'fleet',
-        '<div class="pf-num">' + engineTotal + '</div>');
+        '<div class="pf-num">' + engineTotal + '</div><div class="pf-num">' + perHour(t.reduce((n, x) => n + x.fleet, 0),
+          engineFleet) + '</div>');
       if (t.some(x => Math.abs(x.other) > .005)) html += row('Autres avions', 'Imputations hors flotte affichée, ' +
         scope, 'other');
       html += row('Non attribué', 'Charges non ventilées vers les comptes analytiques avions, ' + scope, 'un') +
