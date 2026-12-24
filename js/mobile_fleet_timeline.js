@@ -176,7 +176,7 @@ const PF = (() => {
     today = () => data?.today || iso(Math.floor(Date.now() / 86400000));
   // Columns on the right-hand side of the calendar, in the order of the rendering: the Odoo charges (fuel 600,
   // maintenance 603, divers 610), then the engine time and the cost per engine hour
-  const pfColumns = ['Fuel', 'Maintenance', 'Divers', 'Heures moteur', 'Coût à l’heure'];
+  const pfColumns = ['Fuel', 'Maintenance', 'Divers', 'Heures moteur', 'Coût/Prix à l’heure'];
   const nowYear = new Date().getFullYear();
   for (let y = Math.min(2024, nowYear - 1); y <= Math.max(2028, nowYear + 2); y++) $('pf-year').add(new Option(
     String(y), String(y)));
@@ -294,9 +294,9 @@ const PF = (() => {
       .reduce((t, i) => t + Number(i.amount), 0);
     if (!daily) {
       const max = Math.max(1, ...data.flux);
-      html += '<div class="pf-row pf-axis"><div class="pf-reg">Flux ' + data.fluxYear + '</div>' + cells(data.flux
+      html += '<div class="pf-row pf-axis"><div class="pf-reg">Heures moteur</div>' + cells(data.flux
         .slice(m0, m1).map(v => '<div class="pf-cell" style="background:rgba(38,128,171,' + (.10 + .4 * v / max) +
-          ')">' + counter(v, 'hhmm') + '</div>').join('')) + '<div class="pf-small">Moteur UTC</div></div>';
+          ')">' + counter(v, 'hhmm') + '</div>').join('')) + '<div class="pf-small"></div></div>';
     }
     const complete = Math.min(md(y, 12), day(data.todayUtc)),
       activePlans = plans.filter(p => p.status !== 'Annulé'),
@@ -324,7 +324,8 @@ const PF = (() => {
     const engineMinutes = id => data.days.filter(r => r.avion === id && day(r.jour) >= start && day(r.jour) < end)
       .reduce((t, r) => t + Number(r.minutes || 0), 0);
     // Cost per engine hour = all the charges (fuel + maintenance + divers) / engine hours, 2 decimals; '—' without engine time
-    const perHour = (total, minutes) => minutes > 0 ? money(Math.round(total / (minutes / 60) * 100) / 100) : '—';
+    const hourly = (total, minutes) => minutes > 0 ? Math.round(total / (minutes / 60) * 100) / 100 : null,
+      perHour = (total, minutes) => hourly(total, minutes) === null ? '—' : money(hourly(total, minutes));
     for (const f of data.fleet) {
       const currentDays = data.days.filter(r => r.avion === f.id),
         native = mergeBookings(data.bookings.filter(b => b.avion === f.id));
@@ -424,15 +425,18 @@ const PF = (() => {
           }))
         ], 'pf-invoice pf-invoice-other');
       }
+      // Cost per engine hour (charges / engine time) vs rental price per hour: warning background if the price is lower
+      const totalCharges = finance ? sources.reduce((t, src) => t + charges(f.id, src), 0) : 0,
+        cost = finance ? hourly(totalCharges, engineMinutes(f.id)) : null,
+        price = f.pricePerHour;
       const risk = f.remaining === null ? '' : f.remaining <= 300 ? 'pf-bad' : f.remaining <= 600 ? 'pf-watch' : '';
       html +=
         '<div class="pf-row"><div class="pf-reg"><button type="button" class="btn btn-link p-0" data-aircraft="' +
         esc(f.id) + '">' + esc(f.id) + '</button><div class="pf-small">' + esc(f.type || 'Échéance inconnue') +
         ' · ' + counter(f.limit, f.format) + '</div><div class="pf-small ' + risk + '">' + counter(f.remaining, f
           .format) + ' rest.</div></div><div class="pf-track">' + marks + '</div>' + sources.map(src => '<div class="pf-num">' + (finance ? money(charges(f.id, src)) : financeLoading ?
-          SPINNER : '—') + '</div>').join('') + '<div class="pf-num">' + hhmm(engineMinutes(f.id)) + '</div><div class="pf-num">' + (finance ?
-          perHour(sources.reduce((t, src) => t + charges(f.id, src), 0), engineMinutes(f.id)) : financeLoading ?
-          SPINNER : '—') + '</div></div>';
+          SPINNER : '—') + '</div>').join('') + '<div class="pf-num">' + hhmm(engineMinutes(f.id)) + '</div><div class="pf-num' + (cost !== null && price && price < cost ? ' bg-warning text-dark rounded' : '') + '">' + (finance ?
+          perHour(totalCharges, engineMinutes(f.id)) : financeLoading ? SPINNER : '—') + '/<br>' + (f.pricePerHour ? money(f.pricePerHour) : '—') + '</div></div>'; // cost / rental price
     }
     const relevantPlans = activePlans.filter(p => data.fleet.some(f => f.id === p.avion));
     if (end > day(today())) {
@@ -496,7 +500,7 @@ const PF = (() => {
     });
     const invalid = data.days.reduce((s, r) => s + Number(r.invalides || 0), 0);
     $('pf-note').textContent =
-      'Réservations maintenance = plages enregistrées, pas preuve de réalisation ni remise en service. Les journées de vol sont en UTC, réservations en heure locale. Échéances actuelles, non historiques ; aucun calcul de navigabilité.' +
+      'Réservations maintenance = plages enregistrées, pas preuve de réalisation ni remise en service. Échéances actuelles, non historiques.' +
       (invalid ? ' ' + invalid + ' index de vol incohérent(s) exclu(s) des flux.' : '') + (finance ?
         ' Odoo : le compte 603 correspond à la maintenance, le compte 600 au carburant (colonne « Fuel ») et les comptes 610 hors 610100 aux « Charges diverses » ; factures datées de leur émission.' : '');
   }

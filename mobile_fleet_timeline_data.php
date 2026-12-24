@@ -77,7 +77,7 @@ try {
     if ($mode === 'finance') { // Charges read from Odoo (slower, hence a separate call of the page)
         pf_response(200, pf_odoo_read($year));
     }
-    $aircraft=pf_rows($mysqli_link,"SELECT UPPER(id) AS id, id AS native_id, compteur, compteur_vol, compteur_vol_valeur, type_entretien, entretien
+    $aircraft=pf_rows($mysqli_link,"SELECT UPPER(id) AS id, id AS native_id, compteur, compteur_vol, compteur_vol_valeur, type_entretien, entretien, cout
          FROM $table_planes WHERE ressource=0 AND actif<>0 AND UPPER(id)<>'OO-SPP' ORDER BY id");
     $fleet=[];
     foreach ($aircraft as $a) {
@@ -95,6 +95,7 @@ try {
         $configured=pf_hours($flight?$a['compteur_vol_valeur']:$a['compteur']);
         $fleet[]=['id'=>$a['id'],'counter'=>$flight?'vol':'moteur','format'=>$a['id']==='OO-APV'?'decimal10':'hhmm',
             'type'=>db2web($a['type_entretien'] ?? '') ?? '',
+            'pricePerHour'=>(is_numeric($a['cout']) && (float)$a['cout']>0)?round(60*(float)$a['cout'],2):null, // 'cout' is the rental price per minute
             'current'=>$current,'limit'=>$limit,'configured'=>$configured,
             'remaining'=>($current!==null && $limit!==null)?$limit-$current:null,
             'counterDate'=>$latest[0]['date_utc']??null];
