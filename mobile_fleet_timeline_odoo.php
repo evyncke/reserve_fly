@@ -207,8 +207,7 @@ function pf_odoo_read(int $year): array
         'unassigned' => $result['unassigned'],
         'fuel' => pf_odoo_summarise($fuel, $moves, $pdfs, $map), // same structure, for the accounts 600
         'misc' => pf_odoo_summarise($misc, $moves, $pdfs, $map), // same structure, for the accounts 610 (but 610100)
-        'warnings' => array_values(array_unique($warnings)),
-        'message' => 'Montants en devise société (EUR à confirmer lors de la configuration).'
+        'warnings' => array_values(array_unique($warnings))
     ];
     $result['ambiguous'] += $result['fuel']['ambiguous'] + $result['misc']['ambiguous'];
     return $result;

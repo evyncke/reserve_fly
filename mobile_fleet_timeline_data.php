@@ -74,7 +74,7 @@ function pf_day_rows(mysqli $db,string $table_logbook,string $table_planes,int $
          GROUP BY UPPER(p.id), DATE(l.l_start) ORDER BY jour,avion",'ss',[$from,$to]);
 }
 try {
-    if ($mode === 'finance') { // Charges 603 read from Odoo (slower, hence a separate call of the page)
+    if ($mode === 'finance') { // Charges read from Odoo (slower, hence a separate call of the page)
         pf_response(200, pf_odoo_read($year));
     }
     $aircraft=pf_rows($mysqli_link,"SELECT UPPER(id) AS id, id AS native_id, compteur, compteur_vol, compteur_vol_valeur, type_entretien, entretien
