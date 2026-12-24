@@ -502,7 +502,9 @@ const PF = (() => {
     $('pf-note').textContent =
       'Réservations maintenance = plages enregistrées, pas preuve de réalisation ni remise en service. Échéances actuelles, non historiques.' +
       (invalid ? ' ' + invalid + ' index de vol incohérent(s) exclu(s) des flux.' : '') + (finance ?
-        ' Odoo : le compte 603 correspond à la maintenance, le compte 600 au carburant (colonne « Fuel ») et les comptes 610 hors 610100 aux « Charges diverses » ; factures datées de leur émission.' : '');
+        ' Odoo : le compte 603 correspond à la maintenance, le compte 600 au carburant (colonne « Fuel ») et les comptes 610 hors 610100, 610101 et 610102 aux « Charges diverses »' +
+        (finance.misc?.accounts?.length ? ' (' + finance.misc.accounts.map(a => a.replace(/^\d+\s*/, '').replace(/^RAPCS\s*[-–:·]?\s*/i, '')).sort().join(', ') + ')' : '') +
+        ' ; factures datées de leur émission.' : '');
   }
 
   function originalLinks(avion, from, to) {

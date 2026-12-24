@@ -126,7 +126,7 @@ function pf_odoo_read(int $year): array
 
     // 600xxx => fuel (own column 'fuel' of the answer)
     // 603xxx => maintenance (main part of the answer)
-    // 610xxx => 'misc' (Charges diverses), except the account 610100 which is not read
+    // 610xxx => 'misc' (Charges diverses), except the accounts 610100, 610101 and 610102 which are not read
 
     $domain = [
         '|',
@@ -135,7 +135,7 @@ function pf_odoo_read(int $year): array
         ['account_id.code', '=like', '600%'],
         '&',
         ['account_id.code', '=like', '610%'],
-        ['account_id.code', '!=', '610100'],
+        ['account_id.code', 'not in', ['610100', '610101', '610102']],
         ['date', '>=', "$year-01-01"],
         ['date', '<=', "$year-12-31"],
         ['parent_state', '=', 'posted']
@@ -198,7 +198,7 @@ function pf_odoo_read(int $year): array
     $result = [
         'year' => $year,
         'currency' => 'EUR',
-        'scope' => 'Charges 603 (maintenance), 600 (fuel) et 610 hors 610100 (charges diverses), solde comptable société configurée',
+        'scope' => 'Charges 603 (maintenance), 600 (fuel) et 610 hors 610100, 610101 et 610102 (charges diverses), solde comptable société configurée',
         'total' => $result['total'],
         'un' => $result['un'],
         'ambiguous' => $result['ambiguous'],
@@ -206,7 +206,7 @@ function pf_odoo_read(int $year): array
         'invoices' => $result['invoices'],
         'unassigned' => $result['unassigned'],
         'fuel' => pf_odoo_summarise($fuel, $moves, $pdfs, $map), // same structure, for the accounts 600
-        'misc' => pf_odoo_summarise($misc, $moves, $pdfs, $map), // same structure, for the accounts 610 (but 610100)
+        'misc' => pf_odoo_summarise($misc, $moves, $pdfs, $map), // same structure, for the accounts 610 (but 610100, 610101 and 610102)
         'warnings' => array_values(array_unique($warnings))
     ];
     $result['ambiguous'] += $result['fuel']['ambiguous'] + $result['misc']['ambiguous'];
@@ -222,7 +222,11 @@ function pf_odoo_summarise(array $rows, array $moves, array $pdfs, array $map): 
     $totals = [];
     $groups = [];
     $unrows = [];
+    $accounts = []; // Names of the accounts really used by these lines
     foreach ($rows as $r) {
+        if (!empty($r['account_id'][1])) {
+            $accounts[$r['account_id'][1]] = true;
+        }
         if (!is_numeric($r['balance'])) {
             throw new RuntimeException('Solde Odoo invalide.');
         }
@@ -282,6 +286,7 @@ function pf_odoo_summarise(array $rows, array $moves, array $pdfs, array $map): 
         'ambiguous' => $ambigu,
         'totals' => (object) $totals,
         'invoices' => array_values($groups),
-        'unassigned' => $unrows
+        'unassigned' => $unrows,
+        'accounts' => array_keys($accounts)
     ];
 }
