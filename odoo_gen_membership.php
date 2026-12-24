@@ -64,13 +64,14 @@ $members_count = mysqli_num_rows($result_count) ;
 mysqli_free_result($result_count) ;
 
 // Now let's get the invoiced/paid fees
-$sql = "SELECT bkf_payment_date, COUNT(*) AS n, SUM(bkf_amount) AS s, GROUP_CONCAT(last_name ORDER BY last_name SEPARATOR ', ') AS names
+$sql = "SELECT bkf_payment_date, COUNT(*) AS n, SUM(bkf_amount) AS s, GROUP_CONCAT(last_name ORDER BY last_name SEPARATOR '\n') AS names
     FROM $table_membership_fees JOIN $table_person ON bkf_user = jom_id
     WHERE bkf_year = '$membership_year'
     GROUP by bkf_payment_date
     ORDER BY bkf_payment_date ASC" ;
 $fees_count = 0 ;
 $fees_total = 0 ;
+$row_number = 0 ; // To give a unique id to each collapsible list of names
 $result = mysqli_query($mysqli_link, $sql) or journalise($userId, "E", "Cannot get paid fees: " . mysqli_error($mysqli_link)) ;
 while ($row = mysqli_fetch_array($result)) {
     if ($row['bkf_payment_date'] == '') {
@@ -82,7 +83,10 @@ while ($row = mysqli_fetch_array($result)) {
         $fees_total += $row['s'] ;
         $td_class = '' ;
     }
-    print("<tr><td class=\"$td_class\"><span title=\"$row[names]\">$row[bkf_payment_date]</span></td><td class=\"text-end$td_class\">$row[n]</td><td class=\"text-end$td_class\">" .
+    // List icon: toggles the list of names (one per line), hidden at first
+    $row_number++ ;
+    $names_html = nl2br(htmlspecialchars($row['names'] ?? '', ENT_QUOTES, 'UTF-8'), false) ;
+    print("<tr><td class=\"$td_class\">$row[bkf_payment_date] <a href=\"#names$row_number\" data-bs-toggle=\"collapse\" role=\"button\" aria-expanded=\"false\" aria-controls=\"names$row_number\"><i class=\"bi bi-list-ul\"></i><span class=\"visually-hidden\">Afficher/masquer la liste des noms</span></a><div class=\"collapse small\" id=\"names$row_number\">$names_html</div></td><td class=\"text-end$td_class\">$row[n]</td><td class=\"text-end$td_class\">" .
         number_format($row['s'], 0, ',', '.') . " &euro;</td></tr>\n") ;
 }
 ?>
@@ -92,7 +96,7 @@ while ($row = mysqli_fetch_array($result)) {
     <tr class="table-info"><td>Total membres</td><td class="text-end"><?=$members_count?></td><td></td></tr>
 </tfoot>
 </table>
-<p class="small">Laissez la souris quelques secondes sur une date pour visualiser qui a payé à cette date.</p>
+<p class="small">Cliquez sur l'icône <i class="bi bi-list-ul"></i> à côté d'une date pour afficher ou masquer la liste des personnes qui ont payé à cette date.</p>
 <?php
 if (!isset($_REQUEST['confirm']) or $_REQUEST['confirm'] != 'y') exit ; // Nothing to do
 
