@@ -86,7 +86,7 @@ if ($santa_sleigh) { // 20% of the video width, near the top, flying across the 
 #santaSleigh { animation: santa-fly 15s linear infinite, santa-bob 1s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { #santaSleigh { animation: none; left: 40%; } }
 </style>
-<img src="images/santa_sleigh.png" id="santaSleigh" alt="Père Noël et son traîneau" class="position-absolute" style="width: 20%; top: 1rem; pointer-events: none;">
+<img src="images/santa_sleigh_c172.png" id="santaSleigh" alt="Père Noël et son traîneau" class="position-absolute" style="width: 25%; top: 1rem; pointer-events: none;">
 <?php
 }
 ?>

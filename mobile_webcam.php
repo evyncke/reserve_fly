@@ -38,9 +38,9 @@ require_once 'mobile_header5.php' ;
     <img class="figure-img img-fluid" style="width: 80vw;" src="<?=$webcam_uris[$cam]?>" id="webcamImg">
     </a>
 <?php
-if ($santa_sleigh) { // 20% of the image width, at the bottom and centered; the clicks go through to the link below
+if ($santa_sleigh) { // the clicks go through to the link below
 ?>
-    <img src="images/santa_sleigh.png" alt="Père Noël et son traîneau" class="position-absolute bottom-0 start-50 translate-middle-x" style="width: 40%; margin-bottom: 2.0rem; pointer-events: none;">
+    <img src="images/santa_sleigh.png" alt="Père Noël et son traîneau" class="position-absolute bottom-0 translate-middle-x" style="width: 60%; margin-bottom: 10%; left: 60%; pointer-events: none;">
 <?php
 }
 ?>
