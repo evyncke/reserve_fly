@@ -166,7 +166,7 @@ const PF = (() => {
     finance = null,
     financeLoading = false, // true while the (slow) Odoo request is running: spinner in the charges columns
     view = 'year',
-    month = 0,
+    month = new Date().getMonth(), // current month (0-11): also gives the current quarter in the quarter view
     selected = null,
     plans = [],
     serial = 1,
@@ -180,7 +180,7 @@ const PF = (() => {
   const nowYear = new Date().getFullYear();
   for (let y = Math.min(2024, nowYear - 1); y <= Math.max(2028, nowYear + 2); y++) $('pf-year').add(new Option(
     String(y), String(y)));
-  $('pf-year').value = String(Math.max(2026, nowYear));
+  $('pf-year').value = String(nowYear); // current year
   const SPINNER = '<span class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">En cours…</span></span>';
   const state = (t, err = false, busy = false) => {
     $('pf-state').textContent = t;
