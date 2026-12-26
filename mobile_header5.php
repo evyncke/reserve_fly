@@ -626,15 +626,6 @@ if ($userIsBoardMember or $userIsInstructor or $userIsManualManager) {
 <?php
 }
 ?>
-<?php
-if (!isset($_REQUEST['kiosk'])) {
-?>
-        <li class="nav-item">
-          <a class="nav-link text-white" href="#" data-cookie-manage title="Gérer mes cookies"><i class="bi bi-shield-check"></i><span class="visually-hidden">Gérer mes cookies</span></a>
-        </li>
-<?php
-}
-?>
         <li class="nav-item d-none d-md-block">
           <a class="nav-link text-white" href="mobile_metar.php?kiosk" title="Lancer un kiosque des pages publiques"><i class="bi bi-file-slides"></i></a>
         </li>
@@ -654,8 +645,9 @@ if (!isset($_REQUEST['kiosk'])) { // Banner about the cookies: displayed while t
         sont indispensables au fonctionnement du site et n'ont pas besoin de votre accord.</p>
       <p class="card-text small mb-3"><strong>Statistiques de fréquentation (facultatif)</strong> : avec votre accord, nous mesurons l'usage du site avec
         <em>Matomo</em>, hébergé sur spa-aviation.be (cookies <code>_pk_*</code>). Si vous êtes connecté, votre identifiant de membre est associé à ces statistiques.
-        Votre choix est enregistré (date, adresse IP et version du texte) et vous pouvez le changer à tout moment via l'icône <i class="bi bi-shield-check"></i>
-        de la barre de menu.</p>
+        Votre choix est enregistré (date, adresse IP et version du texte) et vous pouvez le changer à tout moment via l'icône <i class="bi bi-shield-check"></i> dans
+        le menu sous votre nom en haut à droite
+        dans la barre de menu.</p>
       <p id="cookieBannerError" class="text-danger small d-none">Votre choix n'a pas pu être enregistré. Veuillez réessayer.</p>
       <div class="d-flex flex-wrap gap-2 justify-content-end">
         <button type="button" class="btn btn-primary" data-cookie-choice="refuse">Refuser les cookies facultatifs</button>
