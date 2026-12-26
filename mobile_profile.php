@@ -708,32 +708,47 @@ if (! $read_only) {
 <div class="col-12 col-sm-6 col-md-4">
 <h4>Photo du profil Facebook</h4>
 <?php
-	if ($me['facebook_id'] != '' and $me['facebook_token'] != '') {
-		// Récupérer l'URL de la photo de l'utilisateur connecté
-		// Initialize Facebook Client
+	if ($me['facebook_id'] != '') {
+		// The picture is read with the *application* access token (app_id|app_secret) that never expires: the token of the
+		// user stored in facebook_token is invalidated by Facebook (password change, session changed, expiration...)
 		$facebookClient = new Facebook([
 			'app_id' => $fb_app_id,
 			'app_secret' => $fb_app_secret,
 			'default_graph_version' => 'v19.0',
 		]);
+		$fb_app_token = $fb_app_id . '|' . $fb_app_secret ;
+		$fb_relink = false ;
 		try {
-			$fb_response = $facebookClient->get("/$me[facebook_id]?fields=picture.type(large){url}", $me['facebook_token']);
-			$fb_picture = $fb_response->getGraphUser();
-			print('<img src="' . $fb_picture['url'] . '" style="width: auto;" alt="Photo de profil Facebook">') ;
-			$fb_response = $facebookClient->get("/$me[facebook_id]?fields=link", $me['facebook_token']);
-			$fb_link = $fb_response->getGraphUser();
-			print('<a class="btn btn-primary" href="' . $fb_link->getLink() . '" target="_blank"><i class="bi bi-facebook"></i> Voir le profil Facebook <i class="bi bi-box-arrow-up-right"></i></a>') ;
+			$fb_response = $facebookClient->get("/" . rawurlencode($me['facebook_id']) . "/picture?redirect=false&type=large", $fb_app_token);
+			$fb_body = $fb_response->getDecodedBody() ;
+			$fb_picture_url = $fb_body['data']['url'] ?? '' ;
+			if (is_string($fb_picture_url) and str_starts_with($fb_picture_url, 'https://')) {
+				print('<img src="' . htmlspecialchars($fb_picture_url) . '" style="width: auto;" alt="Photo de profil Facebook">') ;
+			} else {
+				print('<p>Pas de photo de profil Facebook disponible.</p>') ;
+			}
+			// No token needed: Facebook redirects the app-scoped id to the profile
+			print('<a class="btn btn-primary" href="https://www.facebook.com/app_scoped_user_id/' . rawurlencode($me['facebook_id']) . '" target="_blank" rel="noopener"><i class="bi bi-facebook"></i> Voir le profil Facebook <i class="bi bi-box-arrow-up-right"></i></a>') ;
 		} catch(Facebook\Exceptions\FacebookResponseException $e) {
-			// When Graph returns an error
-			print('Erreur Facebook Graph: ' . $e->getMessage());
-			journalise($userId, 'E', 'Erreur Facebook Graph lors de la récupération de la photo Facebook pour ' . $me['username'] . ': ' . $e->getMessage()) ;
+			// When Graph returns an error: details only in the journal, never displayed
+			journalise($userId, 'E', 'Erreur Facebook Graph lors de la récupération de la photo Facebook pour ' . $me['username'] . ' (code ' . $e->getCode() . ', sous-code ' . $e->getSubErrorCode() . '): ' . $e->getMessage()) ;
+			if ($e->getCode() == 190 or $e->getCode() == 102) { // Invalid/expired token or session: the stored user token is useless
+				mysqli_query($mysqli_link, "UPDATE $table_person SET facebook_token = NULL WHERE jom_id = " . intval($displayed_id))
+					or journalise($userId, "E", "Cannot clear facebook_token for $displayed_id: " . mysqli_error($mysqli_link)) ;
+			}
+			print('<p>La photo de profil Facebook n\'est pas disponible pour le moment.</p>') ;
+			$fb_relink = true ;
 		} catch(Facebook\Exceptions\FacebookSDKException $e) {
-			// When validation fails or other local issues
-			print('Erreur Facebook SDK: ' . $e->getMessage());
 			journalise($userId, 'E', 'Erreur Facebook SDK lors de la récupération de la photo Facebook pour ' . $me['username'] . ': ' . $e->getMessage()) ;
+			print('<p>La photo de profil Facebook n\'est pas disponible pour le moment.</p>') ;
 		} catch(Exception $e) {
-			print('Erreur inconnue: ' . $e->getMessage());
 			journalise($userId, 'E', 'Erreur inconnue lors de la récupération de la photo Facebook pour ' . $me['username'] . ': ' . $e->getMessage()) ;
+			print('<p>La photo de profil Facebook n\'est pas disponible pour le moment.</p>') ;
+		}
+		if ($fb_relink and $user_only) { // Only the owner can renew the link of its own Facebook account
+			$facebookHelper = $facebookClient->getRedirectLoginHelper();
+			$facebookAuthUrl = $facebookHelper->getLoginUrl(SITE_URL . 'mobile_profile.php', ['email','public_profile','user_link']);
+			print('<p><a class="btn btn-outline-primary" href="' . htmlspecialchars($facebookAuthUrl) . '"><i class="bi bi-facebook"></i> Reconnecter mon compte Facebook</a></p>') ;
 		}
 	} else {
 		print('<p>Compte Facebook inexistant ou pas lié au profil du site.</p>') ;
