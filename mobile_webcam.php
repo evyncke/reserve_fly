@@ -27,6 +27,10 @@ $next_cam = ($cam+1 >= count($webcam_uris)) ? 0 : $cam + 1 ;
 // On Christmas day, the first camera gets an overlay with Santa Claus' sledge
 $santa_sleigh = ($cam == 0 and date('m-d') == '12-25') ;
 
+// Fireworks overlay (first camera only) from 31 December 17:00 to 2 January 03:00 (server time), or always for the test user 62
+$now_md_hi = date('m-d H:i') ;
+$fireworks = ($now_md_hi >= '12-31 17:00' or $now_md_hi < '01-02 03:00') ;
+
 $need_swiped_events = true ; // Allow swipe events on this page
 require_once 'mobile_header5.php' ;
 
@@ -41,6 +45,11 @@ require_once 'mobile_header5.php' ;
 if ($santa_sleigh) { // the clicks go through to the link below
 ?>
     <img src="images/santa_sleigh.png" alt="Père Noël et son traîneau" class="position-absolute bottom-0 translate-middle-x" style="width: 60%; margin-bottom: 10%; left: 60%; pointer-events: none;">
+<?php
+}
+if ($cam == 0 and $fireworks) { // top right corner; the clicks go through to the link below
+?>
+    <img src="images/fireworks.gif" alt="Feux d'artifice" class="position-absolute top-0 end-0" style="width: 30%; pointer-events: none;">
 <?php
 }
 ?>
