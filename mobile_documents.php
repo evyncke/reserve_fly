@@ -53,29 +53,40 @@ removeFile($directory );
 function listPdfFiles($dir, $relativeDir = '', $collapsed = false, $targetDir='') {
     global $modifyAuthorisation;
 
-    $files = scandir($dir);
-    if($targetDir==$relativeDir) {
-        $collapsed=false;
+    $files = @scandir($dir);
+    if ($files === false) { // Unreadable folder
+        echo '<ul><li><i>Dossier illisible</i></li></ul>';
+        return;
     }
-    echo '<ul' . ($collapsed ? ' class="d-none"' : '') . ' id="id_'.$relativeDir.'_children">';
+    $documentsRoot = realpath(DOCUMENTS_DIRECTORY);
+    echo '<ul' . ($collapsed ? ' class="d-none"' : '') . ' id="' . htmlspecialchars('id_' . $relativeDir . '_children') . '">';
     foreach ($files as $file) {
         if ($file === '.' || $file === '..') {
             continue; // Skip current and parent directory links
         }
         $filePath = $dir . '/' . $file;
+        // Symbolic links pointing outside of the documents directory are neither listed nor followed
+        $realPath = realpath($filePath);
+        if ($realPath === false || !$documentsRoot
+            || !($realPath === $documentsRoot || str_starts_with($realPath, $documentsRoot . DIRECTORY_SEPARATOR))) {
+            continue;
+        }
         if (is_dir($filePath)) {
             $subDir = ($relativeDir === '')
                 ? $file
                 : $relativeDir . '/' . $file;
+            // The folder where a file has just been uploaded/deleted (and its parents) is displayed open
+            $open = ($targetDir !== '' && ($targetDir === $subDir || str_starts_with($targetDir, $subDir . '/')));
+            $idAttr = htmlspecialchars('id_' . $subDir); // Names of folders & files are never trusted in an HTML attribute
             echo '<li>';
                 echo '<div class="d-flex align-items-center gap-2">';
 
                     // If it's a directory, create a nested list
-                    echo '<a href="#" id="id_'.$subDir.'" class="doc-folder text-decoration-none" role="button" aria-expanded="false"><i class="bi bi-folder"></i>&nbsp;' . htmlspecialchars($file) . '</a>';
+                    echo '<a href="#" id="' . $idAttr . '" class="doc-folder text-decoration-none" role="button" aria-expanded="' . ($open ? 'true' : 'false') . '"><i class="bi ' . ($open ? 'bi-folder2-open' : 'bi-folder') . '"></i>&nbsp;' . htmlspecialchars($file) . '</a>';
                     if($modifyAuthorisation) {
                             // Bouton upload
-                            echo '<form class="pdf-upload-form d-inline-flex"
-                                    id="id_'.$subDir.'_form" 
+                            echo '<form class="pdf-upload-form d-inline-flex' . ($open ? '' : ' d-none') . '"
+                                    id="' . htmlspecialchars('id_' . $subDir . '_form') . '" 
                                     method="POST"
                                     enctype="multipart/form-data">';
 
@@ -86,7 +97,7 @@ function listPdfFiles($dir, $relativeDir = '', $collapsed = false, $targetDir=''
                                     . htmlspecialchars($subDir) . '">';
 
                                 echo '<button type="button"
-                                            id="id_'.$subDir.'_button" 
+                                            id="' . htmlspecialchars('id_' . $subDir . '_button') . '" 
                                             class="btn btn-sm btn-outline-primary pdf-upload-btn"
                                             title="Ajouter un PDF dans ce dossier">';
 
@@ -101,7 +112,7 @@ function listPdfFiles($dir, $relativeDir = '', $collapsed = false, $targetDir=''
                     }
                 echo '</div>';
 
-                listPdfFiles($filePath, $subDir, true, $targetDir); // Recursive call, collapsed by default
+                listPdfFiles($filePath, $subDir, !$open, $targetDir); // Recursive call, collapsed by default
             echo '</li>';
         } 
         elseif (pathinfo($file, PATHINFO_EXTENSION) === 'pdf') {
@@ -109,7 +120,7 @@ function listPdfFiles($dir, $relativeDir = '', $collapsed = false, $targetDir=''
             $filenameWithoutExtension = pathinfo($file, PATHINFO_FILENAME);
             $filenameWithExtension = pathinfo($file, PATHINFO_BASENAME);
             echo '  <li>
-                        <a href="/www/' . htmlspecialchars($filePath) . '"  target="_blank" rel="noopener">
+                        <a href="/www/' . htmlspecialchars(implode('/', array_map('rawurlencode', explode('/', $filePath)))) . '"  target="_blank" rel="noopener">
                             <i class="bi bi-file-earmark-pdf"></i> ' . htmlspecialchars($filenameWithoutExtension) .
                         '</a>' .
                         ' <small class="text-muted">(' . number_format(filesize($filePath) / 1024, 0, ',', ' ') . ' kB, ' . date('Y-m-d', filemtime($filePath)) . ')</small>
@@ -118,7 +129,7 @@ function listPdfFiles($dir, $relativeDir = '', $collapsed = false, $targetDir=''
             if($modifyAuthorisation) {
                             // Bouton delete
                             echo '&nbsp;<form class="delete-form d-inline-flex"
-                                    id="id_'.$relativeDir.'/'.$filenameWithExtension.'_form" 
+                                    id="' . htmlspecialchars('id_' . $relativeDir . '/' . $filenameWithExtension . '_form') . '" 
                                     method="POST"
                                     enctype="multipart/form-data">';
 
@@ -172,6 +183,9 @@ function uploadFile($directory ) {
         } else {
             $root = realpath($directory );
             $relativeDir = $_POST['target_dir'] ?? '';
+            if (!is_string($relativeDir) || str_contains($relativeDir, "\0")) { // e.g. target_dir[]=x
+                $relativeDir = '..'; // Invalid: refused by the check below
+            }
 
             // Vérification du chemin demandé
             $relativeDir = str_replace('\\', '/', $relativeDir);
@@ -301,8 +315,8 @@ function removeFile($directory ) {
 
 if (is_dir($directory)) {
     $relativeDir="";
-    if(isset($_POST['target_dir'])) {
-        $relativeDir=$_POST['target_dir'];
+    if(isset($_POST['target_dir']) && is_string($_POST['target_dir'])) {
+        $relativeDir=trim(str_replace('\\', '/', $_POST['target_dir']), '/');
     }
     listPdfFiles($directory, '', false, $relativeDir);
 } else {
