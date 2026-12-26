@@ -1,6 +1,6 @@
 <?php
 /*
-   Copyright 2026 Eric Vyncke
+   Copyright 2026 Eric Vyncke & Patrick Reginster
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -17,16 +17,15 @@
 */
 
 require_once "dbi.php" ;
-// Initialisation de la session si nécessaire
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+
+MustBeLoggedIn() ;
+$modifyAuthorisation=in_array($userId, array(62,66,46,118));
+
 // Protection CSRF
 if (empty($_SESSION['documents_csrf'])) {
     $_SESSION['documents_csrf'] = bin2hex(random_bytes(32));
 }
 
-MustBeLoggedIn() ; ;
 $header_postamble = '<script data-cfasync="true" src="js/mobile_documents.js"></script>
 <style>
     ul {
@@ -38,12 +37,6 @@ $header_postamble = '<script data-cfasync="true" src="js/mobile_documents.js"></
 </style>
 ' ;
 require_once 'mobile_header5.php' ;
-//if ($userId != 66) journalise($userId, "D", "Using documents page") ;
-
-//var_dump($_POST);
-//print("<br>");
-//var_dump($_FILES);
-//print("<br>");
 
 $directory = DOCUMENTS_DIRECTORY ;
 
@@ -51,22 +44,17 @@ uploadFile($directory );
 removeFile($directory );
 
 ?>
+<div class="container-fluid">
 <h2>Documents pour les membres</h2>
 <p>Les documents PDF disponibles sont listés ci-dessous. Cliquez sur un lien pour télécharger le document.</p>
 <?php
 
-
 // Recursive function to scan directories and list PDF files
 function listPdfFiles($dir, $relativeDir = '', $collapsed = false, $targetDir='') {
-    global $userId;
+    global $modifyAuthorisation;
 
-    //print("listPdfFiles($dir, $relativeDir , $collapsed, $targetDir)");
-    $modifyAuthorisation=in_array($userId, array(62,66,46,118));
     $files = scandir($dir);
-    //var_dump($files);
-    //print("<br>collapsed=$collapsed<br>");
     if($targetDir==$relativeDir) {
-        //print("Target dir found<br>");
         $collapsed=false;
     }
     echo '<ul' . ($collapsed ? ' class="d-none"' : '') . ' id="id_'.$relativeDir.'_children">';
@@ -74,7 +62,6 @@ function listPdfFiles($dir, $relativeDir = '', $collapsed = false, $targetDir=''
         if ($file === '.' || $file === '..') {
             continue; // Skip current and parent directory links
         }
-        //print("File=$file<br>");
         $filePath = $dir . '/' . $file;
         if (is_dir($filePath)) {
             $subDir = ($relativeDir === '')
@@ -87,7 +74,7 @@ function listPdfFiles($dir, $relativeDir = '', $collapsed = false, $targetDir=''
                     echo '<a href="#" id="id_'.$subDir.'" class="doc-folder text-decoration-none" role="button" aria-expanded="false"><i class="bi bi-folder"></i>&nbsp;' . htmlspecialchars($file) . '</a>';
                     if($modifyAuthorisation) {
                             // Bouton upload
-                            echo '<form class="pdf-upload-form d-inline-flex d-none"
+                            echo '<form class="pdf-upload-form d-inline-flex"
                                     id="id_'.$subDir.'_form" 
                                     method="POST"
                                     enctype="multipart/form-data">';
@@ -107,7 +94,7 @@ function listPdfFiles($dir, $relativeDir = '', $collapsed = false, $targetDir=''
                                 echo '</button>';
                                 echo '&nbsp;<input type="file" name="pdf_file"
                                         accept=".pdf,application/pdf"
-                                        class="pdf-file-input d-none" placeholder="Choisir un fichier pdf"
+                                        class="pdf-file-input d-none"
                                         required>';
                             echo '</form>';
 
@@ -118,12 +105,11 @@ function listPdfFiles($dir, $relativeDir = '', $collapsed = false, $targetDir=''
             echo '</li>';
         } 
         elseif (pathinfo($file, PATHINFO_EXTENSION) === 'pdf') {
-            //print("pdf File=$file<br>");
             // If it's a PDF file, list it
             $filenameWithoutExtension = pathinfo($file, PATHINFO_FILENAME);
             $filenameWithExtension = pathinfo($file, PATHINFO_BASENAME);
             echo '  <li>
-                        <a href="/www/' . htmlspecialchars($filePath) . '"  target="_blank" >
+                        <a href="/www/' . htmlspecialchars($filePath) . '"  target="_blank" rel="noopener">
                             <i class="bi bi-file-earmark-pdf"></i> ' . htmlspecialchars($filenameWithoutExtension) .
                         '</a>' .
                         ' <small class="text-muted">(' . number_format(filesize($filePath) / 1024, 0, ',', ' ') . ' kB, ' . date('Y-m-d', filemtime($filePath)) . ')</small>
@@ -157,26 +143,33 @@ function listPdfFiles($dir, $relativeDir = '', $collapsed = false, $targetDir=''
     }
     echo '</ul>';
 }
+// CSRF: the token of the session must be posted back (strings only, constant-time comparison)
+function documentsCsrfValid() {
+    return isset($_SESSION['documents_csrf'], $_POST['csrf_token'])
+        && is_string($_SESSION['documents_csrf']) && is_string($_POST['csrf_token'])
+        && hash_equals($_SESSION['documents_csrf'], $_POST['csrf_token']);
+}
+
 // ============================
 // Function:
 // Target:
 // ==============================
-function uploadFile($directory )
-{
+function uploadFile($directory ) {
+    global $modifyAuthorisation, $userId;
+
     $uploadMessage = '';
 
     if ($_SERVER['REQUEST_METHOD'] === 'POST'
         && isset($_POST['upload_pdf'])) {
 
-        if (!isset($_POST['csrf_token'])
-            || !hash_equals($_SESSION['documents_csrf'], $_POST['csrf_token'])) {
+        if (! $modifyAuthorisation) {
+            $uploadMessage = 'Pas autorisé' ;
+        } elseif (!documentsCsrfValid()) {
             $uploadMessage = 'Erreur de sécurité.';
-        }
-        elseif (!isset($_FILES['pdf_file'])
+        } elseif (!isset($_FILES['pdf_file'])
             || $_FILES['pdf_file']['error'] !== UPLOAD_ERR_OK) {
             $uploadMessage = 'Erreur lors du transfert du fichier.';
-        }
-        else {
+        } else {
             $root = realpath($directory );
             $relativeDir = $_POST['target_dir'] ?? '';
 
@@ -258,40 +251,53 @@ function uploadFile($directory )
                 }
             }
         }
-        print('<div class="text-danger"><b>Upload message: '.$uploadMessage.'</b></div>');
+        print('<div class="text-danger"><b>Upload message: ' . htmlspecialchars($uploadMessage, ENT_QUOTES, 'UTF-8') . '</b></div>');
+        journalise($userId, "I", $uploadMessage) ;
     }
 }
 // ============================
 // Function:removeFile
 // Target: Remove a file
 // ==============================
-function removeFile($directory )
-{
-    global $userId;
-    $removeMessage = '';
-    if ($_SERVER['REQUEST_METHOD'] === 'POST'
-        && isset($_POST['delete_pdf'])) {
-            if(!isset($_POST['target_dir']) || !isset($_POST['target_file'])) {
-                $removeMessage ='Something wrong: Le fichier '.$_POST['target_dir'].'/'.$_POST['target_file'].' n\'a pas été supprimé.';
-            }
-            else {
-                $deleteFile=$directory.'/'.$_POST['target_dir'].'/'.$_POST['target_file'];
-                //print("Remove file: $deleteFile<br>");
-                if(file_exists($deleteFile)) {
-                    //print("unlink($deleteFile)<br>");
-                    if(1) {
-                        unlink($deleteFile);
-                        journalise($userId, "I", "Suppression d'un fichier dans documents : $deleteFile");
-                    }
-                    $removeMessage = 'Le fichier '.$_POST['target_dir'].'/'.$_POST['target_file'].' a été supprimé.';
-                }
-                else {
-                    $removeMessage ='Something wrong: Le fichier '.$_POST['target_dir'].'/'.$_POST['target_file'].' n\'existe pas !';
-                }
-            }
-            print('<div class="text-danger"><b>'.$removeMessage.'</b></div>');
+function removeFile($directory ) {
+    global $modifyAuthorisation, $userId;
+
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['delete_pdf'])) {
+        return;
     }
- }
+    $targetDir = $_POST['target_dir'] ?? null;
+    $targetFile = $_POST['target_file'] ?? null;
+    // What is shown and journalised is never the raw input: control characters removed, length limited
+    $shown = (is_string($targetDir) && is_string($targetFile))
+        ? substr(preg_replace('/[\x00-\x1f\x7f]/', '', ltrim($targetDir . '/' . $targetFile, '/')), 0, 200) : '?';
+
+    if (! $modifyAuthorisation) {
+        $removeMessage = 'Pas autorisé';
+    } elseif (!documentsCsrfValid()) {
+        $removeMessage = 'Erreur de sécurité.';
+    } elseif (!is_string($targetDir) || !is_string($targetFile) || $targetFile === ''
+        || str_contains($targetDir, "\0") || str_contains($targetFile, "\0")) {
+        $removeMessage = 'Paramètres invalides : le fichier n\'a pas été supprimé.';
+    } else {
+        // The file must be a PDF located (after resolving '..' and symbolic links) inside the documents directory
+        $root = realpath($directory);
+        $dir = $root ? realpath($root . DIRECTORY_SEPARATOR . trim(str_replace('\\', '/', $targetDir), '/')) : false;
+        $file = $dir ? realpath($dir . DIRECTORY_SEPARATOR . $targetFile) : false;
+        if (!$root || !$dir || !$file
+            || !($dir === $root || str_starts_with($dir, $root . DIRECTORY_SEPARATOR))
+            || !is_dir($dir) || !is_file($file)
+            || dirname($file) !== $dir
+            || strtolower(pathinfo($file, PATHINFO_EXTENSION)) !== 'pdf') {
+            $removeMessage = 'Fichier introuvable ou non autorisé : ' . $shown . ' n\'a pas été supprimé.';
+        } elseif (@unlink($file)) {
+            $removeMessage = 'Le fichier ' . $shown . ' a été supprimé.';
+        } else {
+            $removeMessage = 'Impossible de supprimer le fichier ' . $shown . '.';
+        }
+    }
+    print('<div class="text-danger"><b>' . htmlspecialchars($removeMessage, ENT_QUOTES, 'UTF-8') . '</b></div>');
+    journalise($userId, "I", "Delete document : " . $removeMessage);
+}
 
 if (is_dir($directory)) {
     $relativeDir="";
@@ -303,6 +309,5 @@ if (is_dir($directory)) {
     echo '<p>Le répertoire des documents est introuvable.</p>';
 }
 ?>
-<div class="container-fluid">
 </body>
 </html>
