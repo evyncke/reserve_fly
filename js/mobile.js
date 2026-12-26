@@ -519,7 +519,7 @@ function init() {
 		if (elem)
 			elem.style.display = 'none' ;
 		var kioskURIs = [ 
-			{ path: 'mobile_metar.php', duration: 10},			
+//			{ path: 'mobile_metar.php', duration: 10},			
 //			{ path: 'mobile_webcam.php?cam=1', duration: 10}, // Seems to often cause time-out
 // Removing map as WebGL does not work on the old Ubuntu in the clubhouse (the NVIDIA card is too old and the 'nouveau' driver is buggy
 			{ path: 'mobile_fleet_map_no_gl.php', duration: 10}, 
