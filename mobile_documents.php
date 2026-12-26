@@ -123,11 +123,12 @@ function listPdfFiles($dir, $relativeDir = '', $collapsed = false, $targetDir=''
             $filenameWithoutExtension = pathinfo($file, PATHINFO_FILENAME);
             $filenameWithExtension = pathinfo($file, PATHINFO_BASENAME);
             echo '  <li>
-                        <a href="/www/' . htmlspecialchars($filePath) . '">
+                        <a href="/www/' . htmlspecialchars($filePath) . '"  target="_blank" >
                             <i class="bi bi-file-earmark-pdf"></i> ' . htmlspecialchars($filenameWithoutExtension) .
                         '</a>' .
                         ' <small class="text-muted">(' . number_format(filesize($filePath) / 1024, 0, ',', ' ') . ' kB, ' . date('Y-m-d', filemtime($filePath)) . ')</small>
                 ';
+
             if($modifyAuthorisation) {
                             // Bouton delete
                             echo '&nbsp;<form class="delete-form d-inline-flex"
