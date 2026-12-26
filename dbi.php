@@ -515,6 +515,84 @@ function journalise(int $userId, string $severity, string $message) {
 		die("Une erreur fatale a eu lieu. Impossible de continuer l'execution de $_SERVER[PHP_SELF]. Veuillez contacter eric@vyncke.org avec ce message:\n <b>$message</b>\n") ;
 }
 
+// ---- Consent to the optional cookies (Matomo). The functional cookies (session) do not require any consent.
+// The choice is kept in the cookie 'rapcs_consent' (visitors) and in $table_person (members), the most recent one wins.
+// Columns of $table_person: cookie_analytics TINYINT NULL (1 accepted, 0 refused, NULL not asked), cookie_consent_at DATETIME NULL, cookie_consent_ver SMALLINT NULL
+if (! defined('COOKIE_CONSENT_VERSION')) define('COOKIE_CONSENT_VERSION', 1) ; // Increase it when the text of the banner changes: everybody is asked again
+if (! defined('COOKIE_CONSENT_COOKIE')) define('COOKIE_CONSENT_COOKIE', 'rapcs_consent') ;
+
+// Choice stored in the cookie 'rapcs_consent' (format: version:analytics:timestamp) or null
+function cookie_consent_from_cookie(): ?array {
+	$raw = $_COOKIE[COOKIE_CONSENT_COOKIE] ?? '' ;
+	if (! is_string($raw) or ! preg_match('/^(\d{1,3}):([01]):(\d{10})$/D', $raw, $m)) return null ;
+	return ['version' => (int) $m[1], 'analytics' => (int) $m[2], 'time' => (int) $m[3]] ;
+}
+
+function cookie_consent_set_cookie(int $analytics, int $time): void {
+	if (headers_sent()) return ;
+	$value = COOKIE_CONSENT_VERSION . ":$analytics:$time" ;
+	setcookie(COOKIE_CONSENT_COOKIE, $value, [
+		'expires' => $time + 396 * 86400, // 13 months
+		'path' => '/',
+		'secure' => ! empty($_SERVER['HTTPS']),
+		'httponly' => true,
+		'samesite' => 'Lax']) ;
+	$_COOKIE[COOKIE_CONSENT_COOKIE] = $value ;
+}
+
+// Choice stored in $table_person for a member or null (also null when the columns do not exist yet)
+function cookie_consent_from_db(int $userId): ?array {
+	global $mysqli_link, $table_person ;
+
+	if ($userId <= 0) return null ;
+	try {
+		$result = mysqli_query($mysqli_link, "SELECT cookie_analytics, UNIX_TIMESTAMP(cookie_consent_at) AS t, cookie_consent_ver
+			FROM $table_person WHERE jom_id = " . $userId) ;
+		if (! $result) return null ;
+		$row = mysqli_fetch_assoc($result) ;
+		mysqli_free_result($result) ;
+	} catch (Throwable $e) {
+		return null ;
+	}
+	if (! $row or $row['cookie_analytics'] === null or $row['t'] === null) return null ;
+	return ['version' => (int) $row['cookie_consent_ver'], 'analytics' => (int) $row['cookie_analytics'], 'time' => (int) $row['t']] ;
+}
+
+function cookie_consent_save_to_db(int $userId, int $analytics, int $time): bool {
+	global $mysqli_link, $table_person ;
+
+	if ($userId <= 0) return false ;
+	try {
+		$stmt = mysqli_prepare($mysqli_link, "UPDATE $table_person SET cookie_analytics = ?, cookie_consent_at = FROM_UNIXTIME(?), cookie_consent_ver = ? WHERE jom_id = ?") ;
+		if (! $stmt) return false ;
+		$version = COOKIE_CONSENT_VERSION ;
+		mysqli_stmt_bind_param($stmt, 'iiii', $analytics, $time, $version, $userId) ;
+		$ok = mysqli_stmt_execute($stmt) ;
+		mysqli_stmt_close($stmt) ;
+		return $ok ;
+	} catch (Throwable $e) {
+		journalise($userId, 'E', 'Cookie consent: cannot save in the database: ' . $e->getMessage()) ;
+		return false ;
+	}
+}
+
+// Current choice about the optional cookies: ['version', 'analytics' (0/1), 'time'] or null when the user must be asked (never asked, or text of the banner changed)
+function cookie_consent_state(): ?array {
+	global $userId ;
+
+	$cookie = cookie_consent_from_cookie() ;
+	$db = cookie_consent_from_db((int) $userId) ;
+	$best = $cookie ;
+	if ($db and (! $best or $db['time'] > $best['time'])) $best = $db ;
+	if (! $best or $best['version'] < COOKIE_CONSENT_VERSION) return null ;
+	// Both storages are kept in line: the choice made as a visitor reaches the member profile, and a new device gets the choice of the member
+	if ($userId > 0 and $best === $cookie and (! $db or $db['time'] < $cookie['time']))
+		cookie_consent_save_to_db((int) $userId, $cookie['analytics'], $cookie['time']) ;
+	elseif ($best === $db and (! $cookie or $cookie['time'] < $db['time']))
+		cookie_consent_set_cookie($db['analytics'], $db['time']) ;
+	return $best ;
+}
+
 // same function exists in js/reservation.js
 function planeClassIsMember(string $member, string $group): bool {
         if ($member == $group) return true ;

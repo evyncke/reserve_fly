@@ -1,6 +1,6 @@
 <?php
 /*
-   Copyright 2013-2026 Eric Vyncke & Patrick Reginster
+   Copyright 2013-2026 Eric Vyncke, Patrick Reginster & Claude
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -29,6 +29,7 @@ $v_members_js = header_asset_version('data/members.js') ;
 $v_planes_js = header_asset_version('data/planes.js') ;
 $v_swiped_js = header_asset_version('js/swiped-events.js') ;
 $v_logo_white = header_asset_version('../logo_rapcs_256x256_white.png') ;
+$v_cookie_js = header_asset_version('js/cookie_consent.js') ;
 
 if (!isset($additional_preload))
   $additional_preload = '' ;
@@ -159,7 +160,14 @@ function pilotSelectChanged() {
 <script src="data/planes.js<?= $v_planes_js ?>"></script>
 <script src="data/members.js<?= $v_members_js ?>"></script> <!-- TODO load only if pilotSelect is active -->
 <?php
-if (!isset($_REQUEST['kiosk'])) { // No matomo analytics in kiosk mode
+// Consent to the optional cookies (Matomo): null = the user must be asked; no banner and no analytics in kiosk mode
+$cookie_consent = isset($_REQUEST['kiosk']) ? null : cookie_consent_state() ;
+if (!isset($_REQUEST['kiosk'])) {
+?>
+<script src="js/cookie_consent.js<?= $v_cookie_js ?>" defer></script>
+<?php
+}
+if (!isset($_REQUEST['kiosk']) and $cookie_consent !== null and $cookie_consent['analytics'] === 1) { // No matomo analytics in kiosk mode nor without the consent of the user
 ?>
 <!-- Matomo -->
 <script type="text/javascript">
@@ -190,7 +198,7 @@ if (!isset($_REQUEST['kiosk'])) { // No matomo analytics in kiosk mode
 </script>
 <!-- End Matomo Code -->
 <?php
- } // No matomo code if in kiosk mode
+ } // No matomo code if in kiosk mode or without consent
 ?>
 <?php  // Output any page specific header
 if (isset($header_postamble))
@@ -587,6 +595,7 @@ if ($userId <= 0) {
           <ul class="dropdown-menu">
               <li id="logoutElem"><a class="dropdown-item text-danger" href="mobile_logout.php"><i class="bi bi-box-arrow-right"></i> Se déconnecter</a></li>
               <li><a class="dropdown-item" href="mobile_web_o_auth.php"><i class="bi bi-shield"></i> Mes connexions</a></li>
+              <li><a class="dropdown-item" href="#" data-cookie-manage><i class="bi bi-shield-check"></i> Gérer mes cookies</a></li>
               <li><a class="dropdown-item" href="?theme=dark"><i class="bi bi-moon-stars-fill"></i> Mode nuit</a></li>
               <li><a class="dropdown-item" href="?theme=light"><i class="bi bi-sun-fill"></i> Mode jour</a></li>
               <li><a class="dropdown-item" href="mobile_mylog.php"><i class="bi bi-journals"></i> Mon carnet de vols</a></li>
@@ -617,9 +626,44 @@ if ($userIsBoardMember or $userIsInstructor or $userIsManualManager) {
 <?php
 }
 ?>
+<?php
+if (!isset($_REQUEST['kiosk'])) {
+?>
+        <li class="nav-item">
+          <a class="nav-link text-white" href="#" data-cookie-manage title="Gérer mes cookies"><i class="bi bi-shield-check"></i><span class="visually-hidden">Gérer mes cookies</span></a>
+        </li>
+<?php
+}
+?>
         <li class="nav-item d-none d-md-block">
           <a class="nav-link text-white" href="mobile_metar.php?kiosk" title="Lancer un kiosque des pages publiques"><i class="bi bi-file-slides"></i></a>
         </li>
       </ul><!-- navbar right -->
   </div>
 </nav>
+<?php
+if (!isset($_REQUEST['kiosk'])) { // Banner about the cookies: displayed while there is no (valid) choice, can be displayed again with "Gérer mes cookies"
+?>
+<div id="cookieBanner" class="position-fixed bottom-0 start-0 end-0 p-3<?= ($cookie_consent === null) ? '' : ' d-none' ?>" style="z-index: 1080;"
+	role="dialog" aria-labelledby="cookieBannerTitle" data-analytics="<?= ($cookie_consent === null) ? '' : $cookie_consent['analytics'] ?>">
+  <div class="card shadow mx-auto" style="max-width: 680px;">
+    <div class="card-body">
+      <h5 class="card-title" id="cookieBannerTitle"><i class="bi bi-shield-check"></i> Cookies</h5>
+      <p class="card-text small mb-2"><strong>Cookies fonctionnels (obligatoires)</strong> : le cookie de session
+        (<code>PHPSESSID</code>), celui de la connexion au site et les cookies mémorisant vos préférences (par exemple le mode jour/nuit)
+        sont indispensables au fonctionnement du site et n'ont pas besoin de votre accord.</p>
+      <p class="card-text small mb-3"><strong>Statistiques de fréquentation (facultatif)</strong> : avec votre accord, nous mesurons l'usage du site avec
+        <em>Matomo</em>, hébergé sur spa-aviation.be (cookies <code>_pk_*</code>). Si vous êtes connecté, votre identifiant de membre est associé à ces statistiques.
+        Votre choix est enregistré (date, adresse IP et version du texte) et vous pouvez le changer à tout moment via l'icône <i class="bi bi-shield-check"></i>
+        de la barre de menu.</p>
+      <p id="cookieBannerError" class="text-danger small d-none">Votre choix n'a pas pu être enregistré. Veuillez réessayer.</p>
+      <div class="d-flex flex-wrap gap-2 justify-content-end">
+        <button type="button" class="btn btn-primary" data-cookie-choice="refuse">Refuser les cookies facultatifs</button>
+        <button type="button" class="btn btn-primary" data-cookie-choice="accept">Accepter les statistiques</button>
+      </div>
+    </div>
+  </div>
+</div>
+<?php
+} // Banner about the cookies
+?>
