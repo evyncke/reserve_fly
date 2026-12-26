@@ -20,9 +20,10 @@ ob_start("ob_gzhandler");
 require_once 'dbi.php' ;
 
 if (isset($_REQUEST['mult'])) {
-	$mult = floatval(mysqli_real_escape_string($mysqli_link, trim($_REQUEST['mult']))) ;
+	$mult = floatval(trim($_REQUEST['mult'])) ;
 } else
 	$mult = 1.0 ;
+$mult = max(0.1, min(20.0, (float) $mult)) ;
 $rallye = (isset($_REQUEST['rallye']) and $_REQUEST['rallye'] != '') ;
 	
 $error_message = '' ;
@@ -43,7 +44,7 @@ if ($rallye) {
 			AND ABS(lt_longitude - $apt_longitude) <= $local_longitude_bound * $mult
 		ORDER BY lt_icao24, lt_timestamp" ;
 
-$tracks['sql'] = $sql ;
+if ($userID == 62) $tracks['sql'] = $sql ;
 
 $result = mysqli_query($mysqli_link, $sql) ;
 if (! $result) {

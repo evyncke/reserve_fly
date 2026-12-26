@@ -17,34 +17,73 @@
 */
 
 // Added to debug a few things
-// Notably the INSERT IGNORE for duplicate kets
-ini_set('display_errors', 1) ; // extensive error reporting for debugging
+// Notably the INSERT IGNORE for duplicate keys
+// ini_set('display_errors', 1) ; // extensive error reporting for debugging
 
 include_once 'dbi.php' ;
 
 // TODO add some authentication...
 
 // All values are bound with prepared statements (no string interpolation in SQL)
-$numericOrNull = function($value) {
-	$value = trim((string) $value) ;
-	return (is_numeric($value)) ? $value : null ; // 'None', '' or garbage => NULL
-} ;
+// and validated first: an invalid request is rejected with HTTP 400 and nothing is stored.
 
-$icao24 = trim($_REQUEST['icao24'] ?? '') ;
+// Reject the request; only the name of the faulty field is logged (never its value)
+function rejectRequest(string $field): void {
+	http_response_code(400) ;
+	journalise(0, 'W', "add_to_tracks: invalid parameter '$field'") ;
+	exit("Invalid parameter: $field") ;
+}
+
+// Request parameter as a trimmed string ('' when missing); arrays are refused
+function requestParam(string $name): string {
+	$value = $_REQUEST[$name] ?? '' ;
+	if (! is_string($value)) rejectRequest($name) ;
+	return trim($value) ;
+}
+
+// Optional numeric parameter within [$min, $max]: '', 'None' => null, other garbage or out of range => rejected
+function optionalNumber(string $name, float $min, float $max): ?string {
+	$value = requestParam($name) ;
+	if ($value === '' or $value == 'None') return null ;
+	if (! is_numeric($value) or $value < $min or $value > $max) rejectRequest($name) ;
+	return $value ;
+}
+
+// Mandatory coordinate within [$min, $max]
+function requiredCoordinate(string $name, float $min, float $max): float {
+	$value = requestParam($name) ;
+	if (! is_numeric($value) or $value < $min or $value > $max) rejectRequest($name) ;
+	return (float) $value ;
+}
+
+// Text parameter that must fully match $pattern (empty string allowed by the pattern when optional)
+function patternParam(string $name, string $pattern): string {
+	$value = requestParam($name) ;
+	if (! preg_match($pattern, $value)) rejectRequest($name) ;
+	return $value ;
+}
+
+$icao24 = requestParam('icao24') ;
 if ($icao24 == 'None') $icao24 = "" ;
+if (! preg_match('/^[A-Za-z0-9]{0,12}$/', $icao24)) rejectRequest('icao24') ; // hex code or, for gliders, the OGN/FLARM id
 if (isset($_REQUEST['tail_number']))
-	$tail_number = str_replace('-', '', trim($_REQUEST['tail_number'])) ;
+	$tail_number = str_replace('-', '', requestParam('tail_number')) ;
 else
 	$tail_number = $icao24 ;
-$daytime = trim($_REQUEST['daytime'] ?? '') ;
-$longitude = floatval(trim($_REQUEST['longitude'] ?? '')) ;
-$latitude = floatval(trim($_REQUEST['latitude'] ?? '')) ;
-$altitude = $numericOrNull($_REQUEST['altitude'] ?? '') ;
-$velocity = $numericOrNull($_REQUEST['velocity'] ?? '') ;
-$track = $numericOrNull($_REQUEST['track'] ?? '') ;
-$squawk = trim($_REQUEST['squawk'] ?? '') ;
-$sensor = $numericOrNull($_REQUEST['sensor'] ?? '') ;
-$source = trim($_REQUEST['source'] ?? '') ;
+if (! preg_match('/^[A-Za-z0-9]{0,12}$/', $tail_number)) rejectRequest('tail_number') ;
+
+$daytime = requestParam('daytime') ; // UTC, strictly 'YYYY-MM-DD HH:MM:SS' and a real date
+$parsedTime = DateTime::createFromFormat('!Y-m-d H:i:s', $daytime) ;
+if ($parsedTime === false or $parsedTime->format('Y-m-d H:i:s') !== $daytime) rejectRequest('daytime') ;
+
+$longitude = requiredCoordinate('longitude', -180, 180) ;
+$latitude = requiredCoordinate('latitude', -90, 90) ;
+$altitude = optionalNumber('altitude', -2000, 100000) ; // feet, -1 is used when unknown
+$velocity = optionalNumber('velocity', -1, 2000) ; // knots
+$track = optionalNumber('track', -1, 360) ; // degrees
+$sensor = optionalNumber('sensor', 0, 1000) ;
+$squawk = patternParam('squawk', '/^[0-9A-Za-z-]{0,8}$/') ; // '----' when unknown
+$source = patternParam('source', '/^[A-Za-z0-9._-]{0,32}$/') ;
 
 // Run a prepared statement; returns the MySQL error number (0 = success)
 function executePrepared(mysqli $link, string $sql, string $types, array $params): int {
@@ -62,6 +101,7 @@ function executePrepared(mysqli $link, string $sql, string $types, array $params
 }
 
 if (isset($_REQUEST['latest']) and $_REQUEST['latest'] == 'yes') {
+	if ($icao24 === '') rejectRequest('icao24') ; // cannot update an unknown plane
 	$errno = executePrepared($mysqli_link, "UPDATE $table_planes SET last_seen = ?, last_longitude = ?, last_latitude = ? WHERE icao24 = ?",
 		'sdds', [$daytime, $longitude, $latitude, $icao24]) ;
 	if ($errno != 0)
