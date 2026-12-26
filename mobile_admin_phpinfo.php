@@ -38,6 +38,8 @@ if (preg_match('#<body[^>]*>(.*)</body>#s', $phpinfo, $matches))
 	$phpinfo_body = $matches[1] ;
 
 require_once 'mobile_header5.php' ;
+
+$server_ip = file_get_contents('https://api.ipify.org') ;
 ?>
 <style>
 <?= $phpinfo_style ?>
@@ -59,6 +61,7 @@ require_once 'mobile_header5.php' ;
 </style>
 <div class="container-fluid">
 <h2>PHP info</h2>
+<p>Server IP: <?= $server_ip ?></p>
 <div id="phpinfo">
 <?= $phpinfo_body ?>
 </div><!-- phpinfo -->
