@@ -166,7 +166,7 @@ const PF = (() => {
     finance = null,
     financeLoading = false, // true while the (slow) Odoo request is running: spinner in the charges columns
     view = 'year',
-    month = 0,
+    month = new Date().getMonth(), // current month (0-11): also gives the current quarter in the quarter view
     selected = null,
     plans = [],
     serial = 1,
@@ -180,7 +180,7 @@ const PF = (() => {
   const nowYear = new Date().getFullYear();
   for (let y = Math.min(2024, nowYear - 1); y <= Math.max(2028, nowYear + 2); y++) $('pf-year').add(new Option(
     String(y), String(y)));
-  $('pf-year').value = String(Math.max(2026, nowYear));
+  $('pf-year').value = String(nowYear); // current year
   const SPINNER = '<span class="spinner-border spinner-border-sm" role="status"><span class="visually-hidden">En cours…</span></span>';
   const state = (t, err = false, busy = false) => {
     $('pf-state').textContent = t;
@@ -201,9 +201,10 @@ const PF = (() => {
       ['#8796a6', 'Sans vol'],
       ['#36896e', 'Vol enregistré'],
       ['#8b434a', 'Réservation sans carnet lié'],
-      ['#276aa6', 'Facture maintenance', '€'],
+      ['#276aa6', 'Facture maintenance', '<i class="bi bi-wrench"></i>'],
       ...(view === 'year' ? [] : [
-        ['#ffc107', 'Facture fuel / charges diverses', '€', '#000']
+        ['#ffc107', 'Facture fuel', '<i class="bi bi-fuel-pump"></i>', '#000'],
+        ['#ffc107', 'Facture charges diverses', '€', '#000']
       ]),
       ['#7553ae', 'Simulation hachurée']
     ].map(([c, t, symbol, fg]) => '<span><i class="pf-swatch' + (symbol ? ' pf-swatch-symbol' : '') + '" style="background:' + c + (fg ? ';color:' + fg : '') + '">' + (symbol || '') + '</i>' + t + '</span>').join('');
@@ -386,7 +387,7 @@ const PF = (() => {
       });
       if (finance) {
         // Invoice markers of one aircraft, grouped by invoice date and merged when too close; 'cls' = marker style
-        const invoiceMarks = (list, cls) => {
+        const invoiceMarks = (list, cls, symbol = '€') => { // symbol: shown for a single invoice (a count for several)
           const groups = {};
           list.filter(i => i.avion === f.id && day(i.date) >= start && day(i.date) < end).forEach(i => (
             groups[i.date] ??= []).push(i));
@@ -409,21 +410,22 @@ const PF = (() => {
             };
             marks += '<button type="button" class="pf-mark ' + cls + '" data-event="' + id +
               '" title="Factures Odoo : ' + g.rows.length + '" style="left:' + Math.max(.7, Math.min(99.3, pct(g
-                .day + .5))) + '%">' + (g.rows.length > 1 ? g.rows.length : '€') + '</button>';
+                .day + .5))) + '%">' + (g.rows.length > 1 ? g.rows.length : symbol) + '</button>';
           });
         };
-        invoiceMarks(finance.invoices, 'pf-invoice'); // maintenance (603): blue
+        invoiceMarks(finance.invoices, 'pf-invoice', '<i class="bi bi-wrench"></i>'); // maintenance (603): blue, wrench icon
         // Fuel (600) and charges diverses (610): yellow, only in the quarter and month views (too many for a year)
-        if (view !== 'year') invoiceMarks([
-          ...(finance.fuel?.invoices || []).map(i => ({
+        if (view !== 'year') {
+          const tag = (list, cat) => (list || []).map(i => ({
             ...i,
-            cat: 'Fuel'
-          })),
-          ...(finance.misc?.invoices || []).map(i => ({
-            ...i,
-            cat: 'Charges diverses'
-          }))
-        ], 'pf-invoice pf-invoice-other');
+            cat
+          }));
+          // Fuel: a fuel pump icon
+          invoiceMarks(tag(finance.fuel?.invoices, 'Fuel'), 'pf-invoice pf-invoice-other',
+            '<i class="bi bi-fuel-pump"></i>');
+          // Charges diverses: € sign, shifted further right so that it does not hide a fuel invoice of the same day
+          invoiceMarks(tag(finance.misc?.invoices, 'Charges diverses'), 'pf-invoice pf-invoice-other pf-invoice-misc');
+        }
       }
       // Cost per engine hour (charges / engine time) vs rental price per hour: warning background if the price is lower
       const totalCharges = finance ? sources.reduce((t, src) => t + charges(f.id, src), 0) : 0,

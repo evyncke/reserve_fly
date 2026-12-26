@@ -208,6 +208,10 @@
   margin-left: 16px
 }
 
+.pf-invoice-misc {
+  margin-left: 32px
+}
+
 .pf-missing {
   top: 44px;
   background: #8b434a;

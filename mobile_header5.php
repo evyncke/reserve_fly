@@ -327,7 +327,7 @@ if ($userIsAdmin or $userIsInstructor or $userIsBoardMember) {
     </li> <!-- dropdown administration-->
 
 <?php
-  if ($userId == 62 or $userId == 66 or $userId == 92 or $userId == 348 or $userId == 306) { // Odoo users
+  if ($userIsBoardMember or $userId == 92 or $userId == 348 or $userId == 306) { // Odoo users
 ?>
   <li class="nav-item dropdown me-auto me-md-0">
     <a class="nav-link dropdown-toggle text-warning" href="#" role="button" data-bs-toggle="dropdown">Compta</a>
@@ -451,7 +451,7 @@ if ($userIsAdmin or $userIsInstructor or $userIsBoardMember) {
 <?php
 if (in_array($userId, [53, 62, 66, 306])) {
 ?>
-          <li><a class="dropdown-item text-warning fst-italic" href="mobile_fleet_timeline.php">Pilotage de la flotte</a></li>
+          <li><a class="dropdown-item text-warning fst-italic" href="mobile_fleet_timeline.php">Pilotage de la flotte&nbsp;(accès retreint)</a></li>
 <?php
 }
 ?>

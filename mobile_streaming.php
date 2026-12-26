@@ -24,6 +24,10 @@ if (isset($_REQUEST['webcam']))
   $webcam = '-' . $_REQUEST['webcam'] ;
 else // Use the default
   $webcam = '-apron' ;
+$santa_sleigh = (date('m-d') == '12-25') ; // On Christmas day, Santa Claus' sledge is overlaid on the single video
+// Fireworks overlay (apron camera only) from 31 December 17:00 to 2 January 03:00 (server time), or always for the test user 62
+$now_md_hi = date('m-d H:i') ;
+$fireworks = ($webcam == '-apron' and ($now_md_hi >= '12-31 17:00' or $now_md_hi < '01-02 03:00')) ;
 if ($userId != 62) journalise($userId, "D", "Start of live streaming #$webcam") ;
 ?> 
 <div class="container-fluid">
@@ -66,7 +70,35 @@ if ($webcam == '-both') {
 <?php
 } else {
 ?>
-<video id="hls-video" controls autoplay width="1280" height="720"></video>
+<div class="position-relative d-inline-block overflow-hidden">
+<video id="hls-video" class="d-block" controls autoplay width="1280" height="720"></video>
+<?php
+if ($santa_sleigh) { // 20% of the video width, near the top, flying across the video; clicks go through to the player
+?>
+<style>
+/* The sledge crosses the video from left to right (clipped by the borders of the wrapper, overflow-hidden), then re-appears on the left */
+@keyframes santa-fly {
+  from { left: -20%; }
+  to { left: 100%; }
+}
+/* ... while going slightly up and down, one full cycle per second */
+@keyframes santa-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-.5rem); }
+}
+#santaSleigh { animation: santa-fly 15s linear infinite, santa-bob 1s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { #santaSleigh { animation: none; left: 40%; } }
+</style>
+<img src="images/santa_sleigh_c172.png" id="santaSleigh" alt="Père Noël et son traîneau" class="position-absolute" style="width: 25%; top: 1rem; pointer-events: none;">
+<?php
+}
+if ($fireworks) { // top right corner of the video; clicks go through to the player
+?>
+<img src="images/fireworks.gif" alt="Feux d'artifice" class="position-absolute top-0 end-0" style="width: 30%; pointer-events: none;">
+<?php
+}
+?>
+</div>
 <script>
   if (Hls.isSupported()) {
     var video = document.getElementById('hls-video');
