@@ -451,7 +451,7 @@ if ($userIsAdmin or $userIsInstructor or $userIsBoardMember) {
 <?php
 if (in_array($userId, [53, 62, 66, 306])) {
 ?>
-          <li><a class="dropdown-item text-warning fst-italic" href="mobile_fleet_timeline.php">Pilotage de la flotte</a> (accès retreint)</li>
+          <li><a class="dropdown-item text-warning fst-italic" href="mobile_fleet_timeline.php">Pilotage de la flotte&nbsp;(accès retreint)</a></li>
 <?php
 }
 ?>
