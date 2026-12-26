@@ -8,6 +8,7 @@ Vous trouverez ici les diverses nouveautés à propos du site réservation du RA
 - le calendrier <i class="bi bi-calendar3"></i> a une fréquence de rafraîchissement de 15 minutes. Le lien _webcal:_ est à copier depuis le menu _Réservations_ (bouton de droite: copier le lien) et à coller dans votre application calendrier/mail comme calendrier Internet (il faut parfois remplacer _webcal:_ par _https_)
 - lors d'une réservation, l'email reçu est maintenant une invitation calendrier Gmail/Outlook
 - hélas, Skeyes a retiré la porte d'accès au METAR automatique de EBSP, plus de METAR affiché
+- consentement pour l'utilisation de cookies optionelles (Matomo pour suivi des statistiques et optimisations) via <i class="bi bi-shield-check"></i>_Gérer mes cookies_.
 
 ## Octobre 2026
 
