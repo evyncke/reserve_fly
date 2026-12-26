@@ -1,6 +1,6 @@
 <?php
 /*
-   Copyright 2014-2024 Eric Vyncke
+   Copyright 2014-2026 Eric Vyncke
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -23,59 +23,97 @@ $error_message = '' ;
 $log = '' ;
 $tracks = array() ;
 
-// Parameter sanitization
-$plane = (isset($_REQUEST['plane'])) ? mysqli_real_escape_string($mysqli_link, urldecode(trim($_REQUEST['plane']))) : false ;
-$since = (isset($_REQUEST['since'])) ? mysqli_real_escape_string($mysqli_link, urldecode(trim($_REQUEST['since']))) : false ;
-$latest = (isset($_REQUEST['latest'])) ? mysqli_real_escape_string($mysqli_link, urldecode(trim($_REQUEST['latest']))) : false ;
+// Parameter validation (the values are later bound with prepared statements)
+const MAX_TRACK_HOURS = 24 * 7 ; // oldest data that can be requested with 'since'
+
+function badRequest(string $field): never {
+	http_response_code(400) ;
+	header('Content-type: application/json') ;
+	exit(json_encode(['errorMessage' => "Invalid parameter: $field"])) ;
+}
+
+// Optional request parameter as a trimmed string ('' when missing); arrays are refused
+function optionalParam(string $name): string {
+	$value = $_REQUEST[$name] ?? '' ;
+	if (! is_string($value)) badRequest($name) ;
+	return trim(urldecode($value)) ;
+}
+
+$plane = optionalParam('plane') ;
+if ($plane !== '' and ! preg_match('/^[A-Za-z0-9-]{1,12}$/', $plane)) badRequest('plane') ;
+
+$latestParam = optionalParam('latest') ;
+$latest = ($latestParam !== '' and $latestParam !== '0') ;
+
+// 'since' is a UTC date-time 'YYYY-MM-DD HH:MM:SS', never older than MAX_TRACK_HOURS
+$since = optionalParam('since') ;
+if ($since !== '') {
+	$parsedSince = DateTime::createFromFormat('!Y-m-d H:i:s', $since) ;
+	if ($parsedSince === false or $parsedSince->format('Y-m-d H:i:s') !== $since) badRequest('since') ;
+	$earliest = gmdate('Y-m-d H:i:s', time() - MAX_TRACK_HOURS * 3600) ;
+	if ($since < $earliest) $since = $earliest ;
+}
 
 function pilot(string $plane, string $start, string $end): string|null {
 	global $mysqli_link, $table_logbook, $table_users, $userId ;
 
-	
-	$result_pilot = mysqli_query($mysqli_link, "SELECT * 
-			FROM $table_logbook JOIN $table_users AS p ON l_pilot = p.id 
-			WHERE l_plane = '$plane' 
-				AND l_start <= '$start'
-				AND l_end >= '$end'
-			") ;
-	if ($result_pilot) {
-		$row_pilot = mysqli_fetch_array($result_pilot) ;
+		try {
+		$stmt = mysqli_prepare($mysqli_link, "SELECT p.name
+				FROM $table_logbook JOIN $table_users AS p ON l_pilot = p.id
+				WHERE l_plane = ? AND l_start <= ? AND l_end >= ?
+				LIMIT 1") ;
+		mysqli_stmt_bind_param($stmt, 'sss', $plane, $start, $end) ;
+		mysqli_stmt_execute($stmt) ;
+		$result_pilot = mysqli_stmt_get_result($stmt) ;
+		$row_pilot = mysqli_fetch_assoc($result_pilot) ;
 		mysqli_free_result($result_pilot) ;
-		if ($row_pilot) {
-			return db2web($row_pilot['name'])  ;
-		} else
-			return '' ;
-	} else {
-		journalise($userId, 'E', 'Cannot find the pilot for a track: ' . mysqli_error($mysqli_link)) ;
+		mysqli_stmt_close($stmt) ;
+	} catch (mysqli_sql_exception $e) {
+		journalise($userId, 'E', 'Cannot find the pilot for a track: ' . $e->getMessage()) ;
 		return '' ;
 	}
+	return ($row_pilot) ? db2web($row_pilot['name']) : '' ;
 }
 
 // Handle the specific case where only the latest flight location is requested
+$sql_params = array() ; // values bound to the '?' of $sql
+$sql_types = '' ;
 if ($latest) {
 	$sql = "SELECT *, last_seen as t_time, last_seen AS ts, last_longitude as t_longitude, last_latitude as t_latitude
 		FROM $table_planes
 		WHERE ressource = 0 AND actif = 1 AND last_seen IS NOT NULL" ;
 } else {// SQL filters
-	$sql_filter  = array() ;
-	if ($plane) $sql_filters[] = "id = '$plane'" ;
-	if ($since)
-		$sql_filters[] = "t_time >= '$since'" ;
-	else
-		$sql_filters[] = "t_time >= DATE_SUB(CONVERT_TZ(SYSDATE(), 'Europe/Brussels', 'UTC'), INTERVAL 24 HOUR)";
-	$sql_filters = ($sql_filters) ? "WHERE " . implode(' AND ', $sql_filters) : '' ;
+	$sql_filters = array() ;
+	if ($plane !== '') {
+		$sql_filters[] = "id = ?" ;
+		$sql_types .= 's' ;
+		$sql_params[] = $plane ;
+	}
+	if ($since !== '') {
+		$sql_filters[] = "t_time >= ?" ;
+		$sql_types .= 's' ;
+		$sql_params[] = $since ;
+	} else
+		$sql_filters[] = "t_time >= DATE_SUB(CONVERT_TZ(SYSDATE(), 'Europe/Brussels', 'UTC'), INTERVAL 24 HOUR)" ;
+	$sql_filters = "WHERE " . implode(' AND ', $sql_filters) ;
 
 	// TODO check whether user could select the source of data ? AND t_source = 'FA-evyncke' or 'FlightAware' ?
 
-		$sql = "SELECT *, UNIX_TIMESTAMP(t_time) AS ts
-			FROM $table_planes AS p JOIN $table_tracks ON t_icao24 = p.icao24
-			$sql_filters
-			ORDER BY id, t_time" ;
+	$sql = "SELECT *, UNIX_TIMESTAMP(t_time) AS ts
+		FROM $table_planes AS p JOIN $table_tracks ON t_icao24 = p.icao24
+		$sql_filters
+		ORDER BY id, t_time" ;
 }
 
 $tracks['sql'] = $sql ;
 
-$result = mysqli_query($mysqli_link, $sql) ;
+if ($sql_params) {
+	$stmt = mysqli_prepare($mysqli_link, $sql) ;
+	mysqli_stmt_bind_param($stmt, $sql_types, ...$sql_params) ;
+	mysqli_stmt_execute($stmt) ;
+	$result = mysqli_stmt_get_result($stmt) ;
+} else
+	$result = mysqli_query($mysqli_link, $sql) ;
 if (! $result) {
 	journalise($userId, "E", "Erreur systeme a propos de l'access aux traces: " . mysqli_error($mysqli_link) . " $sql") ;
 	$tracks['error'] = mysqli_error($mysqli_link) ;
@@ -129,7 +167,9 @@ $tracks['log'] = $log ;
 $json_encoded = json_encode($tracks) ;
 if ($json_encoded === FALSE) {
 	journalise($userId, 'E', "Cannot JSON_ENCODE(), error code: " . json_last_error_msg()) ;
-	print("{'errorMessage' : 'cannot json_encode(): " . json_last_error_msg() . "', 'log' : '$log'}") ;
+	http_response_code(500) ;
+	// Still valid JSON, and substitute invalid UTF-8 so that this answer itself cannot fail
+	print(json_encode(['errorMessage' => 'cannot json_encode(): ' . json_last_error_msg(), 'log' => $log], JSON_INVALID_UTF8_SUBSTITUTE)) ;
 } else
 	print($json_encoded) ;
 ?>
