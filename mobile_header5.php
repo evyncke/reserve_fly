@@ -643,7 +643,7 @@ if (!isset($_REQUEST['kiosk'])) { // Banner about the cookies: displayed while t
       <p class="card-text small mb-2"><strong>Cookies fonctionnels (obligatoires)</strong> : le cookie de session
         (<code>PHPSESSID</code>), celui de la connexion au site et les cookies mémorisant vos préférences (par exemple le mode jour/nuit)
         sont indispensables au fonctionnement du site et n'ont pas besoin de votre accord.</p>
-      <p class="card-text small mb-3"><strong>Statistiques de fréquentation (facultatif)</strong> : avec votre accord, nous mesurons l'usage du site avec
+      <p class="card-text small mb-3"><strong>Statistiques de fréquentation (facultatif mais important pour la gestion de notre club)</strong> : avec votre accord, nous mesurons l'usage du site avec
         <em>Matomo</em>, hébergé sur spa-aviation.be (cookies <code>_pk_*</code>). Si vous êtes connecté, votre identifiant de membre est associé à ces statistiques.
         Votre choix est enregistré (date, adresse IP et version du texte) et vous pouvez le changer à tout moment via l'icône <i class="bi bi-shield-check"></i> dans
         le menu sous votre nom en haut à droite
