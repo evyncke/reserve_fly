@@ -66,7 +66,7 @@ $today_day = date('d') ;
 
 $base_url = 'https://' . $_SERVER['HTTP_HOST'] . dirname($_SERVER['SCRIPT_NAME']) . '/' ;
 
-$christmas_theme = ($today_month == '12' && $today_day >= '10') || ($today_month == '01' && $today_day <= '08') ;
+$christmas_theme = ($today_month == '12' && $today_day >= '20') || ($today_month == '01' && $today_day <= '02') ;
 if($userId==66) $christmas_theme=false;
 
 ?><!DOCTYPE html>
