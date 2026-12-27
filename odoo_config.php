@@ -33,7 +33,7 @@ if (!$userIsAdmin and !$userIsBoardMember and !$userIsInstructor) journalise($us
 <h2>Configuration de la base de données Odoo@<?=$odoo_host?></h2>
 <p>Sur base du fichier <mark>auth.php</mark> (modifiable par Éric ou Patrick) et du cookie 'odoo' (<b><?=$cookie?></b>).
 <ul>
-    <li>Hostname: <b><a href="https://  <?=$odoo_host?>"><?=$odoo_host?></a></b></li>
+    <li>Hostname: <b><a href="https://<?=$odoo_host?>"><?=$odoo_host?></a></b></li>
     <li>Data base: <b><?=$odoo_db?></b></li>
     <li>Username: <b><?=$odoo_username?></b></li>
     <li>Password: <b><?=$odoo_password?></b></li>

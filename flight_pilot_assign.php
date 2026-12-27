@@ -46,12 +46,11 @@ while ($row = mysqli_fetch_array($result)) {
 	$edit =  " <a href=\"flight_create.php?flight_id=$row[f_id]\"><span class=\"bi bi-pencil\"></span></a> " ;
 	print("<tr><td>$edit$row[f_date_assigned]</td><td>$date_vol</td><td><b>" . db2web($row['last_name']) . '</b> ' . db2web($row['first_name']) .
 		"</td><td>$row[f_type]</td><td>" . db2web($row['p_fname']) . " <b>" . db2web($row['p_lname']) . "</b></td>
-		<td>$row[f_date_created]</td></tr></form>\n") ;
+		<td>$row[f_date_created]</td></tr>\n") ;
 }
 ?>
 </tbody>
 </table></div>
-
 
 <?php
 require_once 'flight_trailer.php' ;

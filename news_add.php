@@ -37,17 +37,14 @@ if (isset($_REQUEST['action']) and $_REQUEST['action'] == 'news_add') {
 	exit ; 
 }
 
-?><html>
+?><!DOCTYPE html>
+<html>
 <head>
 <!-- TODO trim the CSS -->
 <meta http-equiv="content-type" content="text/html; charset=utf-8"/>
 <link href="<?=$favicon?>" rel="shortcut icon" type="image/vnd.microsoft.icon" />
-<meta charset="utf-8">
 <!--meta name="viewport" content="width=320"-->
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- http://www.alsacreations.com/article/lire/1490-comprendre-le-viewport-dans-le-web-mobile.html -->
-<link href="<?=$favicon?>" rel="shortcut icon" type="image/vnd.microsoft.icon" />
-<!-- http://www.w3schools.com/bootstrap/ -->
 <!-- Latest compiled and minified CSS -->
 <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.1/css/bootstrap.min.css">
 <!-- jQuery library -->

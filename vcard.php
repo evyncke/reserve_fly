@@ -70,7 +70,7 @@ END:VCARD" ;
 
 if (isset($_REQUEST['qr']) and $_REQUEST['qr'] != '') {
 	$s = str_replace("\n", "\r\n", $s) ;
-?>
+?><!DOCTYPE html>
 <html>
 <head>
 <title>Contact QR-code pour <?=$me['first_name'] . ' ' . $me['last_name']?></title>
@@ -78,7 +78,9 @@ if (isset($_REQUEST['qr']) and $_REQUEST['qr'] != '') {
 <body>
 <h2>Contact QR-code pour <?=$me['first_name'] . ' ' . $me['last_name']?></h2>
 <?php
-	print("<img src=\"qr-code.php?chs=300x300&chl=" . urlencode($s) . "\">") ;
+	print("<img src=\"qr-code.php?chs=300x300&chl=" . urlencode($s) . "\">
+	</html>
+	</body>") ;
 	journalise($userId, 'I', "QR-code for $me[name] displayed") ;
 } else {
 		header("Content-Type: text/vcard;charset=UTF-8") ;
@@ -90,5 +92,3 @@ if (isset($_REQUEST['qr']) and $_REQUEST['qr'] != '') {
 		journalise($userId, 'I', "Downloading of vcard for $me[name]") ;
 }
 ?>
-</body>
-</html>

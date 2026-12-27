@@ -117,6 +117,7 @@ Client:
 </select>
 <table style="width:100%;" class="table table-striped" name="table_bondecommande" id="id_table_bondecommande">
 <thead style="text-align: Center;">
+<tr>
 <th>Action</th>
 <th>Date</th>
 <th>Type</th>
@@ -124,22 +125,23 @@ Client:
 <th>Quantité</th>
 <th>Prix unitaire €</th>
 <th>Montant €</th>
+</tr>
 </thead>
 <tbody class="table-group-divider">
 <tr id="id_bondecommande_rowinput">
     <td>
         <a href="javascript:void(0);" onclick="deletebondecommandeLine(-1)" title="Effacer cette ligne"><i class="bi bi-trash-fill"></i></a>
     </td>
-    <td><input type="date" id="id_bondecommande_input_date" name="bondecommande_input_date" value="2025-05-17" size="10"></input></td>
+    <td><input type="date" id="id_bondecommande_input_date" name="bondecommande_input_date" value="2025-05-17" size="10"></td>
     <td><select id="id_bondecommande_input_type" name="bondecommande_input_type">
         <option selected="selected" value=""></option>
     </select></td>
-    <td><input type="text" id="id_bondecommande_input_reference" name="bondecommande_input_reference" ></input></td>
+    <td><input type="text" id="id_bondecommande_input_reference" name="bondecommande_input_reference" ></td>
     <td><input type="number" id="id_bondecommande_input_quantity" name="bondecommande_input_quantity" min="0.0" 
-        max="100.00" step="1.00"></input></td>
+        max="100.00" step="1.00"></td>
     <td><input type="number" id="id_bondecommande_input_unitaryprice" name="bondecommande_input_unitaryprice" min="0.00" 
-        max="5000.00" step="0.01"></input></td>
-    <td><input type="number" id="id_bondecommande_input_total" name="bondecommande_input_total"></input></td>
+        max="5000.00" step="0.01"></td>
+    <td><input type="number" id="id_bondecommande_input_total" name="bondecommande_input_total"></td>
     </tr>
 <tr><td></td>
 <td colspan="3"><a role="button" href="#" name="add_row" id="id_add_row">Ajouter une ligne</a><td></td><td>Montant Total:</td><td><span id="id_bondecommande_input_grandtotal">0.00€</span></td><td style="visibility: collapse"></td><td style="visibility: collapse"></td></tr>
@@ -176,9 +178,11 @@ print("<button id=\"id_submit_bondecommande\" name=\"submit_bondecommande\" clas
 <div>
 <table style="width:100%;" class="table table-striped" name="table_bondecommande" id="id_table_bondecommande2">
 <thead style="text-align: Center;">
+<tr>
 <th>Action</th>
 <th>bon de commande</th>
 <th>Justificatif</th>
+</tr>
 </thead>
 <tbody class="table-group-divider">
 <?php

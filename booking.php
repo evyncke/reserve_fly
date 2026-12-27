@@ -236,19 +236,19 @@ function init() {
 		<button class="btn btn-primary btn-default" onclick="abandonCancel();">Ne pas annuler la r&eacute;servation</button>
 	</center></div> <!-- jumbotron -->
 <table id="bookingTable">
-	<tr><td class="bookingLabel">Avion:</td><td class="bookingValue"><?=$booking['r_plane']?></td><tr>
-	<tr><td class="bookingLabel">Début:</td><td class="bookingValue"><?=$booking['r_start']?></td><tr>
-	<tr><td class="bookingLabel">Fin:</td><td class="bookingValue"><?=$booking['r_stop']?></td><tr>
-	<tr><td class="bookingLabel">Pilote:</td><td class="bookingValue"><?=$booking['pilot_name']?></td><tr>
+	<tr><td class="bookingLabel">Avion:</td><td class="bookingValue"><?=$booking['r_plane']?></td></tr>
+	<tr><td class="bookingLabel">Début:</td><td class="bookingValue"><?=$booking['r_start']?></td></tr>
+	<tr><td class="bookingLabel">Fin:</td><td class="bookingValue"><?=$booking['r_stop']?></td></tr>
+	<tr><td class="bookingLabel">Pilote:</td><td class="bookingValue"><?=$booking['pilot_name']?></td></tr>
 <?php
 if ($booking['instructor_name'] != '') {
 ?>
-	<tr><td class="bookingLabel">Instructeur:</td><td class="bookingValue"><?=$booking['instructor_name']?></td><tr>
+	<tr><td class="bookingLabel">Instructeur:</td><td class="bookingValue"><?=$booking['instructor_name']?></td></tr>
 <?php
 } // end instructor present
 ?>
-	<tr><td class="bookingLabel">Commentaire:</td><td class="bookingValue"><?=$booking['r_comment']?></td><tr>
-	<tr><td class="bookingLabel">Effectuée par:</td><td class="bookingValue"><?=$booking['booker_name']?></td><tr>
+	<tr><td class="bookingLabel">Commentaire:</td><td class="bookingValue"><?=$booking['r_comment']?></td></tr>
+	<tr><td class="bookingLabel">Effectuée par:</td><td class="bookingValue"><?=$booking['booker_name']?></td></tr>
 </table>
 </div> <!-- col-->
 <!-- /div-->

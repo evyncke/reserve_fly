@@ -35,18 +35,18 @@ function printDtoFlight($flight) {
 <tr><td>Plane</td><td><?="$flight->plane ($flight->planeModel)"?></td></tr>
 <tr><td>Flight Type</td><td>
     <select class="form-select" name="type">
-        <option value="DC"<?=($flight->flightType == 'DC') ? 'selected' : ''?>>DC</option>
-        <option value="solo"<?=($flight->flightType == 'solo') ? 'selected' : ''?>>solo</option>
-        <option value="Xcountry"<?=($flight->flightType == 'Xcountry') ? 'selected' : ''?>>Xcountry</option>
+        <option value="DC"<?=($flight->flightType == 'DC') ? ' selected' : ''?>>DC</option>
+        <option value="solo"<?=($flight->flightType == 'solo') ? ' selected' : ''?>>solo</option>
+        <option value="Xcountry"<?=($flight->flightType == 'Xcountry') ? ' selected' : ''?>>Xcountry</option>
     </select>    
 </td></tr>
 <tr><td>Flight Duration</td><td><?="$flight->flightDuration"?> minutes</td></tr>
 <tr><td>Remark</td><td><input class="form-control" type="text" name="remark" size="80" value="<?="$flight->remark"?>"></td></tr>
 <tr><td>Session Grading</td><td>
     <select class="form-select" name="grading">
-        <option value="unsatisfactory"<?=($flight->sessionGrade == 'unsatisfactory') ? 'selected' : ''?>>Unsatisfactory</option>
-        <option value="satisfactory"<?=($flight->sessionGrade == 'satisfactory') ? 'selected' : ''?>>Satisfactory</option>
-        <option value="verygood"<?=($flight->sessionGrade == 'verygood') ? 'selected' : ''?>>Very Good</option>
+        <option value="unsatisfactory"<?=($flight->sessionGrade == 'unsatisfactory') ? ' selected' : ''?>>Unsatisfactory</option>
+        <option value="satisfactory"<?=($flight->sessionGrade == 'satisfactory') ? ' selected' : ''?>>Satisfactory</option>
+        <option value="verygood"<?=($flight->sessionGrade == 'verygood') ? ' selected' : ''?>>Very Good</option>
     </select>    
 </td></tr>
 </tbody>

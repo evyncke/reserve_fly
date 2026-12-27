@@ -25,7 +25,7 @@ if (! ($userIsAdmin or $userIsBoardMember or $userIsInstructor))
     journalise($userId, "F", "Vous devez être administrateur ou instructeur pour voir cette page.") ;
 
 if (isset($_REQUEST['fi']) and $_REQUEST['fi'] != '')
-    $fi = $_REQUEST['fi'] ;
+    $fi = intval($_REQUEST['fi']) ;
 else
     $fi = $userId ;
 ?>
@@ -38,34 +38,30 @@ else
 <div class="table-responsive">
 <table class="table table-striped table-hover">
 <thead>
+<tr>
 <th>Flight#</th><th>Date</th><th>Duration</th><th>Type</th><th>Plane</th><th>Student</th>
+</tr>
 </thead>
 <tbody class="table-group-divider">
 
 <?php
     $flights = new Flights() ;
     $flights->getUnprocessedByFI($fi) ;
-    $dc_minutes = 0 ;
-    $solo_minutes = 0 ;
-    $xcountry_minutes = 0 ;
-    $total_minutes = 0 ;
+    $flight_count = 0 ;
     foreach($flights as $flight) {
         switch ($flight->sessionGrade) {
             case 'unsatisfactory': $session_grade_message = '<i class="bi bi-hand-thumbs-down-fill text-danger" title="Unsatisfactory flight"></i>' ; break ; 
             case 'verygood': $session_grade_message = '<i class="bi bi-hand-thumbs-up-fill text-success" title="Very good flight"></i>' ; break ; 
             default: $session_grade_message = '' ;
         }
-        print("<tr><td>#$flight->id  $session_grade_message <a href=\"dto.flight.php?flight=$flight->id\">
-            <i class=\"bi bi-pencil-fill\" data-bs-toggle=\"tooltip\" title=\"See/edit the student flight report\"></i></a></td><td>$flight->date</td>
-            <td>$flight->flightDuration</td><td>$flight->flightType</td><td>$flight->plane</td><td><b>$flight->studentLastName</b> $flight->studentFirstName</td></tr>\n") ;
-        // Sum up the duration
-        switch ($flight->flightType) {
-            case 'DC': $dc_minutes += $flight->flightDuration ; break ;
-            case 'solo': $solo_minutes += $flight->flightDuration ; break ;
-            case 'XCountry': $xcountry_minutes += $flight->flightDuration ; break ;
-        }
-        $total_minutes += $flight->flightDuration ;
+        $flight_count++ ;
+        $flight_id = (int) $flight->id ;
+        print("<tr><td>#$flight_id  $session_grade_message <a href=\"dto.flight.php?flight=$flight_id\" aria-label=\"See/edit the student flight report\">
+            <i class=\"bi bi-pencil-fill\" data-bs-toggle=\"tooltip\" title=\"See/edit the student flight report\"></i></a></td><td>" . cleanHTML($flight->date) . "</td>
+            <td>" . cleanHTML($flight->flightDuration) . "</td><td>" . cleanHTML($flight->flightType) . "</td><td>" . cleanHTML($flight->plane) . "</td><td><b>" . cleanHTML($flight->studentLastName) . "</b> " . cleanHTML($flight->studentFirstName) . "</td></tr>\n") ;
     }
+    if ($flight_count == 0)
+        print('<tr><td colspan="6" class="text-center text-muted">No uncompleted flights.</td></tr>' . "\n") ;
 ?>
 </tbody>
 </table>

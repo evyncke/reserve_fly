@@ -163,7 +163,7 @@ if (isset($_REQUEST['createmember']) and $_REQUEST['createmember'] == 'create') 
 <h4>To edit a member: Use the page <a href="<?= SITE_URL ?>gestionMembres.php">GestionMembres</a></h4>
 
 <div class="container-fluid">
-<form action="<?=$_SERVER['PHP_SELF']?>" method="put" enctype="multipart/form-data">
+<form action="<?=$_SERVER['PHP_SELF']?>" method="post" enctype="multipart/form-data">
 <div class="row mb-3">
 	<label for="id_prenom" class="col-12 col-md-3 col-form-label">&nbsp;Prénom nom:</label>
 	<div class="col-12 col-md-6">

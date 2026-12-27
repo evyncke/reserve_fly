@@ -311,7 +311,7 @@ $_SESSION['linkedin_oauth2state'] = $linkedin->getState(); // Unsure if used lat
             et lier votre compte via votre profil sur ce site via le menu déroulant associé à votre nom et l'option
             <b><i class="bi bi-shield"></i> Mes connexions</b>.</p>
     </div><!-- row -->
-    <div classs="row">
+    <div class="row">
         <button id="webauthn-login" class="btn btn-outline-secondary"><i class="bi bi-fingerprint"></i> Clé secrète (FaceID, TouchID, ...)</button><br/>
         <div id="feedback" class="mt-2"></div>
     </div><!-- row -->   

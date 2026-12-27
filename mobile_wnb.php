@@ -59,7 +59,7 @@ require_once 'mobile_header5.php' ;
 <form action="<?=$_SERVER['PHP_SELF']?>" method="GET" role="form" class="form-horizontal">
 <!--div class="row m-0-xs"-->
 	<label for="planeSelect" class="col-form-label">&nbsp;Plane:</label>
-    <select id="planeSelect" class="col-form-select" name="plane" onchange="document.location.href='<?=$_SERVER['PHP_SELF']?>?displayallcolumns=<?=$displayAllColumns?>&plane=' + this.value ;">$plane</select>
+    <select id="planeSelect" class="col-form-select" name="plane" onchange="document.location.href='<?=$_SERVER['PHP_SELF']?>?displayallcolumns=<?=$displayAllColumns?>&plane=' + this.value ;"><?= $plane ?></select>
 <!--/div> <!-- row -->
 
 <?php

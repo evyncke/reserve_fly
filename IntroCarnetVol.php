@@ -601,7 +601,7 @@ if (isset($_REQUEST['action']) and $_REQUEST['action'] != '') {
 			journalise($userId, "I", "New Logbook entry added for $planeId, engine from $engineStartHour: $engineStartMinute to $engineEndHour:$engineEndMinute flight $startDayTime@$fromAirport to $endDayTime@$toAirport");
 			
 			// Table resume ajoute
-			print('<p></p><center><table width=100%" border-spacing="0px"><tbody>
+			print('<p></p><center><table width="100%" border-spacing="0px"><tbody>
 			<tr><td style="background-color: LightSalmon; text-align: center;" colspan="8">Un vol enregistré: Résumé (Heure UTC)</td></tr>
 			<tr><td>Avion</td><td>Pilote</td><td>De</td><td>Heure</td><td>A</td><td>Heure</td><td>Durée</td></tr>') ;
 			

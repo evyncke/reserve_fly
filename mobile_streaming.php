@@ -17,9 +17,9 @@
 */
 
 require_once "dbi.php" ;
+MustBeLoggedIn() ;
 $header_postamble = '<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>' ;
 require_once 'mobile_header5.php' ;
-MustBeLoggedIn() ;
 if (isset($_REQUEST['webcam']))
   $webcam = '-' . $_REQUEST['webcam'] ;
 else // Use the default

@@ -370,7 +370,8 @@ $result_news = mysqli_query($mysqli_link, "SELECT * FROM $table_news
 	LIMIT 0,5") or die("Cannot fetch news: " . mysqli_error($mysqli_link)) ;
 
 if (mysqli_num_rows($result_news) or $userIsAdmin) {
-	print('<div class="col d-none d-lg-block text-bg-info border rounded-3  mx-lg-3">') ;
+	print('<div class="col d-none d-lg-block text-bg-info border rounded-3  mx-lg-3">
+		<ul>') ;
 	while ($row_news = mysqli_fetch_array($result_news)) {
 		$subject = db2web($row_news['n_subject']) ;
 		$text = db2web(nl2br($row_news['n_text'])) ;

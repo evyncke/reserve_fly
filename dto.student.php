@@ -22,21 +22,26 @@ require_once 'mobile_header5.php' ;
 require_once 'dto.class.php' ;
 
 if (isset($_REQUEST['student']) and is_numeric($_REQUEST['student']) and $_REQUEST['student'] != '') {
-    $student_id = $_REQUEST['student'] ;
+    $student_id = intval($_REQUEST['student']) ;
     $student = new Student() ;
     $student->getById($student_id) ;
 } else {
     journalise($userId, 'F', "Invalid parameter student=$_REQUEST[student].") ;
+    exit ;
 }
-if (! ($userIsAdmin or $userIsBoardMember or $userIsInstructor or $userId == $student_id))
+if (! ($userIsAdmin or $userIsBoardMember or $userIsInstructor or $userId == $student_id)) {
     journalise($userId, "F", "Vous devez être administrateur ou instructeur ou élève pour voir cette page.") ;
+    exit ;
+}
 
 if ($userId == $student_id)
 	journalise($userId, "I", "Student looking his/her flights") ;
 
 if (isset($_POST['action']) and $_POST['action'] == 'upload') {
-    if (!isset($_FILES['file']) or $_FILES['file']['error'] !== UPLOAD_ERR_OK or $_FILES['file']['size'] == 0)
+    if (!isset($_FILES['file']) or $_FILES['file']['error'] !== UPLOAD_ERR_OK or $_FILES['file']['size'] == 0) {
         journalise($userId, 'F', 'Please select a file. <button onclick="window.history.back();">Try again</button>') ;
+        exit ;
+    }
 
     // Allow-list: extension AND real content type (never trust the client-supplied name or MIME type)
     $allowed = [
@@ -71,20 +76,20 @@ if (isset($_POST['action']) and $_POST['action'] == 'upload') {
 <h2>Details for <?=$student->lastName?> <?=$student->firstName?></h2>
 
 <ul class="nav nav-tabs" role="tablist">
-    <li class="nav-item">
-  		<a class="nav-link active" role="presentation" data-bs-toggle="tab" data-bs-target="#summary" aria-current="page" href="#summary">Summary</a>
+    <li class="nav-item" role="presentation">
+  		<a class="nav-link active" role="tab" data-bs-toggle="tab" data-bs-target="#summary" aria-controls="summary" aria-selected="true" href="#summary">Summary</a>
 	</li>
-    <li class="nav-item">
-  		<a class="nav-link" role="presentation" data-bs-toggle="tab" data-bs-target="#documents" aria-current="page" href="#documents">Documents</a>
+    <li class="nav-item" role="presentation">
+  		<a class="nav-link" role="tab" data-bs-toggle="tab" data-bs-target="#documents" aria-controls="documents" aria-selected="false" href="#documents">Documents</a>
 	</li>
 <?php
 if ($student->isFlyingStudent() or isset($_REQUEST['previous'])) {
 ?>
-    <li class="nav-item">
-  		<a class="nav-link" role="presentation" data-bs-toggle="tab" data-bs-target="#flights" aria-current="page" href="#flights">Flights</a>
+    <li class="nav-item" role="presentation">
+  		<a class="nav-link" role="tab" data-bs-toggle="tab" data-bs-target="#flights" aria-controls="flights" aria-selected="false" href="#flights">Flights</a>
 	</li>
-    <li class="nav-item">
-  		<a class="nav-link" role="presentation" data-bs-toggle="tab" data-bs-target="#exercices" aria-current="page" href="#exercices">Exercices</a>
+    <li class="nav-item" role="presentation">
+  		<a class="nav-link" role="tab" data-bs-toggle="tab" data-bs-target="#exercices" aria-controls="exercices" aria-selected="false" href="#exercices">Exercices</a>
 	</li>
 <?php
 } // isFlyingStudent
@@ -100,7 +105,9 @@ if ($student->isFlyingStudent() or isset($_REQUEST['previous'])) {
 <div class="table-responsive">
 <table class="table table-striped table-hover">
 <thead>
+<tr>
 <th>Flight#</th><th>Date</th><th>Duration</th><th>Type</th><th>Plane</th><th>Instructor</th>
+</tr>
 </thead>
 <tbody class="table-group-divider">
 
@@ -161,8 +168,8 @@ $total_pct = round(($total_hours * 60 + $total_minutes) * 100 / (45 * 60)) ;
 ?>
 <div class="row">
 <div class="col-sm-12 col-md-4">
-<p><ul>
-    <li>Theoretical training year: <input type="text" value="<?=$student->theoreticalTrainingYear?>" class="Xform-control" readonly>
+<ul>
+    <li>Theoretical training year: <input type="text" value="<?=$student->theoreticalTrainingYear?>" readonly>
         <i class="bi bi-pencil-square" title="Edit theoretical training year" onclick="alert('not implemented yet');"></i></li>
 <?php
 if ($student->isFlyingStudent()) {
@@ -174,19 +181,19 @@ if ($student->isFlyingStudent()) {
             <div class="progress-bar<?=($dc_pct>=100)?' bg-success' : ''?>" style="width: <?=$dc_pct?>%"><?=$dc_pct?>%</div>
         </div>
     </li>
-    <ul>
+    <li><ul>
         <li>Supervised solo: <?="$solo_hours H $solo_minutes min"?></li>
         <li>Solo X-country: <?="$xcountry_hours H $xcountry_minutes min"?><br/>
             <div class="progress" role="progressbar">
                 <div class="progress-bar<?=($xcountry_pct>=100)?' bg-success' : ''?>" style="width: <?=$xcountry_pct?>%"><?=$xcountry_pct?>%</div>
             </div>
         </li>
-        <li><b>Total solo: <?="$supervised_hours H $supervised_minutes min"?></b><br/></li>
+        <li><b>Total solo: <?="$supervised_hours H $supervised_minutes min"?></b><br/>
             <div class="progress" role="progressbar">
                 <div class="progress-bar<?=($supervised_pct>=100)?' bg-success' : ''?>" style="width: <?=$supervised_pct?>%"><?=$supervised_pct?>%</div>
             </div>
         </li>
-    </ul>
+    </ul></li>
     <li><b>Grand total: <?="$total_hours H $total_minutes min"?></b><br/>
         <div class="progress" role="progressbar">
             <div class="progress-bar<?=($total_pct>=100)?' bg-success' : ''?>" style="width: <?=$total_pct?>%"><?=$total_pct?>%</div>
@@ -197,10 +204,9 @@ if ($student->isFlyingStudent()) {
 } // isFlyingStudent
 ?>
 </ul>
-</p>
 </div><!-- col -->
 <div class="col-sm-12 col-md-4">
-<img src="<?=$student->picture?>" width="200px">
+<img src="<?=$student->picture?>" alt="Student Picture" width="200">
 </div><!-- col -->
 <div class="col-sm-12 col-md-4">
 <?php
@@ -213,12 +219,11 @@ if (!$student->membershipPaid)
 if ($student->mobilePhone == '')
     print("<p class=\"mt-2 p-4 bg-danger text-bg-danger rounded\">Mobile phone number unknown.</p>") ;
 ?>
-<p><ul>
+<ul>
 <li>Email: <a href="mailto:<?=$student->email?>"  title="Send email"><?=$student->email?> <i class="bi bi-envelope-fill"></i></a></li>
 <li>Mobile Phone: <a href="tel:<?=$student->mobilePhone?>"  title="Call mobile phone"><?=$student->mobilePhone?> <i class="bi bi-telephone-fill"></i></a>
         <a href="https://wa.me/<?=$student->mobilePhone?>"><i class="bi bi-whatsapp" title="Envoyer un message WhatsApp"></i></a></li>
 </ul>
-</p>
 <p>
     <?=$student->address?><br/>
     <?="$student->zipCode $student->city"?><br/>
@@ -275,7 +280,7 @@ foreach ($exercices as $exercice) {
     <input class="form-check-input" type="checkbox" value="yes" disabled
             onChange="gradeChanged(this, '<?=$exercice->reference?>', 'yes')"
         <?=((isset($exercice->grade['yes']) and $exercice->grade['yes'] == 'yes') ? 'checked' : '')?>> 
-        <?=((isset($exercice->grade['yes']) and $exercice->grade['yes'] == 'yes') ? '<b>Successful</b>' : 'Sucessful')?>
+        <?=((isset($exercice->grade['yes']) and $exercice->grade['yes'] == 'yes') ? '<b>Successful</b>' : 'Successful')?>
     </div></td>
  </tr>
 <?php
@@ -296,6 +301,7 @@ foreach ($exercices as $exercice) {
     <p><a href="dto.flight.php?flight=all&student=<?=$student_id?>">Print</a> all flights of this student.</p>
     <p>Here are all documents linked to this student.</p>
 </div><!--"row -->    
+<div class="row">
 <div class="col-sm-12 col-md-9 col-lg-7">
 <div class="table-responsive">
 <table class="table table-striped table-hover">
