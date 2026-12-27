@@ -260,7 +260,7 @@ if ($booking['can_log']) { // Check whether something has been logged
 Vous n'avez pas encore encodé les index moteurs.
 	</div><!-- col-->
 </div> <!-- row -->
-<?
+<?php
 	}
 ?>
 <div class="row">
