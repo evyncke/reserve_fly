@@ -191,19 +191,19 @@ if (isset($_REQUEST['news'])) {
 	</div> <!-- confirmCancellation -->
 	
 <table class="table table-sm table-striped rounded shadow col-sm-12 col-md-4 col-lg-3">
-	<tr><td>Avion:</td><td><?=$booking['r_plane']?></td><tr>
-	<tr><td>Début:</td><td><?=$booking['r_start']?></td><tr>
-	<tr><td>Fin:</td><td><?=$booking['r_stop']?></td><tr>
-	<tr><td>Pilote:</td><td><?=$booking['pilot_name']?></td><tr>
+	<tr><td>Avion:</td><td><?=$booking['r_plane']?></td></tr>
+	<tr><td>Début:</td><td><?=$booking['r_start']?></td></tr>
+	<tr><td>Fin:</td><td><?=$booking['r_stop']?></td></tr>
+	<tr><td>Pilote:</td><td><?=$booking['pilot_name']?></td></tr>
 <?php
 if ($booking['instructor_name'] != '') {
 ?>
-	<tr><td>Instructeur:</td><td><?=$booking['instructor_name']?></td><tr>
+	<tr><td>Instructeur:</td><td><?=$booking['instructor_name']?></td></tr>
 <?php
 } // end instructor present
 ?>
-	<tr><td>Commentaire:</td><td><?=$booking['r_comment']?></td><tr>
-	<tr><td>Effectu&eacute;e par:</td><td><?=$booking['booker_name']?></td><tr>
+	<tr><td>Commentaire:</td><td><?=$booking['r_comment']?></td></tr>
+	<tr><td>Effectu&eacute;e par:</td><td><?=$booking['booker_name']?></td></tr>
 </table>
 </div> <!-- col-->
 
