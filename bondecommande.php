@@ -1,6 +1,6 @@
 <?php
 /*
-   Copyright 2025 Patrick Reginster
+   Copyright 2025-2026 Patrick Reginster (+ some security fix by Eric Vyncke)
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -34,22 +34,32 @@ $body_attributes = 'onload=init();bondecommandeMain();' ;
 
 require_once 'mobile_header5.php' ;
 require_once 'dto.class.php' ;
-//print("REQUEST=");
-//var_dump($_REQUEST);
-//print("<br>");
+
+if (isset($_REQUEST['delete']) and !($userIsAdmin or $userIsBoardMember or $userIsInstructor or $userIsManualManager)) {
+    journalise($userId, "E", "Tentative non autorisée de suppression d'un bon de commande: " . $_REQUEST['delete']) ;
+    print("<div class=\"text-bg-danger\"><b>ERREUR: vous n'avez pas le droit de supprimer un bon de commande.</b></div> <p></p>") ;
+    unset($_REQUEST['delete']) ;
+}
 if (isset($_REQUEST['delete'])) {
-    $deleteFile = $_REQUEST['delete'] ; // TODO by EVY ;-) être sûr que le nom de fichier n'est pas un fichier système avec des ../../... 
-    $deleteAttachedFile=substr($deleteFile,0,strlen($deleteFile)-4);
-    //print("deleteFile=$deleteFile deleteAttachedFile=$deleteAttachedFile<br>");
+    $deleteFile = basename($_REQUEST['delete']) ; // No directory part: prevents ../ path traversal
+    // Strict allow-list: plain file name (no leading dot, no separators) with an allowed extension; the base name is used as a prefix
+    // to find the attached files, so it must be long enough not to match unrelated files
+    if (! preg_match('/^[A-Za-z0-9][A-Za-z0-9._ -]{7,}\.(pdf|png|jpe?g)$/i', $deleteFile)) {
+        journalise($userId, "E", "Nom de fichier invalide pour la suppression d'un bon de commande: " . $_REQUEST['delete']) ;
+        print("<div class=\"text-bg-danger\"><b>ERREUR: nom de fichier invalide.</b></div> <p></p>") ;
+        unset($_REQUEST['delete']) ;
+    }
+}
+if (isset($_REQUEST['delete'])) {
+    $deleteAttachedFile=substr($deleteFile,0,strlen($deleteFile)-strlen(pathinfo($deleteFile, PATHINFO_EXTENSION))-1);
     $uploadbondecommandeFolder="uploads/bondecommande";
     $deleteFile=$uploadbondecommandeFolder."/".$deleteFile;
     $flag=false;
-    if(file_exists($deleteFile)) {
-        //print("1unlink($deleteFile)<br>");
-         unlink($deleteFile);
+    if(is_file($deleteFile)) {
+        unlink($deleteFile);
         journalise($userId, "I", "Suppression d'un fichier bon de commande $_REQUEST[delete]==$deleteFile");
         $flag=true;
-     }
+    }
     $files = scandir($uploadbondecommandeFolder);
     foreach($files as $file) {
         if(substr($file,0,strlen($deleteAttachedFile))==$deleteAttachedFile){
@@ -67,15 +77,15 @@ if (isset($_REQUEST['delete'])) {
         }
     }
     if($flag) {
-   	    print("<div class=\"text-bg-warning\"><b>Le bon de commande $_REQUEST[delete] est supprimée sur le serveur du club (Pas dans ODOO).</b></div> <p></p>");
+   	    print("<div class=\"text-bg-warning\"><b>Le bon de commande " . cleanHTML(basename($_REQUEST['delete'])) . " est supprimée sur le serveur du club (Pas dans ODOO).</b></div> <p></p>");
     } else {
-   	    print("<div class=\"text-bg-danger\"><b>ERREUR: Le bon de commande $_REQUEST[delete] n'est pas supprimée sur le serveur du club.</b></div> <p></p>");
+   	    print("<div class=\"text-bg-danger\"><b>ERREUR: Le bon de commande " . cleanHTML(basename($_REQUEST['delete'])) . " n'est pas supprimée sur le serveur du club.</b></div> <p></p>");
         journalise($userId, "E", "Erreur lors de la suppression d'un bon de commande $_REQUEST[delete], fichiers non trouvés");
     }
 }
 $memberID=$userId;
 if (isset($_REQUEST['member_name'])) {
-    $memberID = $_REQUEST['member_name'] ;
+    $memberID = intval($_REQUEST['member_name']) ;
     //print("memberID=$memberID<br>");
 }
 
