@@ -463,11 +463,17 @@ function canonicalizePhone(?string $phone): string {
 }
 
 // IP addresses are fetched from the X-Forwarded-For HTTP header
+// The headers are client-controlled: only a syntactically valid IP address is ever returned (callers put it in SQL and HTML),
+// anything else falls back to the TCP peer address.
 function getClientAddress(): string {
 	global $client_ip ;
 
 	$remote_address = (isset($_SERVER['HTTP_X_FORWARDED_FOR'])) ? $_SERVER['HTTP_X_FORWARDED_FOR'] : $client_ip  ;
 	$remote_address = (isset($_SERVER['HTTP_CF_CONNECTING_IP'])) ? $_SERVER['HTTP_CF_CONNECTING_IP'] : $remote_address ;
+	// X-Forwarded-For may be a comma-separated list: keep the first (left-most) entry
+	$remote_address = trim(explode(',', (string) $remote_address)[0]) ;
+	if (filter_var($remote_address, FILTER_VALIDATE_IP) === false)
+		return filter_var($client_ip, FILTER_VALIDATE_IP) !== false ? $client_ip : '::1' ;
 	return $remote_address ;
 }
 
@@ -484,7 +490,7 @@ function journalise(int $userId, string $severity, string $message) {
 		if (! mysqli_select_db($mysqli_link, $db_name)) die("Impossible d'ouvrir la base de donnees: " . mysqli_error($mysqli_link)) ;
 	}
 	
-	$remote_address = getClientAddress() ;
+	$remote_address = mysqli_real_escape_string($mysqli_link, getClientAddress()) ; // Already validated as an IP address, escaped as defense in depth
 	$message = web2db($message) ;
 	$message = mysqli_real_escape_string($mysqli_link, $message) ;
 	// Clean the request URI by removing sensitive query parameters (username, password)

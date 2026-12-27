@@ -312,9 +312,16 @@ function canonicalizePhone($phone) {
 }
 
 // IP addresses are fetched from the X-Forwarded-For HTTP header
+// The headers are client-controlled: only a syntactically valid IP address is ever returned (callers put it in SQL and HTML),
+// anything else falls back to the TCP peer address.
 function getClientAddress() {
-	$remote_address = (isset($_SERVER['HTTP_X_FORWARDED_FOR'])) ? $_SERVER['HTTP_X_FORWARDED_FOR'] : $_SERVER['REMOTE_ADDR'] ;
+	$peer_address = (isset($_SERVER['REMOTE_ADDR']) and filter_var($_SERVER['REMOTE_ADDR'], FILTER_VALIDATE_IP) !== false) ? $_SERVER['REMOTE_ADDR'] : '::1' ;
+	$remote_address = (isset($_SERVER['HTTP_X_FORWARDED_FOR'])) ? $_SERVER['HTTP_X_FORWARDED_FOR'] : $peer_address ;
 	$remote_address = (isset($_SERVER['HTTP_CF_CONNECTING_IP'])) ? $_SERVER['HTTP_CF_CONNECTING_IP'] : $remote_address ;
+	// X-Forwarded-For may be a comma-separated list: keep the first (left-most) entry
+	$remote_address = trim(explode(',', (string) $remote_address)[0]) ;
+	if (filter_var($remote_address, FILTER_VALIDATE_IP) === false)
+		return $peer_address ;
 	return $remote_address ;
 }
 
@@ -330,10 +337,10 @@ function journalise($userId, $severity, $message) {
 		if (! mysqli_select_db($mysqli_link, $db_name)) die("Impossible d'ouvrir la base de donnees: " . mysqli_error($mysqli_link)) ;
 	}
 	
-	$remote_address = getClientAddress() ;
+	$remote_address = mysqli_real_escape_string($mysqli_link, getClientAddress()) ; // Already validated as an IP address, escaped as defense in depth
 	$message = web2db($message) ;
 	$message = mysqli_real_escape_string($mysqli_link, $message) ;
-	$uri = $_SERVER['REQUEST_URI'] ;
+	$uri = mysqli_real_escape_string($mysqli_link, $_SERVER['REQUEST_URI'] ?? '') ;
 	$trusted_booker = (isset($_COOKIE['trusted_booker']) and $_COOKIE['trusted_booker'] == 1) ? 1 : 0 ;
 	$params = '' ;
 	foreach($_POST as $var => $value) {
