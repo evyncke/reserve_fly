@@ -42,9 +42,12 @@ function requestParam(string $name): string {
 }
 
 // Optional numeric parameter within [$min, $max]: '', 'None' => null, other garbage or out of range => rejected
-function optionalNumber(string $name, float $min, float $max): ?string {
+// $aliases maps accepted non-numeric keywords (case-insensitive) to the number they stand for, e.g. ['ground' => 0]
+function optionalNumber(string $name, float $min, float $max, array $aliases = []): ?string {
 	$value = requestParam($name) ;
 	if ($value === '' or $value == 'None') return null ;
+	$alias = strtolower($value) ;
+	if (isset($aliases[$alias])) $value = (string) $aliases[$alias] ;
 	if (! is_numeric($value) or $value < $min or $value > $max) rejectRequest($name) ;
 	return $value ;
 }
@@ -63,14 +66,26 @@ function patternParam(string $name, string $pattern): string {
 	return $value ;
 }
 
+$source = patternParam('source', '/^[A-Za-z0-9._-]{0,32}$/') ;
+// SafeSky identifiers (call sign or beacon id) are free text supplied by a third party: they are never rejected, only
+// reduced to plain alphanumeric characters (SQL is safe anyway as all values are bound). Other sources must be well-formed.
+$isSafeSky = (strcasecmp($source, 'SafeSky') == 0) ;
+
+// Aircraft identifier: hex code or, for gliders, the OGN/FLARM id
+function identifierParam(string $name, string $value, bool $lenient): string {
+	if ($lenient)
+		return substr(preg_replace('/[^A-Za-z0-9]/', '', $value), 0, 12) ;
+	if (! preg_match('/^[A-Za-z0-9]{0,12}$/', $value)) rejectRequest($name) ;
+	return $value ;
+}
+
 $icao24 = requestParam('icao24') ;
 if ($icao24 == 'None') $icao24 = "" ;
-if (! preg_match('/^[A-Za-z0-9]{0,12}$/', $icao24)) rejectRequest('icao24') ; // hex code or, for gliders, the OGN/FLARM id
+$icao24 = identifierParam('icao24', $icao24, $isSafeSky) ;
 if (isset($_REQUEST['tail_number']))
-	$tail_number = str_replace('-', '', requestParam('tail_number')) ;
+	$tail_number = identifierParam('tail_number', str_replace('-', '', requestParam('tail_number')), $isSafeSky) ;
 else
 	$tail_number = $icao24 ;
-if (! preg_match('/^[A-Za-z0-9]{0,12}$/', $tail_number)) rejectRequest('tail_number') ;
 
 $daytime = requestParam('daytime') ; // UTC, strictly 'YYYY-MM-DD HH:MM:SS' and a real date
 $parsedTime = DateTime::createFromFormat('!Y-m-d H:i:s', $daytime) ;
@@ -78,12 +93,11 @@ if ($parsedTime === false or $parsedTime->format('Y-m-d H:i:s') !== $daytime) re
 
 $longitude = requiredCoordinate('longitude', -180, 180) ;
 $latitude = requiredCoordinate('latitude', -90, 90) ;
-$altitude = optionalNumber('altitude', -2000, 100000) ; // feet, -1 is used when unknown
+$altitude = optionalNumber('altitude', -2000, 100000, ['ground' => 0]) ; // feet, -1 is used when unknown, 'ground' (aircraft on the ground) is stored as 0
 $velocity = optionalNumber('velocity', -1, 2000) ; // knots
 $track = optionalNumber('track', -1, 360) ; // degrees
 $sensor = optionalNumber('sensor', 0, 1000) ;
 $squawk = patternParam('squawk', '/^[0-9A-Za-z-]{0,8}$/') ; // '----' when unknown
-$source = patternParam('source', '/^[A-Za-z0-9._-]{0,32}$/') ;
 
 // Run a prepared statement; returns the MySQL error number (0 = success)
 function executePrepared(mysqli $link, string $sql, string $types, array $params): int {
