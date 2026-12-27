@@ -341,6 +341,7 @@ $table_journal = 'rapcs_journal' ;
 $table_local_tracks = 'rapcs_local_tracks' ;
 $table_logbook = 'rapcs_logbook' ;
 $table_membership_fees = 'rapcs_bk_fees' ;
+$table_metar = 'rapcs_metar' ;
 $table_metar_history = 'rapcs_metar_history' ;
 $table_news = 'rapcs_news' ;
 $table_oauth = 'rapcs_oauth' ;
