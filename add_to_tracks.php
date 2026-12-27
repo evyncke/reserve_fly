@@ -1,6 +1,6 @@
 <?php
 /*
-   Copyright 2014-2024 Eric Vyncke
+   Copyright 2014-2026 Eric Vyncke
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -95,7 +95,7 @@ $longitude = requiredCoordinate('longitude', -180, 180) ;
 $latitude = requiredCoordinate('latitude', -90, 90) ;
 $altitude = optionalNumber('altitude', -2000, 100000, ['ground' => 0]) ; // feet, -1 is used when unknown, 'ground' (aircraft on the ground) is stored as 0
 $velocity = optionalNumber('velocity', -1, 2000) ; // knots
-$track = optionalNumber('track', -1, 360) ; // degrees
+$track = optionalNumber('track', -1, $isSafeSky ? 361 : 360) ; // degrees, -1 when unknown; SafeSky may also send 361
 $sensor = optionalNumber('sensor', 0, 1000) ;
 $squawk = patternParam('squawk', '/^[0-9A-Za-z-]{0,8}$/') ; // '----' when unknown
 
