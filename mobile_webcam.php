@@ -39,7 +39,7 @@ require_once 'mobile_header5.php' ;
 <h2 style="display: none;">Webcam #<?=$cam?></h2>
 <figure class="figure position-relative">
     <a href="<?=$webcam_uris[$cam]?>">
-    <img class="figure-img img-fluid" style="width: 80vw;" src="<?=$webcam_uris[$cam]?>" id="webcamImg">
+    <img class="figure-img img-fluid" style="width: auto; max-width: 90vw; height: auto;" src="<?=$webcam_uris[$cam]?>" id="webcamImg">
     </a>
 <?php
 if ($santa_sleigh) { // the clicks go through to the link below
