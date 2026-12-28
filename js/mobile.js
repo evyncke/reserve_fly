@@ -530,22 +530,22 @@ function init() {
 //			{ path: 'mobile_mymap.php?user=all&period=1m&auth=3293a7509955277ae6b674be7898bab9', duration: 15},
 		] ;
 		var thisPath = window.location.pathname.substring(window.location.pathname.lastIndexOf('/')+1) ; // Extract the script name
-		for (var i = 0; i < kioskURIs.length; i++) {
-			var urlParts = kioskURIs[i].path.split('?') ; // TODO not perfect as cam=0 and cam=1 look the same then...
-			if (urlParts[0] == thisPath) { // Ignoring the query string
-				var duration = kioskURIs[i].duration * 1000;
-				i = (i + 1)	 % kioskURIs.length ; // Loop around
-				// Redirect to the page after the specified duration'
-				setTimeout(function () { 
-					if (kioskURIs[i].path.includes('?'))
-						window.location.href = kioskURIs[i].path + '&kiosk' ;
-					else
-						window.location.href = kioskURIs[i].path + '?kiosk' ; 
-				},
-					duration) ;
-				break ;
-			}
+		var currentIndex = kioskURIs.findIndex(function (kioskURI) { 
+			return kioskURI.path.split('?')[0] == thisPath ; // Ignoring the query string. TODO not perfect as cam=0 and cam=1 look the same then...
+		}) ;
+		var duration, nextURI ;
+		if (currentIndex >= 0) {
+			duration = kioskURIs[currentIndex].duration ;
+			nextURI = kioskURIs[(currentIndex + 1) % kioskURIs.length].path ; // Loop around
+		} else { // Current page is not part of the kiosk loop (e.g., commented out above): stay a bit then join the loop at the default page
+			duration = 7 ;
+			nextURI = 'mobile_dept_board.php' ;
 		}
+		// Redirect to the next page after the specified duration
+		setTimeout(function () { 
+				window.location.href = nextURI + (nextURI.includes('?') ? '&kiosk' : '?kiosk') ;
+			},
+			duration * 1000) ;
 	}
 }
 
