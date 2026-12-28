@@ -44,7 +44,7 @@ if ($rallye) {
 			AND ABS(lt_longitude - $apt_longitude) <= $local_longitude_bound * $mult
 		ORDER BY lt_icao24, lt_timestamp" ;
 
-if ($userID == 62) $tracks['sql'] = $sql ;
+if (isset($userId) and ($userId == 62)) $tracks['sql'] = $sql ;
 
 $result = mysqli_query($mysqli_link, $sql) ;
 if (! $result) {

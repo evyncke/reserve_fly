@@ -24,13 +24,13 @@ $local_latitude_bound /= 1.5 ;
 
 $header_postamble = "
 <link rel='stylesheet' href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css' />
-<script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script>
-<script src='https://cdn.jsdelivr.net/npm/leaflet-rotatedmarker@0.2.0/leaflet.rotatedMarker.min.js'></script>
-<script type='text/javascript' src='js/local_flights_no_gl.js'></script>
+<script type='text/javascript' src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script>
+<script type='text/javascript' src='https://cdn.jsdelivr.net/npm/leaflet-rotatedmarker@0.2.0/leaflet.rotatedMarker.min.js'></script>
+<script type='text/javascript' src='js/local_flights_no_gl.js?v=" . filemtime(__DIR__ . '/js/local_flights_no_gl.js') . "'></script>
 " ;
 $body_attributes = "onload=\"init();initLocalFlights($apt_longitude, $local_longitude_bound, $apt_latitude, $local_latitude_bound, $local_altimeter_bound, '$mapbox_token', $zoom_level, 'get_local_tracks.php?mult=0.5');\"" ;
 # HTTP/2 push of some JS scripts via header()
-$additional_preload = '</' . SITE_PATH . '/js/local_flights_no_gl.js>;rel=preload;as=script' ;
+$additional_preload = '</' . SITE_PATH . '/js/local_flights_no_gl.js?v=' . filemtime(__DIR__ . '/js/local_flights_no_gl.js') .'>;rel=preload;as=script' ;
 require_once 'mobile_header5.php' ;
 ?> 
 

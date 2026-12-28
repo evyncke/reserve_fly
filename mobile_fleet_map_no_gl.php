@@ -30,9 +30,9 @@ $zoom_level = 11 ;
 
 $header_postamble = "
 <link rel='stylesheet' href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css' />
-<script src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script>
-<script src='https://cdn.jsdelivr.net/npm/leaflet-rotatedmarker@0.2.0/leaflet.rotatedMarker.min.js'></script>
-<script type='text/javascript' src='js/fleet_map_no_gl.js'></script>
+<script type='text/javascript' src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'></script>
+<script type='text/javascript' src='https://cdn.jsdelivr.net/npm/leaflet-rotatedmarker@0.2.0/leaflet.rotatedMarker.min.js'></script>
+<script type='text/javascript' src='js/fleet_map_no_gl.js?v=" . filemtime(__DIR__ . '/js/fleet_map_no_gl.js') . "'></script>
 " ;
 $body_attributes = "onload=\"init();initFleet($apt_longitude, $apt_latitude, '$mapbox_token', $zoom_level, 'get_tracks.php$latest');\"" ;
 
