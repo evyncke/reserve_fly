@@ -43,11 +43,13 @@ function requestParam(string $name): string {
 
 // Optional numeric parameter within [$min, $max]: '', 'None' => null, other garbage or out of range => rejected
 // $aliases maps accepted non-numeric keywords (case-insensitive) to the number they stand for, e.g. ['ground' => 0]
-function optionalNumber(string $name, float $min, float $max, array $aliases = []): ?string {
+// $nullValues lists numeric sentinels meaning "no value given" (checked before the range), e.g. [-32805] => null
+function optionalNumber(string $name, float $min, float $max, array $aliases = [], array $nullValues = []): ?string {
 	$value = requestParam($name) ;
 	if ($value === '' or $value == 'None') return null ;
 	$alias = strtolower($value) ;
 	if (isset($aliases[$alias])) $value = (string) $aliases[$alias] ;
+	if (is_numeric($value) and in_array((float) $value, $nullValues)) return null ;
 	if (! is_numeric($value) or $value < $min or $value > $max) rejectRequest($name) ;
 	return $value ;
 }
@@ -93,7 +95,7 @@ if ($parsedTime === false or $parsedTime->format('Y-m-d H:i:s') !== $daytime) re
 
 $longitude = requiredCoordinate('longitude', -180, 180) ;
 $latitude = requiredCoordinate('latitude', -90, 90) ;
-$altitude = optionalNumber('altitude', -2000, 100000, ['ground' => 0]) ; // feet, -1 is used when unknown, 'ground' (aircraft on the ground) is stored as 0
+$altitude = optionalNumber('altitude', -2000, 100000, ['ground' => 0], $isSafeSky ? [-32805] : []) ; // feet, -1 is used when unknown, 'ground' (aircraft on the ground) is stored as 0, SafeSky sends -32805 when it has no altitude
 $velocity = optionalNumber('velocity', -1, 2000) ; // knots
 $track = optionalNumber('track', -1, $isSafeSky ? 361 : 360) ; // degrees, -1 when unknown; SafeSky may also send 361
 $sensor = optionalNumber('sensor', 0, 1000) ;
@@ -113,6 +115,10 @@ function executePrepared(mysqli $link, string $sql, string $types, array $params
 		return $e->getCode() ?: -1 ;
 	}
 }
+
+// SafeSky beacons without altitude (sentinel value converted to null above) are ignored: nothing is stored, but this is not an error
+if ($isSafeSky and $altitude === null)
+	exit(0) ;
 
 if (isset($_REQUEST['latest']) and $_REQUEST['latest'] == 'yes') {
 	if ($icao24 === '') rejectRequest('icao24') ; // cannot update an unknown plane
