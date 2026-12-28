@@ -1,2 +1,20 @@
 DirectoryIndex disabled
 Options -Indexes
+
+# Versioned static files: ?v=<filemtime> changes whenever the file changes -> cache for a year, never revalidate
+<IfModule mod_headers.c>
+<If "%{QUERY_STRING} =~ /(^|&)v=[0-9]+(&|$)/ && %{REQUEST_URI} =~ /\.(js|css|png|jpe?g|gif|svg|webp|ico|woff2?)$/i">
+    ExpiresActive Off
+    Header set Cache-Control "public, max-age=31536000, immutable"
+    Header unset Expires
+</If>
+</IfModule>
+
+# 1 day for JS as they keep changing
+<filesMatch ".(js)$">
+	Header set Cache-Control "max-age=86400, public"
+</filesMatch>
+
+ExpiresActive On
+ExpiresByType application/javascript "access plus 1 day"
+ExpiresByType text/javascript "access plus 1 day"
