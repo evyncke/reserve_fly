@@ -48,6 +48,10 @@ if ($cron_log) {
 
 require_once __DIR__ . '/dbi.php' ;
 
+// Cron can only be run locally
+if (isset($_SERVER['REMOTE_ADDR']))
+	journalise($userID, "F", "Cron can only be run locally") ;
+
 // Let's also get some data from Odoo
 require_once __DIR__ . '/odoo.class.php' ;
 
