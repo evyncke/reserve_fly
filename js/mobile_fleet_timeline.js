@@ -200,7 +200,7 @@ const PF = (() => {
       ['#dc3545', 'Réservation maintenance', '<i class="bi bi-wrench"></i>'],
       ['#8796a6', 'Sans vol'],
       ['#36896e', 'Vol enregistré'],
-      ['#8b434a', 'Réservation sans carnet lié'],
+      ['#000', 'Réservation sans carnet lié', '<i class="bi bi-journal-x"></i>', '#fff'],
       ['#276aa6', 'Facture maintenance', '<i class="bi bi-wrench"></i>'],
       ...(view === 'year' ? [] : [
         ['#ffc107', 'Facture fuel', '<i class="bi bi-fuel-pump"></i>', '#000'],
@@ -383,7 +383,7 @@ const PF = (() => {
         };
         marks += '<button type="button" class="pf-mark pf-missing" data-event="' + id + '" title="' + esc(m
           .nombre + ' réservation(s) sans carnet lié') + '" style="left:' + Math.max(.5, Math.min(99.5, pct(
-          day(m.jour) + .5))) + '%"></button>';
+          day(m.jour) + .5))) + '%"><i class="bi bi-journal-x" aria-hidden="true"></i></button>';
       });
       if (finance) {
         // Invoice markers of one aircraft, grouped by invoice date and merged when too close; 'cls' = marker style
@@ -559,8 +559,7 @@ const PF = (() => {
       return;
     } else if (selected.kind === 'missing') {
       el.innerHTML = '<h3>' + esc(selected.avion) + ' · Réservation échue sans carnet lié</h3><p>' + fmt(selected
-          .jour) + ' · ' + selected.nombre + ' réservation(s). Ceci ne prouve pas qu’un vol a eu lieu.</p>' +
-        originalLinks(selected.avion, selected.jour, selected.jour);
+          .jour) + ' · ' + (selected.bookers || []).map(esc).join(', ') + '</p>';
     } else {
       const b = selected.booking,
         from = b ? b.debut.slice(0, 10) : selected.from,

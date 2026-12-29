@@ -73,7 +73,7 @@
   display: grid;
   grid-template-columns: 154px minmax(0, 1fr) 90px 126px 110px 90px 100px;
   gap: 7px;
-  min-height: 77px;
+  min-height: 87px;
   align-items: center;
   border-bottom: 1px solid var(--bs-border-color, #e4e9ef)
 }
@@ -118,7 +118,7 @@
 
 .pf-track {
   position: relative;
-  height: 70px;
+  height: 80px;
   border-radius: 4px;
   background: #edf2f6;
   overflow: hidden
@@ -146,7 +146,7 @@
 }
 
 .pf-fly {
-  top: 52px;
+  top: 60px;
   height: 4px;
   background: #36896e
 }
@@ -191,7 +191,7 @@
 }
 
 .pf-invoice {
-  top: 58px;
+  top: 66px;
   left: 0;
   transform: translateX(-50%);
   height: 12px;
@@ -214,11 +214,17 @@
 
 .pf-missing {
   top: 44px;
-  background: #8b434a;
-  height: 6px;
-  width: 7px;
+  background: #000;
+  height: 14px;
+  width: 16px;
+  line-height: 14px;
   padding: 0;
+  color: #fff; /* White icon on the black background */
   transform: translateX(-50%)
+}
+
+.pf-missing .bi {
+  color: #fff
 }
 
 .pf-bad {

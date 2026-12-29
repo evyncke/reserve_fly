@@ -15,6 +15,25 @@
    limitations under the License.
 
 */
+
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsInstructor */
+/** @var bool $userIsBoardMember */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsStudent */
+/** @var bool $userIsPilot */
+/** @var bool $userIsMechanic */
+/** @var bool $userIsManualManager */
+/** @var bool $userIsFlightManager */
+/** @var bool $userIsFlightPilot */
+/** @var bool $userIsAdministrator */
+/** @var bool $userNoFlight */
+/** @var string $userName  */
+/** @var string $userFullName  */
+/** @var string $favicon */
+
 require_once __DIR__ . '/dbi.php';
 require_once __DIR__ . '/mobile_fleet_timeline_odoo.php';
 header('Content-Type: application/json; charset=utf-8');
@@ -112,12 +131,24 @@ try {
         AND b.r_stop>b.r_start ORDER BY b.r_start,b.r_id",'iss',[BOOKING_MAINTENANCE,$to,$from]);
     foreach ($bookings as &$b) { $b['id']=(int)$b['id'];$b['commentaire']=db2web($b['commentaire']??'')??''; } unset($b);
     // Réservations échues sans entrée liée : indicateur de qualité, pas preuve de vol.
-    $missing=pf_rows($mysqli_link,"SELECT UPPER(p.id) AS avion,DATE(b.r_start) AS jour,COUNT(*) AS nombre
+    $missingRows=pf_rows($mysqli_link,"SELECT UPPER(p.id) AS avion,DATE(b.r_start) AS jour,b.r_id,
+            TRIM(CONCAT(COALESCE(pe.first_name,''),' ',COALESCE(pe.last_name,''))) AS booker
         FROM $table_bookings b JOIN $table_planes p ON p.id=b.r_plane
+        LEFT JOIN $table_person pe ON pe.jom_id=b.r_pilot
         WHERE p.ressource=0 AND p.actif<>0 AND UPPER(p.id)<>'OO-SPP'
         AND b.r_cancel_date IS NULL AND b.r_type<>? AND b.r_start>=? AND b.r_start<? AND b.r_stop<?
         AND NOT EXISTS(SELECT 1 FROM $table_logbook l WHERE l.l_booking=b.r_id)
-        GROUP BY UPPER(p.id),DATE(b.r_start)",'isss',[BOOKING_MAINTENANCE,$from,$to,$now->format('Y-m-d H:i:s')]);
+        ORDER BY b.r_start,b.r_id",'isss',[BOOKING_MAINTENANCE,$from,$to,$now->format('Y-m-d H:i:s')]);
+    // One entry per aircraft and day, with the full names of the bookers
+    $missingByDay=[];
+    foreach ($missingRows as $r) {
+        $key=$r['avion'].'|'.$r['jour'];
+        if (!isset($missingByDay[$key])) $missingByDay[$key]=['avion'=>$r['avion'],'jour'=>$r['jour'],'nombre'=>0,'bookers'=>[]];
+        $missingByDay[$key]['nombre']++;
+        $name=db2web($r['booker'] ?? '') ?? '';
+        $missingByDay[$key]['bookers'][]=$name!==''?$name:'(inconnu)';
+    }
+    $missing=array_values($missingByDay);
     $days=pf_day_rows($mysqli_link,$table_logbook,$table_planes,$year);
     $refYear=2026; $reference=$year===$refYear?$days:pf_day_rows($mysqli_link,$table_logbook,$table_planes,$refYear);
     $flux=array_fill(0,12,0);
@@ -129,3 +160,4 @@ try {
     error_log('Fleet timeline: '.$e->getMessage());
     pf_response(500,['error'=>'Lecture impossible. Consultez le journal PHP (responsable technique).']);
 }
+?>

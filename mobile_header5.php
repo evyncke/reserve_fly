@@ -32,6 +32,7 @@
 /** @var bool $userNoFlight */
 /** @var string $userName  */
 /** @var string $userFullName  */
+/** @var string $favicon */
 
 ob_start("ob_gzhandler");
 
