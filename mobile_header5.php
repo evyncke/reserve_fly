@@ -16,11 +16,28 @@
 
 */
 
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsInstructor */
+/** @var bool $userIsBoardMember */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsStudent */
+/** @var bool $userIsPilot */
+/** @var bool $userIsMechanic */
+/** @var bool $userIsManualManager */
+/** @var bool $userIsFlightManager */
+/** @var bool $userIsFlightPilot */
+/** @var bool $userIsAdministrator */
+/** @var bool $userNoFlight */
+/** @var string $userName  */
+/** @var string $userFullName  */
+
 ob_start("ob_gzhandler");
 
 // Cache-busting: '?v=<file modification time>' so that browsers always load the current version
 // The very same URL must be used in the preload header and in the HTML element, else the preload is wasted
-function header_asset_version($relativePath) {
+function header_asset_version(string $relativePath): string {
   $mtime = @filemtime(__DIR__ . '/' . $relativePath) ;
   return $mtime ? '?v=' . $mtime : '' ;
 }
