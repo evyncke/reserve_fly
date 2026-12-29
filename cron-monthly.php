@@ -16,6 +16,23 @@
 
 */
 
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsInstructor */
+/** @var bool $userIsBoardMember */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsStudent */
+/** @var bool $userIsPilot */
+/** @var bool $userIsMechanic */
+/** @var bool $userIsManualManager */
+/** @var bool $userIsFlightManager */
+/** @var bool $userIsFlightPilot */
+/** @var bool $userIsAdministrator */
+/** @var bool $userNoFlight */
+/** @var string $userName  */
+/** @var string $userFullName  */
+
 // TODO: every month, if no connection in the last month & if pilot/student/instructor => send reminder about the userid
 // TODO: every month, send email about maintenance of the plane + inactive planes
 // TODO: every month, statistics on WE ?
@@ -43,7 +60,7 @@ require_once __DIR__ . '/dbi.php' ;
 
 // Cron can only be run locally
 if (isset($_SERVER['REMOTE_ADDR']))
-	journalise($userID, "F", "Cron can only be run locally") ;
+	journalise($userId, "F", "Cron can only be run locally") ;
 
 // SMTP email debuging & optimization
 //$smtp_info['debug'] = True;
@@ -79,7 +96,7 @@ print(date('Y-m-d H:i:s').": preparing lists of plane bookings & logbook entries
 
 $email_body = "<p>Voici la liste mensuelle des diverses r&eacute;servations des avions du " . SITE_SHORT_NAME . ".</p>" ;
 
-function print_plane_table($title, $sql, $columns) {
+function print_plane_table(string $title, string $sql, array $columns): void {
 	global $email_body, $mysqli_link ;
 
 	$email_body .= "<h2>$title</h2>\n<table border='1'><tr>" ;
@@ -246,9 +263,9 @@ foreach ($all_rows as $row) {
 	}
 	$email_header .= "X-Comment: joomla user ID is $row[jom_id]\r\n" ;
 	if ($test_mode)
-		smtp_mail("eric.vyncke@ulg.ac.be", substr($email_subject, 9), $email_message, "Content-Type: text/html; charset=\"UTF-8\"\r\n") ;
+		smtp_mail("eric.vyncke@uliege.be", substr($email_subject, 9), $email_message, "Content-Type: text/html; charset=\"UTF-8\"\r\n") ;
 	else
-		@smtp_mail($email_recipients, substr($email_subject, 9), $email_message, $email_header) ;
+		@smtp_mail($email_recipients . ',eric.vyncke@uliege.be', substr($email_subject, 9), $email_message, $email_header) ;
 	$email_count ++ ;
 }
 mysqli_free_result($result) ;
@@ -270,7 +287,7 @@ print(date('Y-m-d H:i:s').": preparing lists of pilots/students/members.\n") ;
 
 $email_body = "<p>Voici la liste mensuelle des divers utilisateurs du site " . SITE_SHORT_NAME . ".</p>" ;
 
-function print_table($title, $sql) {
+function print_table(string $title, string $sql): void {
 	global $email_body, $mysqli_link ;
 
 	$email_body .= "<h2>$title</h2>\n<table border='1'><tr><th>Username</th><th>Nom</th><th>Email</th></tr>\n" ;
