@@ -373,12 +373,14 @@ class Flight {
         global $mysqli_link, $userId, $table_dto_flight ;
 
         $remark = web2db(mysqli_real_escape_string($mysqli_link, $this->remark)) ;
+        $flightType = mysqli_real_escape_string($mysqli_link, $this->flightType) ;
+        $sessionGrade = mysqli_real_escape_string($mysqli_link, $this->sessionGrade) ;
 
         if ($this->id) { // Already in the DB, let's update it
             mysqli_query($mysqli_link, "UPDATE $table_dto_flight 
-                SET df_remark = '$remark', df_type = '$this->flightType',
+                SET df_remark = '$remark', df_type = '$flightType',
                     df_flight_log = $this->flightLog, df_student = $this->student,
-                    df_session_grade = '$this->sessionGrade',
+                    df_session_grade = '$sessionGrade',
                     df_who = $userId, df_when = CURRENT_TIMESTAMP()
                 WHERE df_id = $this->id")
                 or journalise($userId, "F", "Cannot update flight $this->id: " . mysqli_error($mysqli_link)) ;
@@ -394,8 +396,8 @@ class Flight {
                 $this->flightId = 1 + $row['last_id'] ;
             mysqli_query($mysqli_link, "INSERT INTO $table_dto_flight(df_remark, df_type, df_flight_log, df_student, df_student_flight, df_session_grade, 
                     df_who, df_when)
-                VALUES('$remark', '$this->flightType',
-                    $this->flightLog, $this->student, $this->flightId, '$this->sessionGrade',
+                VALUES('$remark', '$flightType',
+                    $this->flightLog, $this->student, $this->flightId, '$sessionGrade',
                     $userId, CURRENT_TIMESTAMP())")
                 or journalise($userId, "F", "Cannot insert new flight: " . mysqli_error($mysqli_link)) ;
         }
@@ -571,6 +573,8 @@ class StudentExercice {
     function getByFlightExercice($flightId, $exerciceId) {
         global $mysqli_link, $table_dto_student_exercice, $table_dto_flight, $table_dto_exercice, $userId ;
 
+        $flightId = (int) $flightId ;
+        $exerciceId = mysqli_real_escape_string($mysqli_link, $exerciceId) ;
         $result = mysqli_query($mysqli_link, "SELECT *, dse_grade AS grade
                 FROM $table_dto_student_exercice 
                     JOIN $table_dto_flight ON dse_flight=df_id
@@ -683,6 +687,7 @@ class StudentDocument {
     function getByHashedFilename($f) {
         global $mysqli_link, $table_dto_attachment, $table_person, $userId ;
 
+        $f = mysqli_real_escape_string($mysqli_link, $f) ;
         $sql = "SELECT *
                 FROM $table_dto_attachment 
                     JOIN $table_person ON jom_id = da_who

@@ -16,6 +16,12 @@
 
 */
 
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsInstructor */
+/** @var bool $userIsBoardMember */
+
 // TODO remove weather items per David Gaspard's request
 
 require_once "dbi.php" ;
@@ -38,7 +44,7 @@ if (isset($_REQUEST['flight']))
             journalise($userId, "F", "Vous devez être administrateur, instructeur, ou être l'élève pour voir cette page.") ;
         $flights = new Flights($_REQUEST['student']) ;
     } else if (is_numeric($_REQUEST['flight']) and $_REQUEST['flight'] != '') {
-        $flight_id = $_REQUEST['flight'] ;
+        $flight_id = (int) $_REQUEST['flight'] ;
         $flight = new Flight() ;
         $flight->getById($flight_id) ;
         if (! $flight->id) {
@@ -61,15 +67,15 @@ else
 // Check if header data needs to be updated
 if ($action == 'header') {
     $flight->remark = $_REQUEST['remark'] ;
-    $flight->flightType = $_REQUEST['type'] ;
-    $flight->sessionGrade = $_REQUEST['grading'] ;
+    $flight->flightType = cleanInput($_REQUEST['type'] ?? '') ;
+    $flight->sessionGrade = cleanInput($_REQUEST['grading'] ?? '') ;
     $flight->save() ;
     journalise($userId, "I", "Flight #$flight_id for $flight->studentLastName updated.") ;
 } else if ($action == 'exercice') {
     if (!isset($_REQUEST['exercice']))
         journalise($userId, "F", "Missing parameter exercice") ;
     $exercice = new StudentExercice() ;
-    $exercice->getByFlightExercice($flight_id, $_REQUEST['exercice']) ;
+    $exercice->getByFlightExercice($flight_id, cleanInput($_REQUEST['exercice'])) ;
     // apply changes
     if (!isset($_REQUEST['grade']))
         journalise($userId, "F", "Missing parameter grade") ;

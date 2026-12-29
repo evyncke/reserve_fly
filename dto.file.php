@@ -16,12 +16,18 @@
 
 */
 
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsInstructor */
+/** @var bool $userIsBoardMember */
+
 require_once "dbi.php" ;
 MustBeLoggedIn() ;
 require_once 'dto.class.php' ;
 
 if (isset($_REQUEST['file']) and $_REQUEST['file'] != '') {
-    $hashed_filename = $_REQUEST['file'] ;
+    $hashed_filename = cleanInput($_REQUEST['file']) ;
     $file = new StudentDocument() ;
     $file->getByHashedFilename($hashed_filename) ;
     if (!$file->id)
