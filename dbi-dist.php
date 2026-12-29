@@ -23,10 +23,10 @@ DEFINE('SITE_HOST', 'www.example.org') ;
 
 */
 
-	$db_name = 'name' ;
-	$db_user = 'user' ;
-	$db_password = 'password' ;
-	$db_host = 'host' ;
+	DEFINE('DB_NAME', 'name') ;
+	DEFINE('DB_USER', 'user') ;
+	DEFINE('DB_PASSWORD', 'password') ;
+	DEFINE('DB_HOST', 'host') ;
 	$joomla_session = true ;
 	$joomla_connection_page = "https://www.example.org/index.php/fr/" ;
 	$convertToUtf8 = false ;
@@ -263,9 +263,9 @@ $zenith = 90.5 ;
 
 // Some common initializations
 
-$mysqli_link = mysqli_connect($db_host, $db_user, $db_password) ;
+$mysqli_link = mysqli_connect(DB_HOST, DB_USER, DB_PASSWORD) ;
 if (! $mysqli_link) die("Impossible de se connecter a MySQL:" . mysqli_connect_error()) ;
-if (! mysqli_select_db($mysqli_link, $db_name)) die("Impossible d'ouvrir la base de donnees:" . mysqli_error($mysqli_link)) ;
+if (! mysqli_select_db($mysqli_link, DB_NAME)) die("Impossible d'ouvrir la base de donnees:" . mysqli_error($mysqli_link)) ;
 
 // Do we need to redirect to the membership renewal page ?
 $membership_year = date('Y') ;
@@ -327,14 +327,14 @@ function getClientAddress() {
 
 // $message must be UTF-8
 function journalise($userId, $severity, $message) {
-	global $table_journal, $mysqli_link, $db_host, $db_user, $db_password, $db_name ;
+	global $table_journal, $mysqli_link ;
 	
 	if ($table_journal == '') $table_journal = 'rapcs_journal' ;
 
 	if (! is_resource($mysqli_link)) { // Naive ? attempt to reconnect in case of lost connection...
-		$mysqli_link = mysqli_connect($db_host, $db_user, $db_password) ;
+		$mysqli_link = mysqli_connect(DB_HOST, DB_USER, DB_PASSWORD) ;
 		if (! $mysqli_link) die("Impossible de se connecter a MySQL: " . mysqli_connect_error()) ;
-		if (! mysqli_select_db($mysqli_link, $db_name)) die("Impossible d'ouvrir la base de donnees: " . mysqli_error($mysqli_link)) ;
+		if (! mysqli_select_db($mysqli_link, DB_NAME)) die("Impossible d'ouvrir la base de donnees: " . mysqli_error($mysqli_link)) ;
 	}
 	
 	$remote_address = mysqli_real_escape_string($mysqli_link, getClientAddress()) ; // Already validated as an IP address, escaped as defense in depth

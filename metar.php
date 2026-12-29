@@ -16,6 +16,9 @@
 
 */
 
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+
 // Should we play with: http://aviationweather.gov/adds/dataserver_current/httpparam?datasource=metars&requestType=retrieve&format=xml&mostRecentForEachStation=constraint&hoursBeforeNow=1.25&stationString=EBBR
 
 require_once 'dbi.php' ; // Mainly to have access to $default_metar_station and $table_metar ...
@@ -54,7 +57,7 @@ else if ($metar_station == $default_metar_station)
 	$metar_altitude = $default_metar_altitude ;
 else {
 	$sql_result = mysqli_query($mysqli_link, "select * from $table_metar where m_station = '$metar_station'") 
-		or die("Cannot retrieve altitude (user=$db_user, host=$db_host): " . mysqli_error($mysqli_link));
+		or die("Cannot retrieve altitude: " . mysqli_error($mysqli_link));
 	if ($sql_result) {
 		$row = mysqli_fetch_array($sql_result) ;
 		if ($row) {

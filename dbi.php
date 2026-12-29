@@ -68,9 +68,9 @@ require_once('auth.php') ;
 // Some common initializations
 
 global $mysqli_link ; // Ensure to be global even if file was included in a function (like with Wordpress)
-$mysqli_link = mysqli_connect($db_host, $db_user, $db_password) ; 
+$mysqli_link = mysqli_connect(DB_HOST, DB_USER, DB_PASSWORD) ; 
 if (! $mysqli_link) die("Impossible de se connecter a MySQL:" . mysqli_connect_error()) ;
-if (! mysqli_select_db($mysqli_link, $db_name)) die("Impossible d'ouvrir la base de donnees:" . mysqli_error($mysqli_link)) ;
+if (! mysqli_select_db($mysqli_link, DB_NAME)) die("Impossible d'ouvrir la base de donnees:" . mysqli_error($mysqli_link)) ;
 // Trying to restore the right character set after PHP upgrade from 8.1 to 8.4
 // Eric Vyncke 2025-01-08
 $mysqli_link->set_charset('utf8mb4') ;
@@ -479,15 +479,15 @@ function getClientAddress(): string {
 
 // $message must be UTF-8
 function journalise(int $userId, string $severity, string $message) {
-	global $table_journal, $mysqli_link, $db_host, $db_user, $db_password, $db_name ;
+	global $table_journal, $mysqli_link ;
 	
 	if ($table_journal == '') $table_journal = 'rapcs_journal' ;
 
 	if (! ($mysqli_link instanceof mysqli)) { // Naive ? attempt to reconnect in case of lost connection... or Wordpress wpcode 'non-global'
 		require __DIR__ . '/auth.php' ; // Not require_once: it may have been loaded in another function scope, leaving the globals ($db_*) unset
-		$mysqli_link = mysqli_connect($db_host, $db_user, $db_password) ;
+		$mysqli_link = mysqli_connect(DB_HOST, DB_USER, DB_PASSWORD) ;
 		if (! $mysqli_link) die("Impossible de se connecter a MySQL: " . mysqli_connect_error()) ;
-		if (! mysqli_select_db($mysqli_link, $db_name)) die("Impossible d'ouvrir la base de donnees: " . mysqli_error($mysqli_link)) ;
+		if (! mysqli_select_db($mysqli_link, DB_NAME)) die("Impossible d'ouvrir la base de donnees: " . mysqli_error($mysqli_link)) ;
 	}
 	
 	$remote_address = mysqli_real_escape_string($mysqli_link, getClientAddress()) ; // Already validated as an IP address, escaped as defense in depth

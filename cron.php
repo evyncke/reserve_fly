@@ -341,18 +341,18 @@ while ($row = mysqli_fetch_array($result)) {
 	$engine_reminders ++ ;
 	print(date('Y-m-d H:i:s').": after flight engine reminder(s) (after flight) sent by email to $email_recipients.\n") ;
 	if (! is_resource($mysqli_link)) { // Naive ? attempt to reconnect in case of lost connection...
-		$mysqli_link = mysqli_connect($db_host, $db_user, $db_password) ;
+		$mysqli_link = mysqli_connect(DB_HOST, DB_USER, DB_PASSWORD) ;
 		if (! $mysqli_link) die("Impossible de se connecter a MySQL:" . mysqli_connect_error()) ;
-		if (! mysqli_select_db($mysqli_link, $db_name)) die("Impossible d'ouvrir la base de donnees:" . mysqli_error($mysqli_link)) ;
+		if (! mysqli_select_db($mysqli_link, DB_NAME)) die("Impossible d'ouvrir la base de donnees:" . mysqli_error($mysqli_link)) ;
 	}
 }
 print(date('Y-m-d H:i:s').": total of $engine_reminders engine reminders (after flight) sent.\n") ;
 }
 
 if (! is_resource($mysqli_link)) { // Naive ? attempt to reconnect in case of lost connection...
-		$mysqli_link = mysqli_connect($db_host, $db_user, $db_password) ;
+		$mysqli_link = mysqli_connect(DB_HOST, DB_USER, DB_PASSWORD) ;
 		if (! $mysqli_link) die("Impossible de se connecter a MySQL:" . mysqli_connect_error()) ;
-		if (! mysqli_select_db($mysqli_link, $db_name)) die("Impossible d'ouvrir la base de donnees:" . mysqli_error($mysqli_link)) ;}
+		if (! mysqli_select_db($mysqli_link, DB_NAME)) die("Impossible d'ouvrir la base de donnees:" . mysqli_error($mysqli_link)) ;}
 // Vérifier si tous les pilotes/élèves/membres ont bel et bien une entrée dans la table $table_person (ex OpenFlyers)
 // Ajouter/enlever si nécessaire
 print(date('Y-m-d H:i:s').": checking entries in $table_person.\n") ;
@@ -804,7 +804,7 @@ $load = sys_getloadavg();
 // TODO also use http://php.net/manual/fr/function.getrusage.php
 
 $result = mysqli_query($mysqli_link, "SELECT round(SUM(data_length + index_length) / 1024 / 1024, 0) 
-	FROM information_schema.tables where table_schema = '$db_name';") 
+	FROM information_schema.tables where table_schema = '" . DB_NAME . "';") 
 	or journalise($userId, "E", "Cannot get DB size: " . mysqli_error($mysqli_link)) ;
 $row = mysqli_fetch_row($result) ;
 $db_size = $row[0] ;

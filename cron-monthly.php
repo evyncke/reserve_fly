@@ -182,9 +182,9 @@ if (strpos($actions, 'b') !== FALSE or strpos($actions, 'l') !== FALSE or strpos
 		@smtp_mail($email_recipients, "Statistiques sur l'utilisation des avions", $email_body, $email_header) ;
 
 	mysqli_close($mysqli_link) ; // Sometimes OVH times out ...
-	$mysqli_link = mysqli_connect($db_host, $db_user, $db_password) ;
+	$mysqli_link = mysqli_connect(DB_HOST, DB_USER, DB_PASSWORD) ;
 	if (! $mysqli_link) die("Impossible de se connecter a MySQL:" . mysqli_connect_error()) ;
-	if (! mysqli_select_db($mysqli_link, $db_name)) die("Impossible d'ouvrir la base de donnees:" . mysqli_error($mysqli_link)) ;
+	if (! mysqli_select_db($mysqli_link, DB_NAME)) die("Impossible d'ouvrir la base de donnees:" . mysqli_error($mysqli_link)) ;
 
 	journalise(0, 'I', "Cron-monthly: statistics email sent") ;
 }
@@ -271,17 +271,17 @@ foreach ($all_rows as $row) {
 mysqli_free_result($result) ;
 print(date('Y-m-d H:i:s').": End of profile checks.\n") ;
 mysqli_close($mysqli_link) ; // Sometimes OVH times out ...
-$mysqli_link = mysqli_connect($db_host, $db_user, $db_password) ;
+$mysqli_link = mysqli_connect(DB_HOST, DB_USER, DB_PASSWORD) ;
 if (! $mysqli_link) die("Impossible de se connecter a MySQL:" . mysqli_connect_error()) ;
-if (! mysqli_select_db($mysqli_link, $db_name)) die("Impossible d'ouvrir la base de donnees:" . mysqli_error($mysqli_link)) ;
+if (! mysqli_select_db($mysqli_link, DB_NAME)) die("Impossible d'ouvrir la base de donnees:" . mysqli_error($mysqli_link)) ;
 journalise(0, 'I', "Cron-monthly: $email_count email reminders for missing profiles sent.") ;
 }
 
 if (strpos($actions, 'e') !== FALSE) {
 mysqli_close($mysqli_link) ; // Sometimes OVH times out ...
-$mysqli_link = mysqli_connect($db_host, $db_user, $db_password) ;
+$mysqli_link = mysqli_connect(DB_HOST, DB_USER, DB_PASSWORD) ;
 if (! $mysqli_link) die("Impossible de se connecter a MySQL:" . mysqli_connect_error()) ;
-if (! mysqli_select_db($mysqli_link, $db_name)) die("Impossible d'ouvrir la base de donnees:" . mysqli_error($mysqli_link)) ;
+if (! mysqli_select_db($mysqli_link, DB_NAME)) die("Impossible d'ouvrir la base de donnees:" . mysqli_error($mysqli_link)) ;
 
 print(date('Y-m-d H:i:s').": preparing lists of pilots/students/members.\n") ;
 
@@ -397,9 +397,9 @@ if ($test_mode) {
 } else
 	smtp_mail($email_recipients, "Listes diverses", $email_body, $email_header) ;
 mysqli_close($mysqli_link) ; // Sometimes OVH times out ...
-$mysqli_link = mysqli_connect($db_host, $db_user, $db_password) ;
+$mysqli_link = mysqli_connect(DB_HOST, DB_USER, DB_PASSWORD) ;
 if (! $mysqli_link) die("Impossible de se connecter a MySQL:" . mysqli_connect_error()) ;
-if (! mysqli_select_db($mysqli_link, $db_name)) die("Impossible d'ouvrir la base de donnees:" . mysqli_error($mysqli_link)) ;
+if (! mysqli_select_db($mysqli_link, DB_NAME)) die("Impossible d'ouvrir la base de donnees:" . mysqli_error($mysqli_link)) ;
 journalise(0, "I", "Cron-monthly: misc lists sent") ;
 } // End of actions e
 
