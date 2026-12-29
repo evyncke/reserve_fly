@@ -15,18 +15,33 @@
    limitations under the License.
 
 */
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsInstructor */
+/** @var bool $userIsBoardMember */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsStudent */
+/** @var bool $userIsPilot */
+/** @var bool $userIsMechanic */
+/** @var bool $userIsManualManager */
+/** @var bool $userIsFlightManager */
+/** @var bool $userIsFlightPilot */
+/** @var bool $userIsAdministrator */
+/** @var bool $userNoFlight */
+/** @var string $userName  */
+/** @var string $userFullName  */
 
 // TODO
 // - add first and last name
 // - ensure consistency of email in rapcs_person and jom_user
 require_once "dbi.php" ;
+MustBeLoggedIn() ;   // redirects guests ($userId == 0) to the login page
 
 if (isset($_REQUEST['id']) and $_REQUEST['id'] != '') {
-	$displayed_id = $_REQUEST['id'] ;
+	$displayed_id = filter_var($_REQUEST['id'] ?? '', FILTER_VALIDATE_INT) ;
 	if (! is_numeric($displayed_id)) die("Numero d'utilisateur invalide: $displayed_id") ;
 } else die("Unknown ID") ;
-
-if ($userId < 0 or $userId == '') die("Vous devez être connecté") ;
 
 // Fetch all information about the user
 $result = mysqli_query($mysqli_link, "select *,u.username as username,u.email as email
@@ -34,6 +49,10 @@ $result = mysqli_query($mysqli_link, "select *,u.username as username,u.email as
 	where u.id = $displayed_id") 
 	or journalise(0, "F", "Erreur interne: " . mysqli_error($mysqli_link)) ;
 $me = mysqli_fetch_array($result) ;
+if (!$me) { 
+	http_response_code(404) ; 
+	journalise($userId, "F", "Membre #$displayed_id inconnu") ; 
+}
 $name_db = $me['name'] ;
 $me['name'] = db2web($me['name']) ; 
 $me['first_name'] = db2web($me['first_name']) ; 
@@ -78,9 +97,9 @@ if (isset($_REQUEST['qr']) and $_REQUEST['qr'] != '') {
 <body>
 <h2>Contact QR-code pour <?=$me['first_name'] . ' ' . $me['last_name']?></h2>
 <?php
-	print("<img src=\"qr-code.php?chs=300x300&chl=" . urlencode($s) . "\">
-	</html>
-	</body>") ;
+	print("<img src=\"qr-code.php?chs=300x300&chl=" . urlencode($s) . "\" alt=\"QR-c>
+	</body>
+	</html>") ;
 	journalise($userId, 'I', "QR-code for $me[name] displayed") ;
 } else {
 		header("Content-Type: text/vcard;charset=UTF-8") ;
