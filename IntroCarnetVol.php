@@ -107,7 +107,7 @@ if (isset($_REQUEST['id']) and $_REQUEST['id'] != '') {
 	}
 }
 else if (isset($_REQUEST['cdv_bookingid']) and $_REQUEST['cdv_bookingid'] != '') {
-	$bookingid=$_REQUEST['cdv_bookingid'];
+	$bookingid= (int) $_REQUEST['cdv_bookingid'];
 	print("var default_auth='';\n");	
 } else {
 	$bookingid = 0 ;
@@ -290,7 +290,7 @@ print('</table>');
 //-----------------------------------------------------------------------------------------------------
 
 if (isset($_REQUEST['audit_time']) and $_REQUEST['audit_time'] != '') {
-	$logid=$_REQUEST['logid'];
+	$logid=(int) $_REQUEST['logid'];
 	
 	// Remove a DTO flight associated to this logid
 	//print("before RemoveDTOFlight: logid=$logid</br>");
@@ -405,52 +405,65 @@ if($bookingid) {
 $numeroVol="";
 if (isset($_REQUEST['action']) and $_REQUEST['action'] != '') {
 	// TODO sanitize all fields to prevent SQL injection
-	$cdv_bookingid=$_REQUEST['cdv_bookingid'];
-	$cdv_logbookid=$_REQUEST['cdv_logbookid'];
-	$cdv_flightreferenceid=$_REQUEST['cdv_flightreferenceid'];
-	$cdv_segment=$_REQUEST['cdv_segment_count'];
-	$cdv_aircraft=$_REQUEST['cdv_aircraft'];
-	$cdv_aircraft_model=$_REQUEST['cdv_aircraft_model'];
+	$cdv_bookingid=cleanInput($_REQUEST['cdv_bookingid']);
+	$cdv_logbookid=cleanInput($_REQUEST['cdv_logbookid']);
+	$cdv_flightreferenceid=cleanInput($_REQUEST['cdv_flightreferenceid']);
+	$cdv_segment=cleanInput($_REQUEST['cdv_segment_count']);
+	$cdv_aircraft=cleanInput($_REQUEST['cdv_aircraft']);
+	$cdv_aircraft_model=cleanInput($_REQUEST['cdv_aircraft_model']);
 
-	$cdv_flight_date=$_REQUEST['cdv_flight_date'];
-	$cdv_pilot_name=$_REQUEST['cdv_pilot_name'];
-	$cdv_pilot_function=$_REQUEST['cdv_pilot_function'];
+	$cdv_flight_date=cleanInput($_REQUEST['cdv_flight_date']);
+	$cdv_pilot_name=cleanInput($_REQUEST['cdv_pilot_name']);
+	$cdv_pilot_function=cleanInput($_REQUEST['cdv_pilot_function']);
     $cdv_flight_instructor="";
     if(isset($_REQUEST['cdv_flight_instructor'])) {
-	    $cdv_flight_instructor=$_REQUEST['cdv_flight_instructor'];
+	    $cdv_flight_instructor=cleanInput($_REQUEST['cdv_flight_instructor']);
     }
-	$cdv_departure_airport=$_REQUEST['cdv_departure_airport'];
-	$cdv_arrival_airport=$_REQUEST['cdv_arrival_airport'];
-	$cdv_heure_depart=$_REQUEST['cdv_heure_depart'];
-	$cdv_heure_arrivee=$_REQUEST['cdv_heure_arrivee'];
-	$cdv_duree=$_REQUEST['cdv_duree'];
-	$cdv_compteur_depart=$_REQUEST['cdv_compteur_depart'];
-	$cdv_compteur_arrivee=$_REQUEST['cdv_compteur_arrivee'];
-	$cdv_compteur_duree=$_REQUEST['cdv_compteur_duree'];
-	$cdv_compteur_vol_depart=$_REQUEST['cdv_compteur_vol_depart'];
-	$cdv_compteur_vol_arrivee=$_REQUEST['cdv_compteur_vol_arrivee'];
-	$cdv_compteur_vol_duree=$_REQUEST['cdv_compteur_vol_duree'];
-	$cdv_nombre_atterrissage=$_REQUEST['cdv_nombre_atterrissage'];
-	$cdv_nombre_crew=$_REQUEST['cdv_nombre_crew'];
-	$cdv_nombre_passager=$_REQUEST['cdv_nombre_passager'];
-	$cdv_nature_vol=$_REQUEST['cdv_nature_vol'];
-	$cdv_frais_CP=$_REQUEST['cdv_frais_CP'];
-	$cdv_frais_CP_type=$_REQUEST['cdv_frais_CP_type'];
-	$cdv_frais_numero_vol=$_REQUEST['cdv_frais_numero_vol'];
+	$cdv_departure_airport=cleanInput($_REQUEST['cdv_departure_airport']);
+	$cdv_arrival_airport=cleanInput($_REQUEST['cdv_arrival_airport']);
+	$cdv_heure_depart=cleanInput($_REQUEST['cdv_heure_depart']);
+	$cdv_heure_arrivee=cleanInput($_REQUEST['cdv_heure_arrivee']);
+	$cdv_duree=cleanInput($_REQUEST['cdv_duree']);
+	$cdv_compteur_depart=cleanInput($_REQUEST['cdv_compteur_depart']);
+	$cdv_compteur_arrivee=cleanInput($_REQUEST['cdv_compteur_arrivee']);
+	$cdv_compteur_duree=cleanInput($_REQUEST['cdv_compteur_duree']);
+	$cdv_compteur_vol_depart=cleanInput($_REQUEST['cdv_compteur_vol_depart']);
+	$cdv_compteur_vol_arrivee=cleanInput($_REQUEST['cdv_compteur_vol_arrivee']);
+	$cdv_compteur_vol_duree=cleanInput($_REQUEST['cdv_compteur_vol_duree']);
+	$cdv_nombre_atterrissage=cleanInput($_REQUEST['cdv_nombre_atterrissage']);
+	$cdv_nombre_crew=cleanInput($_REQUEST['cdv_nombre_crew']);
+	$cdv_nombre_passager=cleanInput($_REQUEST['cdv_nombre_passager']);
+	$cdv_nature_vol=cleanInput($_REQUEST['cdv_nature_vol']);
+	$cdv_frais_CP=cleanInput($_REQUEST['cdv_frais_CP']);
+	$cdv_frais_CP_type=cleanInput($_REQUEST['cdv_frais_CP_type']);
+	$cdv_frais_numero_vol=cleanInput($_REQUEST['cdv_frais_numero_vol']);
     $cdv_frais_CP_PAX="";
     if(isset($_REQUEST['cdv_frais_CP_PAX'])) {
-	    $cdv_frais_CP_PAX=$_REQUEST['cdv_frais_CP_PAX'];
+	    $cdv_frais_CP_PAX=cleanInput($_REQUEST['cdv_frais_CP_PAX']);
     }
-	$cdv_frais_remarque=$_REQUEST['cdv_frais_remarque'];
-	$cdv_frais_DC=$_REQUEST['cdv_frais_DC'];
-	$cdv_ATL_level=$_REQUEST['cdv_ATL_level'];
-	$cdv_ATL_description=$_REQUEST['cdv_ATL_description']; 
-	$cdv_huile_quantity=$_REQUEST['cdv_huile_quantity']; 	
-	$cdv_qrcode_montant_total_pilote=$_REQUEST['cdv_qrcode_montant_total_pilote'];
-	$cdv_qrcode_communication_pilote=$_REQUEST['cdv_qrcode_communication_pilote'];
+	$cdv_frais_remarque=cleanInput($_REQUEST['cdv_frais_remarque']);
+	$cdv_frais_DC=cleanInput($_REQUEST['cdv_frais_DC']);
+	$cdv_ATL_level=cleanInput($_REQUEST['cdv_ATL_level']);
+	$cdv_ATL_description=cleanInput($_REQUEST['cdv_ATL_description']); 
+	$cdv_huile_quantity=cleanInput($_REQUEST['cdv_huile_quantity']); 	
+	$cdv_qrcode_montant_total_pilote=cleanInput($_REQUEST['cdv_qrcode_montant_total_pilote']);
+	$cdv_qrcode_communication_pilote=cleanInput($_REQUEST['cdv_qrcode_communication_pilote']);
+	// Prevent SQL injection: integers are cast (an empty value stays empty), numeric-like values
+	// (counters, times, date) keep only their legitimate characters, free text is escaped
+	foreach (array('cdv_bookingid', 'cdv_logbookid', 'cdv_flightreferenceid', 'cdv_segment', 'cdv_pilot_name', 'cdv_flight_instructor',
+			'cdv_nombre_atterrissage', 'cdv_nombre_crew', 'cdv_nombre_passager', 'cdv_frais_CP_type') as $cdv_name)
+		if ($$cdv_name !== '') $$cdv_name = (int) $$cdv_name ;
+	foreach (array('cdv_flight_date', 'cdv_heure_depart', 'cdv_heure_arrivee', 'cdv_duree', 'cdv_compteur_depart', 'cdv_compteur_arrivee',
+			'cdv_compteur_duree', 'cdv_compteur_vol_depart', 'cdv_compteur_vol_arrivee', 'cdv_compteur_vol_duree',
+			'cdv_huile_quantity', 'cdv_qrcode_montant_total_pilote') as $cdv_name)
+		$$cdv_name = preg_replace('/[^0-9.,:\- ]/', '', $$cdv_name) ;
+	foreach (array('cdv_aircraft', 'cdv_aircraft_model', 'cdv_pilot_function', 'cdv_departure_airport', 'cdv_arrival_airport',
+			'cdv_nature_vol', 'cdv_frais_CP', 'cdv_frais_numero_vol', 'cdv_frais_remarque', 'cdv_frais_DC') as $cdv_name)
+		$$cdv_name = mysqli_real_escape_string($mysqli_link, $$cdv_name) ;
+	// cdv_ATL_level and cdv_ATL_description are escaped by the Incident class, cdv_frais_CP_PAX is not used in SQL
 	print("<script>\n");
-	print("var default_qrcode_communication_pilote=\"$cdv_qrcode_communication_pilote\";\n");
-	print("var default_fqrcode_montant_total_pilote=$cdv_qrcode_montant_total_pilote;\n");	
+	print("var default_qrcode_communication_pilote=\"" . cleanHTML($cdv_qrcode_communication_pilote) . "\";\n");
+	print("var default_fqrcode_montant_total_pilote=" . (float) str_replace(',', '.', $cdv_qrcode_montant_total_pilote) . ";\n");	
 	print("</script>\n");
 	
     $planeId=$cdv_aircraft;
@@ -503,7 +516,7 @@ if (isset($_REQUEST['action']) and $_REQUEST['action'] != '') {
 			or journalise($userId, "F", "Impossible de retrouver le f_id=$numeroVol dans table_flight: " . mysqli_error($mysqli_link)) ;
 		if ($flightResult->num_rows > 0) {
 			$flightRow=mysqli_fetch_array($flightResult);
-			$numeroVol=$flightRow['f_reference'];	
+			$numeroVol=mysqli_real_escape_string($mysqli_link, $flightRow['f_reference']);	
 		}
 		//print("numeroVol2:$numeroVol</br>\n");
 		if ($remark != 'NULL') {
@@ -885,7 +898,7 @@ $editFlag=0;
 //---------------------------------------------------------------------------
 // Edit a segment
 if (isset($_REQUEST['edit']) and $_REQUEST['edit'] != '') {
-	$logid=$_REQUEST['logid'];
+	$logid=(int) $_REQUEST['logid'];
 	$editFlag=1;
 	//print("logid=$logid</br>\n");
    // Load N entries related to this logid
