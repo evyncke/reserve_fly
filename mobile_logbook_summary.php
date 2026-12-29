@@ -120,13 +120,13 @@ foreach ($planes as $plane_id => &$planeTimeRef) {
 if($yearBeforeString!=""){
 	    $yearString=datefmt_format($fmt, $yearBefore);
 		print("<li class=\page-item\">
-			<a class=\"page-link\" href=\"$_SERVER[PHP_SELF]?since=$yearBeforeString\">
+			<a class=\"page-link\" href=\"$_SERVER[SCRIPT_NAME]?since=$yearBeforeString\">
 				<i class=\"bi bi-caret-left-fill\"></i>$yearString
 			</a></li>");
 }
 ?>
-		<li class="page-item active"><a class="page-link" href="<?="$_SERVER[PHP_SELF]?since=$since"?>"><?=$yearName?></a></li>
-		<li class="page-item"><a class="page-link" href="<?="$_SERVER[PHP_SELF]?since=$yearAfterString"?>">
+		<li class="page-item active"><a class="page-link" href="<?="$_SERVER[SCRIPT_NAME]?since=$since"?>"><?=$yearName?></a></li>
+		<li class="page-item"><a class="page-link" href="<?="$_SERVER[SCRIPT_NAME]?since=$yearAfterString"?>">
 			<?=datefmt_format($fmt, $yearAfter)?> <i class="bi bi-caret-right-fill"></i></a></li>
 	</ul><!-- pagination -->
 </div><!-- row -->
@@ -607,8 +607,8 @@ foreach ($monthsFilter as $month=>$monthFilter) {
 </div> <!-- container-fluid -->
 <script>
 	// Swipe to change to next webcam
-	document.addEventListener('swiped-right', function(e) {location.href='<?="$_SERVER[PHP_SELF]?since=$yearBeforeString"?>' }) ;
-	document.addEventListener('swiped-left', function(e) {location.href='<?="$_SERVER[PHP_SELF]?since=$yearAfterString"?>' }) ;
+	document.addEventListener('swiped-right', function(e) {location.href='<?="$_SERVER[SCRIPT_NAME]?since=$yearBeforeString"?>' }) ;
+	document.addEventListener('swiped-left', function(e) {location.href='<?="$_SERVER[SCRIPT_NAME]?since=$yearAfterString"?>' }) ;
 </script>
 </body>
 </html>

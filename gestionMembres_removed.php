@@ -198,7 +198,7 @@ document.addEventListener("DOMContentLoaded", function () {
 			<td><input type=\"checkbox\"> $count</td>
 		    <td style='text-align: right;'>$personid&nbsp;
 				<a class=\"tooltip\" href=\"javascript:void(0);\" 
-					onclick=\"activateMemberFunction('$_SERVER[PHP_SELF]','activate','" .
+					onclick=\"activateMemberFunction('$_SERVER[SCRIPT_NAME]','activate','" .
 					str_replace("'", "\\'","$nom $prenom") . "','$personid')\">
 					<i class=\"bi bi-person-add\"></i><span class='tooltiptext'>Click pour réactiver le membre</span>
 					</a></td>");

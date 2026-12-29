@@ -181,7 +181,7 @@ else
 ?>
 <p>Il est temps de renouveler votre cotisation au sein de notre club, sinon à partir du 1 janvier <?=$membership_year?>, il vous sera impossible de voler
 avec un de nos avions. Veuillez choisir une des trois options possibles ci-dessous:</p>
-<form action="<?=$_SERVER['PHP_SELF']?>">
+<form action="<?=$_SERVER['SCRIPT_NAME']?>">
 <!-- Ugly handling as bookkeepers wanted to have a 3 choice radio control... rather than a quit button -->
 <div class="form-check">
   <input class="form-check-input" type="radio" name="radioMember" value="groundMember" id="radioMemberId"<?=$membershipState?>>

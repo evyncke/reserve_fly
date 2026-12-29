@@ -73,7 +73,7 @@ const
 
 <div class="row">
 
-<form action="<?=$_SERVER['PHP_SELF']?>" method="post" role="form" class="form-horizontal">
+<form action="<?=$_SERVER['SCRIPT_NAME']?>" method="post" role="form" class="form-horizontal">
 <input type="hidden" name="action" value="news_add">
 <div class="form-group">
 	<label class="control-label col-sm-2 col-md-1">Date début affichage:</label>

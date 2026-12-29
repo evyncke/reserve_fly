@@ -83,11 +83,11 @@ function initShareCodes() {
 <div class="row">
 	<ul class="pagination">
 		<li class="page-item">
-			<a class="page-link" href="<?="$_SERVER[PHP_SELF]?since=$monthBeforeString"?>">
+			<a class="page-link" href="<?="$_SERVER[SCRIPT_NAME]?since=$monthBeforeString"?>">
 				<i class="bi bi-caret-left-fill"></i>  <?=datefmt_format($fmt, $monthBefore)?>
 			</a></li>
-		<li class="page-item active"><a class="page-link" href="<?="$_SERVER[PHP_SELF]?since=$since"?>"><?=$monthName?></a></li>
-		<li class="page-item"><a class="page-link" href="<?="$_SERVER[PHP_SELF]?since=$monthAfterString"?>">
+		<li class="page-item active"><a class="page-link" href="<?="$_SERVER[SCRIPT_NAME]?since=$since"?>"><?=$monthName?></a></li>
+		<li class="page-item"><a class="page-link" href="<?="$_SERVER[SCRIPT_NAME]?since=$monthAfterString"?>">
 			<?=datefmt_format($fmt, $monthAfter)?> <i class="bi bi-caret-right-fill"></i></a></li>
 	</ul><!-- pagination -->
 </div><!-- row -->

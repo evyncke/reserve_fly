@@ -232,7 +232,7 @@ function MustBeLoggedIn() {
 	global $userId ;
 
 	if ($userId == 0) {
-		header("Location: " . SITE_URL . "mobile_login.php?cb=" . urlencode($_SERVER['PHP_SELF'] . '?' . $_SERVER['QUERY_STRING']) , TRUE, 307) ;
+		header("Location: " . SITE_URL . "mobile_login.php?cb=" . urlencode($_SERVER['SCRIPT_NAME'] . '?' . $_SERVER['QUERY_STRING']) , TRUE, 307) ;
 		exit ;
 	}
 }
@@ -426,7 +426,7 @@ if ($userId > 0 and $userId != 294) { // Only for logged-in users and not for SP
 		or journalise($userId, 'E', "Cannot check whether user has paid membership fee: " . mysqli_error($mysqli_link)) ;
 	$row_fee = mysqli_fetch_array($result_fee) ;
 	if (!$row_fee) {
-		$cb = $_SERVER['PHP_SELF'] ;
+		$cb = $_SERVER['SCRIPT_NAME'] ;
 		if (isset($_SERVER['QUERY_STRING']) and $_SERVER['QUERY_STRING'] != '')
 			$cb .= '?' . $_SERVER['QUERY_STRING'] ;
 		$cb = urlencode($cb) ;
@@ -519,7 +519,7 @@ function journalise(int $userId, string $severity, string $message) {
 		@mail('eric@vyncke.org', "Cannot journalise in $table_journal", "Error message: $sql_error_message\nremote address = '$remote_address'\nuserId='$userId'\nserverity=$severity\nmessage=$message\nuri=$uri\nparams=$params") ;
 	}
 	if ($severity == 'F') // Fatal
-		die("Une erreur fatale a eu lieu. Impossible de continuer l'execution de $_SERVER[PHP_SELF]. Veuillez contacter eric@vyncke.org avec ce message:\n <b>$message</b>\n") ;
+		die("Une erreur fatale a eu lieu. Impossible de continuer l'execution de $_SERVER[SCRIPT_NAME]. Veuillez contacter eric@vyncke.org avec ce message:\n <b>$message</b>\n") ;
 }
 
 // ---- Consent to the optional cookies (Matomo). The functional cookies (session) do not require any consent.

@@ -30,7 +30,7 @@ $invoice_date = (isset($_REQUEST['date'])) ? $_REQUEST['date'] : date("Y-m-d") ;
 $invoice_date_due = (isset($_REQUEST['dueDate'] )) ? $_REQUEST['dueDate'] : date("Y-m-d", strtotime("+1 week")) ;
 ?>
 <h2>Cotisations <?=$membership_year?> @<?=$odoo_host?></h2>
-<form action="<?=$_SERVER['PHP_SELF']?>">
+<form action="<?=$_SERVER['SCRIPT_NAME']?>">
 <input type="hidden" name="confirm" value="y">
 <label for="yearId" class="form-label">Cotisation pour l'année:</label>
 <input type="number" name="year" id="yearId" class="form-control" value="<?=$membership_year?>">

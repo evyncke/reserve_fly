@@ -83,11 +83,11 @@ while ($row = mysqli_fetch_array($result)) {
 	$email = ($row['email']) ? " <a href=\"mailto:$row[email]\"><span class=\"bi bi-envelope\"></span></a>" : "" ; 
 	$telephone = ($row['cell_phone']) ? " <a href=\"tel:$row[cell_phone]\"><span class=\"bi bi-telephone\"></span></a>" : "" ; 
 	$edit =  " <span class=\"bi bi-floppy text-success\" onclick=\"submitForm('form_$row[p_id]');\"></span> " ;
-	$delete = " <a href=\"$_SERVER[PHP_SELF]?pilot=$row[p_id]&delete=true\"><span class=\"bi bi-trash text-danger\"></span></a>" ;
+	$delete = " <a href=\"$_SERVER[SCRIPT_NAME]?pilot=$row[p_id]&delete=true\"><span class=\"bi bi-trash text-danger\"></span></a>" ;
 	$poids = "<input type=\"number\" name=\"weight\" value=\"$row[p_weight]\" min=\"40\" max=\"120\">" ;
 	$discovery = '<div class="form-check"><input class="form-check-input" name="discovery" id="discovery_' . (int) $row['p_id'] . '" type="checkbox"' . (($row['p_discovery']) ? ' checked' : '') . '><label class="form-check-label" for="discovery_' . (int) $row['p_id'] . '">Découverte</label></div>' ;
 	$initiation = '<div class="form-check"><input class="form-check-input" name="initiation" id="initiation_' . (int) $row['p_id'] . '" type="checkbox"' . (($row['p_initiation']) ? ' checked' : '') . '><label class="form-check-label" for="initiation_' . (int) $row['p_id'] . '">Initiation</label></div>' ;
-	print("<form id=\"form_$row[p_id]\" action=\"$_SERVER[PHP_SELF]\">
+	print("<form id=\"form_$row[p_id]\" action=\"$_SERVER[SCRIPT_NAME]\">
 		<input type=\"hidden\" name=\"pilot\" value=\"$row[p_id]\">
 		<input type=\"hidden\" name=\"edit_pilot\" value=\"edit_pilot\">
 		<tr><td>" . db2web($row['last_name']) . ' ' . db2web($row['first_name']) . "$email$telephone</td><td>$poids<td>$discovery</td><td>$initiation</td><td>$edit$delete</td></tr></form>\n") ;
@@ -96,7 +96,7 @@ while ($row = mysqli_fetch_array($result)) {
 </tbody>
 </table></div>
 
-<form class="row g-2 align-items-center mb-3" action="<?=$_SERVER['PHP_SELF']?>" method="GET">
+<form class="row g-2 align-items-center mb-3" action="<?=$_SERVER['SCRIPT_NAME']?>" method="GET">
 	<div class="col-auto">
 		<label class="col-form-label" for="pilotSelect">Pilote:</label>
 	</div>

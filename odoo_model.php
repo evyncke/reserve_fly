@@ -16,6 +16,24 @@
 
 */
 
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsInstructor */
+/** @var bool $userIsBoardMember */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsStudent */
+/** @var bool $userIsPilot */
+/** @var bool $userIsMechanic */
+/** @var bool $userIsManualManager */
+/** @var bool $userIsFlightManager */
+/** @var bool $userIsFlightPilot */
+/** @var bool $userIsAdministrator */
+/** @var bool $userNoFlight */
+/** @var string $userName  */
+/** @var string $userFullName  */
+/** @var string $favicon */
+
 require_once "dbi.php" ;
 MustBeLoggedIn() ;
 
@@ -30,7 +48,7 @@ $id = (isset($_REQUEST['id'])) ? $_REQUEST['id'] : '' ;
 ?>
 <h2><?=$model?>@<?=$odoo_host?></h2>
 
-<form method="get" action="<?=$_SERVER['PHP_SELF']?>">
+<form method="get" action="<?=$_SERVER['SCRIPT_NAME']?>">
 <label for="modelId" class="form-label">Modèle</label>
 <input type="text" class="form-control" id="modelId" name="model" value="<?=$model?>">
 <label for="idId" class="form-label">ID</label>

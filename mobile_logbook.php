@@ -15,6 +15,25 @@
    limitations under the License.
 
 */
+
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsInstructor */
+/** @var bool $userIsBoardMember */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsStudent */
+/** @var bool $userIsPilot */
+/** @var bool $userIsMechanic */
+/** @var bool $userIsManualManager */
+/** @var bool $userIsFlightManager */
+/** @var bool $userIsFlightPilot */
+/** @var bool $userIsAdministrator */
+/** @var bool $userNoFlight */
+/** @var string $userName  */
+/** @var string $userFullName  */
+/** @var string $favicon */
+
 require_once "dbi.php" ;
 
 $id = (isset($_REQUEST['id'])) ? mysqli_real_escape_string($mysqli_link, trim($_REQUEST['id'])) : '' ;
@@ -24,6 +43,6 @@ $auth = (isset($_REQUEST['auth'])) ? $_REQUEST['auth'] : '' ;
 if ($id and ! is_numeric($id)) journalise($userId, 'F', "Logbook: wrong booking id: $id") ;
 
 journalise($userId, "I", "Utilisation de l'ancienne page, referer = $_SERVER[HTTP_REFERER]") ;
-header("Location: https://" .  $_SERVER['HTTP_HOST'] . dirname($_SERVER['PHP_SELF']) . "/IntroCarnetVol.php?auth=$auth&id=$id") ;
+header("Location: https://" .  $_SERVER['HTTP_HOST'] . dirname($_SERVER['SCRIPT_NAME']) . "/IntroCarnetVol.php?auth=$auth&id=$id") ;
 exit ;
 ?>

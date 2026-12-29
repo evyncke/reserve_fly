@@ -82,7 +82,7 @@ function isValidAirport($apt) {
 ?><script>
 
 function planeChanged(elem) {
-	window.location.href = '<?=$_SERVER['PHP_SELF']?>?plane=' + elem.value + 
+	window.location.href = '<?=$_SERVER['SCRIPT_NAME']?>?plane=' + elem.value + 
 		'&since=<?=(isset($_REQUEST['since'])) ? $_REQUEST['since'] : ''?>';
 }
 
@@ -131,11 +131,11 @@ print("<option value=\"TOUS\">Tous</option>
 <div class="row">
 	<ul class="pagination">
 		<li class="page-item">
-			<a class="page-link" href="<?="$_SERVER[PHP_SELF]?plane=$plane&since=$monthBeforeString"?>">
+			<a class="page-link" href="<?="$_SERVER[SCRIPT_NAME]?plane=$plane&since=$monthBeforeString"?>">
 				<i class="bi bi-caret-left-fill"></i>  <?=datefmt_format($fmt, $monthBefore)?>
 			</a></li>
-		<li class="page-item active"><a class="page-link" href="<?="$_SERVER[PHP_SELF]?plane=$plane&since=$since"?>"><?=$monthName?></a></li>
-		<li class="page-item"><a class="page-link" href="<?="$_SERVER[PHP_SELF]?plane=$plane&since=$monthAfterString"?>">
+		<li class="page-item active"><a class="page-link" href="<?="$_SERVER[SCRIPT_NAME]?plane=$plane&since=$since"?>"><?=$monthName?></a></li>
+		<li class="page-item"><a class="page-link" href="<?="$_SERVER[SCRIPT_NAME]?plane=$plane&since=$monthAfterString"?>">
 			<?=datefmt_format($fmt, $monthAfter)?> <i class="bi bi-caret-right-fill"></i></a></li>
 	</ul><!-- pagination -->
 </div><!-- row -->
@@ -432,8 +432,8 @@ carnet de route des avions. Heure affichée en heure universelle.</em></p>
 // Swipe to change to next month/next plane
 if(0) {
 	// Sur Smartphone, impossible de lire tout le texte à droite sans passer à la page suivante
-	document.addEventListener('swiped-left', function(e) {location.href='<?="$_SERVER[PHP_SELF]?plane=$plane&since=$monthAfterString"?>' }) ;
-	document.addEventListener('swiped-right', function(e) {location.href='<?="$_SERVER[PHP_SELF]?plane=$plane&since=$monthBeforeString"?>' }) ;
+	document.addEventListener('swiped-left', function(e) {location.href='<?="$_SERVER[SCRIPT_NAME]?plane=$plane&since=$monthAfterString"?>' }) ;
+	document.addEventListener('swiped-right', function(e) {location.href='<?="$_SERVER[SCRIPT_NAME]?plane=$plane&since=$monthBeforeString"?>' }) ;
 }
 </script>
 </div> <!-- container-fluid -->

@@ -356,7 +356,7 @@ function displayMETAR($station)
 		<footer class="blockquote-footer">Source <cite title="Source du METAR" id="sourceId"></cite></footer>
 	</div> <!-- row -->
 	<div class="row">
-		<form class="form-inline" action="<?=$_SERVER['PHP_SELF']?>" method="GET">
+		<form class="form-inline" action="<?=$_SERVER['SCRIPT_NAME']?>" method="GET">
 			<div class="form-group">
 				<label class="control-label col-4 col-md-4" for="stationMETARInput">Station METAR:</label>
 				<div class="col-3 col-md-4">

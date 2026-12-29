@@ -96,7 +96,7 @@ if ($group) {
 </div><!-- mb-3-->
 
 <div class="row ms-3">
-<form action="<?=$_SERVER['PHP_SELF']?>" method="GET" role="form">
+<form action="<?=$_SERVER['SCRIPT_NAME']?>" method="GET" role="form">
 <div class="mb-3">
 <div class="form-check">
     <label class="form-check-label" for="titleId">Titre de la liste</label>

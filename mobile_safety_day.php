@@ -16,6 +16,24 @@
 
 */
 
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsInstructor */
+/** @var bool $userIsBoardMember */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsStudent */
+/** @var bool $userIsPilot */
+/** @var bool $userIsMechanic */
+/** @var bool $userIsManualManager */
+/** @var bool $userIsFlightManager */
+/** @var bool $userIsFlightPilot */
+/** @var bool $userIsAdministrator */
+/** @var bool $userNoFlight */
+/** @var string $userName  */
+/** @var string $userFullName  */
+/** @var string $favicon */
+
 $code = 'SiPaQu' ;
 
 require_once "dbi.php" ;
@@ -33,7 +51,7 @@ if (isset($_REQUEST['code']) and  $_REQUEST['code'] != '' and trim($_REQUEST['co
 }
 if (! isset($_REQUEST['code']) or trim($_REQUEST['code']) != $code) {
 ?>
-<form action="<?=$_SERVER['PHP_SELF']?>" method="GET">
+<form action="<?=$_SERVER['SCRIPT_NAME']?>" method="GET">
 <div class="mb-3">
 <label for="codeId" class="form-label">Code</label>
 <input type="text" name="code" id="codeId" class="form-control" placeholder="Le code reçu lors du Safety Day <?=$this_year?>">
@@ -61,7 +79,7 @@ journalise($userId, "I", "Safety Day attested") ;
 <?php
 } // Else code exist
 if ($userIsAdmin or $userIsInstructor) {
-    $url = "https://" . $_SERVER['HTTP_HOST'] . $_SERVER['PHP_SELF'] . '?code=' . $code ;
+    $url = "https://" . $_SERVER['HTTP_HOST'] . $_SERVER['SCRIPT_NAME'] . '?code=' . $code ;
     print('<br><br><hr><div class="row"><p>Uniquement visible pour les administrateurs et instructeurs, le code pour ce Safety Day est <b>' . $code . "</b>.
         Ou l'URL: <a href=\"$url\">$url</a> ou le QR code:</p>
         <p> <img width=\"300\" height=\"300\" src=\"qr-code.php?chs=300x300&chl=" . urlencode($url) . "\">") ;

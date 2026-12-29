@@ -16,6 +16,24 @@
 
 */
 
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsInstructor */
+/** @var bool $userIsBoardMember */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsStudent */
+/** @var bool $userIsPilot */
+/** @var bool $userIsMechanic */
+/** @var bool $userIsManualManager */
+/** @var bool $userIsFlightManager */
+/** @var bool $userIsFlightPilot */
+/** @var bool $userIsAdministrator */
+/** @var bool $userNoFlight */
+/** @var string $userName  */
+/** @var string $userFullName  */
+/** @var string $favicon */
+
 require_once "dbi.php" ;
 MustBeLoggedIn() ;
 $need_swiped_events = true ; // Allow swipe events on this page
@@ -108,11 +126,11 @@ while ($row = mysqli_fetch_array($result)) {
 <div class="row">
 	<ul class="pagination">
 		<li class="page-item">
-			<a class="page-link" href="<?="$_SERVER[PHP_SELF]?since=$monthBeforeString"?>">
+			<a class="page-link" href="<?="$_SERVER[SCRIPT_NAME]?since=$monthBeforeString"?>">
 				<i class="bi bi-caret-left-fill"></i>  <?=datefmt_format($fmt, $monthBefore)?>
 			</a></li>
-		<li class="page-item active"><a class="page-link" href="<?="$_SERVER[PHP_SELF]?since=$since"?>"><?=$monthName?></a></li>
-		<li class="page-item"><a class="page-link" href="<?="$_SERVER[PHP_SELF]?since=$monthAfterString"?>">
+		<li class="page-item active"><a class="page-link" href="<?="$_SERVER[SCRIPT_NAME]?since=$since"?>"><?=$monthName?></a></li>
+		<li class="page-item"><a class="page-link" href="<?="$_SERVER[SCRIPT_NAME]?since=$monthAfterString"?>">
 			<?=datefmt_format($fmt, $monthAfter)?> <i class="bi bi-caret-right-fill"></i></a></li>
 	</ul><!-- pagination -->
 </div><!-- row -->
@@ -144,8 +162,8 @@ while ($row = mysqli_fetch_array($result)) {
 </div><!-- container -->
 <script>
 	// Swipe to change to next webcam
-	document.addEventListener('swiped-right', function(e) {location.href='<?="$_SERVER[PHP_SELF]?since=$monthBeforeString"?>' }) ;
-	document.addEventListener('swiped-left', function(e) {location.href='<?="$_SERVER[PHP_SELF]?since=$monthAfterString"?>' }) ;
+	document.addEventListener('swiped-right', function(e) {location.href='<?="$_SERVER[SCRIPT_NAME]?since=$monthBeforeString"?>' }) ;
+	document.addEventListener('swiped-left', function(e) {location.href='<?="$_SERVER[SCRIPT_NAME]?since=$monthAfterString"?>' }) ;
 </script>
 </body>
 </html>

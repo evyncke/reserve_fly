@@ -115,7 +115,7 @@ function MustBeLoggedIn() {
 	global $userId ;
 
 	if ($userId == 0) {
-		header("Location: " . SITE_URL . "connect.php?cb=" . urlencode($_SERVER['PHP_SELF'] . '?' . $_SERVER['QUERY_STRING']) , TRUE, 307) ;
+		header("Location: " . SITE_URL . "connect.php?cb=" . urlencode($_SERVER['SCRIPT_NAME'] . '?' . $_SERVER['QUERY_STRING']) , TRUE, 307) ;
 		exit ;
 	}
 }
@@ -277,9 +277,9 @@ if ($userId > 0 and $userId != 294) { // Only for logged-in users and not for SP
 		or journalise($userId, 'E', "Cannot check whether user has paid membership fee: " . mysqli_error($mysqli_link)) ;
 	$row_fee = mysqli_fetch_array($result_fee) ;
 	if (!$row_fee) {
-		$cb = urlencode($_SERVER['PHP_SELF'] . '?' . $_SERVER['QUERY_STRING']) ;
-		if ($_SERVER['PHP_SELF'] != '/resa/mobile_journal.php' && $_SERVER['PHP_SELF'] != '/resa/mobile_membership.php' && 
-			$_SERVER['PHP_SELF'] != '/resa/get_bookings.php' && $_SERVER['PHP_SELF'] != '/resa/get_fi_agenda.php')
+		$cb = urlencode($_SERVER['SCRIPT_NAME'] . '?' . $_SERVER['QUERY_STRING']) ;
+		if ($_SERVER['SCRIPT_NAME'] != '/resa/mobile_journal.php' && $_SERVER['SCRIPT_NAME'] != '/resa/mobile_membership.php' && 
+			$_SERVER['SCRIPT_NAME'] != '/resa/get_bookings.php' && $_SERVER['SCRIPT_NAME'] != '/resa/get_fi_agenda.php')
 			if (!isset($_COOKIE['membership'])) {
 					journalise($userId, "I", "Unpaid membership, redirecting to membership page") ;
 					header("Location: " . SITE_URL . "mobile_membership.php?cb=" . urlencode($cb) , TRUE, 307) ;
@@ -355,7 +355,7 @@ function journalise($userId, $severity, $message) {
 		@mail('eric@vyncke.org', "Cannot journalise in $table_journal", "Error message: $sql_error_message\nremote address = '$remote_address'\nuserId='$userId'\nserverity=$severity\nmessage=$message\nuri=$uri\nparams=$params") ;
 	}
 	if ($severity == 'F') // Fatal
-		die("Une erreur fatale a eu lieu. Impossible de continuer l'execution de $_SERVER[PHP_SELF]. Veuillez contacter eric@vyncke.org avec ce message:\n $message \n") ;
+		die("Une erreur fatale a eu lieu. Impossible de continuer l'execution de $_SERVER[SCRIPT_NAME]. Veuillez contacter eric@vyncke.org avec ce message:\n $message \n") ;
 }
 
 // same function exists in js/reservation.js

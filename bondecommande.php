@@ -118,7 +118,7 @@ if ($userIsAdmin or $userIsBoardMember or $userIsInstructor or $userIsManualMana
 ?>
 <h2>Introduction d'un bon de commande</h2>
 <br>
-<form action="<?=$_SERVER['PHP_SELF']?>" method="post" role="form" class="form-horizontal" enctype="multipart/form-data">
+<form action="<?=$_SERVER['SCRIPT_NAME']?>" method="post" role="form" class="form-horizontal" enctype="multipart/form-data">
 <div class="row">
 <div class="col-sm-12 col-md-12 col-lg-7">
 Client: 
@@ -198,7 +198,7 @@ print("<button id=\"id_submit_bondecommande\" name=\"submit_bondecommande\" clas
 <?php
     for($i=$bonDeCommandeCount-1;$i>=0;$i--) {
         print("<tr>");
-        print("<td><a href=\"javascript:void(0);\" onclick=\"deletebondecommandeFiles('$_SERVER[PHP_SELF]','$theBonsDeCommande[$i]')\" title=\"Effacer les fichiers associés au bon de commande sur le serveur\"><i class=\"bi bi-trash-fill\"></i></a></td>");
+        print("<td><a href=\"javascript:void(0);\" onclick=\"deletebondecommandeFiles('$_SERVER[SCRIPT_NAME]','$theBonsDeCommande[$i]')\" title=\"Effacer les fichiers associés au bon de commande sur le serveur\"><i class=\"bi bi-trash-fill\"></i></a></td>");
         print("<td><a href=\"$theUploadFolder/$theBonsDeCommande[$i]\" target=\"_blank\"><i class=\"bi bi-file-earmark-pdf\" style=\"font-size:36px;\"></i>$theBonsDeCommande[$i]</a></td>");
         if($theAttachedFiles[$i]==""){
             print("<td></td>");           

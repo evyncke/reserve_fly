@@ -16,6 +16,24 @@
 
 */
 
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsInstructor */
+/** @var bool $userIsBoardMember */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsStudent */
+/** @var bool $userIsPilot */
+/** @var bool $userIsMechanic */
+/** @var bool $userIsManualManager */
+/** @var bool $userIsFlightManager */
+/** @var bool $userIsFlightPilot */
+/** @var bool $userIsAdministrator */
+/** @var bool $userNoFlight */
+/** @var string $userName  */
+/** @var string $userFullName  */
+/** @var string $favicon */
+
 require_once "dbi.php" ;
 // font-size Should be based on actual width of display (% ?) rather than the original 80px changed into 40px and finally to 3vw (% of view port width)
 $header_postamble = '<style>
@@ -127,7 +145,7 @@ function boardPrint(string $s, int $width, int $margin, string $color = "#fff") 
 <script type="text/javascript">
   	if (window.location.search.search('kiosk') < 0) { // Not found => not in kiosk mode
         setTimeout(function () { 
-            window.location.href = '<?=$_SERVER['PHP_SELF']?>' ;
+            window.location.href = '<?=$_SERVER['SCRIPT_NAME']?>' ;
         },
         5 * 60000) ; // Refresh time in minutes
     }

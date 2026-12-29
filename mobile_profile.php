@@ -16,6 +16,24 @@
 
 */
 
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsInstructor */
+/** @var bool $userIsBoardMember */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsStudent */
+/** @var bool $userIsPilot */
+/** @var bool $userIsMechanic */
+/** @var bool $userIsManualManager */
+/** @var bool $userIsFlightManager */
+/** @var bool $userIsFlightPilot */
+/** @var bool $userIsAdministrator */
+/** @var bool $userNoFlight */
+/** @var string $userName  */
+/** @var string $userFullName  */
+/** @var string $favicon */
+
 require_once "dbi.php" ;
 MustBeLoggedIn() ;
 
@@ -421,7 +439,7 @@ foreach($me as $key => $value)
 <div class="row">
 		<label for="pilotSelect" class="col-form-label col-sm-6 col-md-4 col-lg-3">En tant que membre connecté(e), vous pouvez choisir le membre à afficher:</label>
 		<div class="col-sm-6 col-md-3 col-lg-2">
-			<select id="pilotSelect" name="displayed_id" class="form-select" onchange="pilotChange('<?=$_SERVER['PHP_SELF']?>', this);">
+			<select id="pilotSelect" name="displayed_id" class="form-select" onchange="pilotChange('<?=$_SERVER['SCRIPT_NAME']?>', this);">
 			</select>
 		</div> <!-- col -->
 	<div class="col-sm-12 col-md-5">
@@ -482,7 +500,7 @@ if ($userIsBoardMember or $userIsInstructor or $userId == $displayed_id) { // Pr
 	$whatsAppIcon = ($me['cell_phone'] != '') ? "&nbsp;<a href=\"https://wa.me/$me[cell_phone]\"><i class=\"bi bi-whatsapp\" title=\"Envoyer un message WhatsApp\"></i></a>&nbsp;" : '' ;
 	$emailIcon = ($me['email'] != '') ? "&nbsp;<a href=\"mailto:$me[email]\"><i class=\"bi bi-envelope-fill\" title=\"Envoyer email\"></i></a>&nbsp;" : '' ;
 ?>
-<form action="<?=$_SERVER['PHP_SELF']?>" method="get" role="form" class="Xform-horizontal">
+<form action="<?=$_SERVER['SCRIPT_NAME']?>" method="get" role="form" class="Xform-horizontal">
 <input type="hidden" name="action" value="profile">
 <input type="hidden" name="displayed_id" value="<?=$displayed_id?>">
 <div class="row mb-3">
@@ -631,7 +649,7 @@ if (! $read_only) {
 	dans les carnets de routes des avions RAPCS et autres.
     </div><!-- col -->
 </div> <!-- row -->
-<form action="<?=$_SERVER['PHP_SELF']?>" method="get" role="form" class="form-horizontal">
+<form action="<?=$_SERVER['SCRIPT_NAME']?>" method="get" role="form" class="form-horizontal">
 <input type="hidden" name="action" value="log">
 <input type="hidden" name="displayed_id" value="<?=$displayed_id?>">
 <div class="row mb-3">
@@ -685,7 +703,7 @@ if ($me['avatar'] != '') {
 	print("<p>Aucune photo de profil n'a été téléchargée.</p>") ;
 }
 if (! $read_only) {
-	print('<form action="' . $_SERVER['PHP_SELF'] . '" method="post" enctype="multipart/form-data" role="form" class="form-inline">
+	print('<form action="' . $_SERVER['SCRIPT_NAME'] . '" method="post" enctype="multipart/form-data" role="form" class="form-inline">
 			<input type="hidden" name="action" value="photo">
 			<input type="hidden" name="displayed_id" value="' . $displayed_id . '">
 		<div class="form-group">
@@ -760,7 +778,7 @@ if ($userIsBoardMember or $userIsInstructor or $userId == $displayed_id) { // Pr
 	contacter <a href="mailto:privacy@spa-aviation.be">privacy@spa-aviation.be</a>.</p>
 </div> <!-- row -->
 <div class="row">
-<form action="<?=$_SERVER['PHP_SELF']?>" method="post" role="form" class="form-horizontal">
+<form action="<?=$_SERVER['SCRIPT_NAME']?>" method="post" role="form" class="form-horizontal">
 <input type="hidden" name="action" value="alt_contact">
 <input type="hidden" name="displayed_id" value="<?=$displayed_id?>">
 <div class="input-group mb-3">
@@ -804,7 +822,7 @@ if ($user_only) {
 	Les adresses Internet des pages des réseaux sociaux de ce membre. Les logos, si présents, sont cliquables.
 </div> <!-- row -->
 <div class="row">
-<form action="<?=$_SERVER['PHP_SELF']?>" method="get" role="form" class="form-horizontal">
+<form action="<?=$_SERVER['SCRIPT_NAME']?>" method="get" role="form" class="form-horizontal">
 <?php
 $facebook_img = ($me['facebook'] != '') ? "<a href=\"https://www.facebook.com/$me[facebook]\" target=\"_blank\"><img src=\"images/facebook_blue_100.png\" width=\”15\" height=\"15\"></a>\n" : '' ;
 $linkedin_img = ($me['linkedin'] != '') ? "<a href=\"https://www.linkedin.com/in/$me[linkedin]\" target=\"_blank\"><img src=\"images/linkedin.jpg\"></a>\n" : "" ;
@@ -896,7 +914,7 @@ if (! $read_only) {
 </div> <!-- row -->
 
 <div class="row">
-<form action="<?=$_SERVER['PHP_SELF']?>" method="get" role="form">
+<form action="<?=$_SERVER['SCRIPT_NAME']?>" method="get" role="form">
 <input type="hidden" name="action" value="validity">
 <input type="hidden" name="displayed_id" value="<?=$displayed_id?>">
 <div class="table-responsive">
@@ -919,7 +937,7 @@ $options = '<option value="-1" style=\"background-color: #cccccc;\" disabled sel
 while ($row = mysqli_fetch_array($result)) {
 	if ($row['grant_date']) {
 		if ($userId == $displayed_id)
-			$delete = " <a href=\"$_SERVER[PHP_SELF]?displayed_id=$displayed_id&validity_id=$row[id]&action=delete_rating\"><i class=\"bi bi-trash-fill text-danger\"></i></a>" ;
+			$delete = " <a href=\"$_SERVER[SCRIPT_NAME]?displayed_id=$displayed_id&validity_id=$row[id]&action=delete_rating\"><i class=\"bi bi-trash-fill text-danger\"></i></a>" ;
 		else
 			$delete = '' ;
 		if ($row['mandatory'] < 0) # No more in use

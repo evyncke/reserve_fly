@@ -275,7 +275,7 @@ $_SESSION['linkedin_oauth2state'] = $linkedin->getState(); // Unsure if used lat
     <p class="bg-danger"><?=$connect_msg?></p>
     <p class="bg-info">Pour accéder au site vous devez vous connecter soit via votre identifiant et mot de passe, ou les méthodes via un fournisseur d'identité ou une clé secrète (FaceID, TouchID, ...).</p>
 
-    <form method="post" action="<?=htmlspecialchars($_SERVER['PHP_SELF'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')?>">
+    <form method="post" action="<?=htmlspecialchars($_SERVER['SCRIPT_NAME'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')?>">
         <input type="hidden" name="cb" value="<?=$callback?>">
 
         <div class="d-flex align-items-center">

@@ -16,6 +16,24 @@
 
 */
 
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsInstructor */
+/** @var bool $userIsBoardMember */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsStudent */
+/** @var bool $userIsPilot */
+/** @var bool $userIsMechanic */
+/** @var bool $userIsManualManager */
+/** @var bool $userIsFlightManager */
+/** @var bool $userIsFlightPilot */
+/** @var bool $userIsAdministrator */
+/** @var bool $userNoFlight */
+/** @var string $userName  */
+/** @var string $userFullName  */
+/** @var string $favicon */
+
 require_once "dbi.php" ;
 MustBeLoggedIn() ;
 $header_postamble ='
@@ -165,7 +183,7 @@ if ($userIsBoardMember or $userIsInstructor or $userIsMechanic) {
 <p class="lead">This function is only available to fleet managers, CAMO, mechanics, and FIs.</p>
 
 <div class="row">
-<form action="<?=$_SERVER['PHP_SELF']?>" method="post" role="form" class="form-horizontal" enctype="multipart/form-data">
+<form action="<?=$_SERVER['SCRIPT_NAME']?>" method="post" role="form" class="form-horizontal" enctype="multipart/form-data">
 <input type="hidden" name="incident" value="<?=$incident_id?>">
 <div class="row mb-3">
 	<label for="statusSelect" class="col-form-label col-sm-4 col-md-2">New status:</label>
@@ -270,7 +288,7 @@ if ($userIsBoardMember or $userIsInstructor or $userIsMechanic) {
            <td>$fileType</td>
            <td>$fileDate</td>
            <td>$fileSize</td>
-           <td><a class=\"tooltip\" href=\"$_SERVER[PHP_SELF]?action=deleteFile&incident=$incident_id&file=$fileName\">&#128465;<span class='tooltiptext'>Click pour supprimer le fichier</span></a></td>
+           <td><a class=\"tooltip\" href=\"$_SERVER[SCRIPT_NAME]?action=deleteFile&incident=$incident_id&file=$fileName\">&#128465;<span class='tooltiptext'>Click pour supprimer le fichier</span></a></td>
            </tr>\n") ; 
         }
    }
@@ -283,7 +301,7 @@ if ($userIsBoardMember or $userIsInstructor or $userIsMechanic) {
 <p></p>
 <h3>Add Some associated files to an aircraft technical log entry</h3>
 <div class="row">
-<form action="<?=$_SERVER['PHP_SELF']?>" method="post" role="form" class="form-horizontal" enctype="multipart/form-data">
+<form action="<?=$_SERVER['SCRIPT_NAME']?>" method="post" role="form" class="form-horizontal" enctype="multipart/form-data">
 <input type="hidden" name="incident" value="<?=$incident_id?>">
 <div class="row mb-3">
 	<label for="associatedATLFilesId" class="col-form-label col-sm-4 col-md-2">Associated Files :<br>(Max: <?php print($maxFileSizeString);?>)</label>

@@ -110,7 +110,7 @@ if ($account == 'joomla') {
 } else { # ($account == 'joomla') 
 ?>
 
-<form method="get" action="<?=$_SERVER['PHP_SELF']?>">
+<form method="get" action="<?=$_SERVER['SCRIPT_NAME']?>">
 <input type="hidden" name="account" value="joomla">
 <button type="submit" class="btn btn-primary">Copier les infos du site réservations vers Odoo</button>
 </form>
@@ -244,7 +244,7 @@ while ($row = mysqli_fetch_array($result)) {
              ">$total_due</td><td>$odoo_customer[street]<br/>$odoo_customer[street2]</td><td>$odoo_customer[country_code] $odoo_customer[zip] $odoo_customer[city]</td>") ;
     } else { // if (isset($odoo_customers[$email])) 
         if ($row['block'] == 0)
-            print("<td class=\"text-info\" colspan=\"5\">Ce membre est inconnu dans Odoo <a href=\"$_SERVER[PHP_SELF]?create=$row[jom_id]\">ajouter</a></td>") ;
+            print("<td class=\"text-info\" colspan=\"5\">Ce membre est inconnu dans Odoo <a href=\"$_SERVER[SCRIPT_NAME]?create=$row[jom_id]\">ajouter</a></td>") ;
         else
             print("<td colspan=\"5\"></td>") ;
     }

@@ -18,7 +18,7 @@
 
 require_once "dbi.php" ;
 if ($userId == 0) {
-	//header("Location: " . SITE_URL . "mobile_login.php?cb=" . urlencode($_SERVER['PHP_SELF'] . '?' . $_SERVER['QUERY_STRING']) , TRUE, 307) ;
+	//header("Location: " . SITE_URL . "mobile_login.php?cb=" . urlencode($_SERVER['SCRIPT_NAME'] . '?' . $_SERVER['QUERY_STRING']) , TRUE, 307) ;
 	//exit ;
 }
 $displayAllColumns=false;
@@ -56,10 +56,10 @@ require_once 'mobile_header5.php' ;
 <div class="row">
 <div class="col-12 col-sm-12 col-lg-6">
 <h2 class="d-none d-md-block">Devis masse et centrage <?=$plane?></h2>
-<form action="<?=$_SERVER['PHP_SELF']?>" method="GET" role="form" class="form-horizontal">
+<form action="<?=$_SERVER['SCRIPT_NAME']?>" method="GET" role="form" class="form-horizontal">
 <!--div class="row m-0-xs"-->
 	<label for="planeSelect" class="col-form-label">&nbsp;Plane:</label>
-    <select id="planeSelect" class="col-form-select" name="plane" onchange="document.location.href='<?=$_SERVER['PHP_SELF']?>?displayallcolumns=<?=$displayAllColumns?>&plane=' + this.value ;"><?= $plane ?></select>
+    <select id="planeSelect" class="col-form-select" name="plane" onchange="document.location.href='<?=$_SERVER['SCRIPT_NAME']?>?displayallcolumns=<?=$displayAllColumns?>&plane=' + this.value ;"><?= $plane ?></select>
 <!--/div> <!-- row -->
 
 <?php
@@ -155,7 +155,7 @@ $checkedItem="";
 if($displayAllColumns=='true') {
  $checkedItem="checked";
 }
-print ("<input type=\"checkbox\" id=\"id_AllColumns\" name=\"name_AllColumns\" value=\"All columns\" onclick=\"document.location.href='$_SERVER[PHP_SELF]?plane=$plane&displayallcolumns=' + this.checked ;\" $checkedItem >");
+print ("<input type=\"checkbox\" id=\"id_AllColumns\" name=\"name_AllColumns\" value=\"All columns\" onclick=\"document.location.href='$_SERVER[SCRIPT_NAME]?plane=$plane&displayallcolumns=' + this.checked ;\" $checkedItem >");
 ?>
 <label for="name_AllColumns">&nbsp;Optional columns</label>
 </span>

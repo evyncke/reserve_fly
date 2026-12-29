@@ -70,7 +70,7 @@ print(json_encode($response)) ;
 
 if ($response['error'] != '') {
 	journalise($userId, 'E', "Error ($response[error]) while trying to add into the agenda for fi=$instructor_id ($comment). $start => $end") ;
-	@mail('eric@vyncke.org', "Execution de $_SERVER[PHP_SELF]", "Le script a ete execute:
+	@mail('eric@vyncke.org', "Execution de $_SERVER[SCRIPT_NAME]", "Le script a ete execute:
 HTTP request scheme: $_SERVER[REQUEST_SCHEME]
 HTTP request URI: $_SERVER[REQUEST_URI]
 HTTP query: $_SERVER[QUERY_STRING]

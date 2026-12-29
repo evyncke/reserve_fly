@@ -46,7 +46,7 @@ $station = (isset($_REQUEST['station']) and $_REQUEST['station'] != '') ? trim(s
 <?php if ($userId > 0) {
 ?>
 <div class="row">
-<form class="form-inline" action="<?=$_SERVER['PHP_SELF']?>" method="GET">
+<form class="form-inline" action="<?=$_SERVER['SCRIPT_NAME']?>" method="GET">
 	<div class="form-group">
 		<label class="control-label col-4 col-md-4" for="stationMETARInput">Station METAR:</label>
 		<div class="col-3 col-md-4">

@@ -299,7 +299,7 @@ $self = cleanHTML($_SERVER['SCRIPT_NAME']) ;
             print("<td>Déjà facturé</td>");
         }
         else {
-            print("<td><a class=\"btn btn-sm btn-primary\" href=\"javascript:void(0);\" onclick=\"createFactureINITFunction('$_SERVER[PHP_SELF]', '$since', '$referenceFlight', '$date', '$logbookID', '$montant','$flyid')\">Créer Facture INIT</a></td>");
+            print("<td><a class=\"btn btn-sm btn-primary\" href=\"javascript:void(0);\" onclick=\"createFactureINITFunction('$_SERVER[SCRIPT_NAME]', '$since', '$referenceFlight', '$date', '$logbookID', '$montant','$flyid')\">Créer Facture INIT</a></td>");
         }
         print("</tr>");
 	}
@@ -382,7 +382,7 @@ $self = cleanHTML($_SERVER['SCRIPT_NAME']) ;
                 print("<td>Déjà facturé</td>");
             }
             else {
-                print("<td><a class=\"btn btn-sm btn-primary\" href=\"javascript:void(0);\" onclick=\"createFactureIFFunction('$_SERVER[PHP_SELF]', '$since', '$referenceFlight', '$date', '$logbookID', '$montant','$flyid')\">Créer Facture IF</a></td>");
+                print("<td><a class=\"btn btn-sm btn-primary\" href=\"javascript:void(0);\" onclick=\"createFactureIFFunction('$_SERVER[SCRIPT_NAME]', '$since', '$referenceFlight', '$date', '$logbookID', '$montant','$flyid')\">Créer Facture IF</a></td>");
             }
             print("</tr>");
     	}
@@ -479,7 +479,7 @@ $self = cleanHTML($_SERVER['SCRIPT_NAME']) ;
     if($DHFCount>0 ) {
         if($DHFCount==$invoiceRefCount) $alreadyInvoice=true;        
         if(!$alreadyInvoice ) {
-            $factureDHF="<a class=\"btn btn-sm btn-primary\" href=\"javascript:void(0);\" onclick=\"createFactureDHFFunction('$_SERVER[PHP_SELF]', '$since', '$references','$logbookids')\">Créer Facture Mensuelle DHF</a>";
+            $factureDHF="<a class=\"btn btn-sm btn-primary\" href=\"javascript:void(0);\" onclick=\"createFactureDHFFunction('$_SERVER[SCRIPT_NAME]', '$since', '$references','$logbookids')\">Créer Facture Mensuelle DHF</a>";
         }
         else {
           $factureDHF="Déjà facturé";  

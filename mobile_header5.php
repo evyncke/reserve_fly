@@ -72,7 +72,7 @@ if (isset($_GET['theme']) and $_GET['theme'] != '') {
   journalise($userId, "D", "Switching to theme $theme") ;
 } else
   $theme = (isset($_COOKIE['theme']) and in_array($_COOKIE['theme'], ['light', 'dark'], true)) ? $_COOKIE['theme'] : 'light' ;
-setcookie('theme', $theme, time()+60*60*24*30, '/', $_SERVER['HTTP_HOST'], true) ;
+setcookie('theme', $theme, time()+60*60*24*30, '/', SITE_HOST, true) ;
 
 # Check the value of user
 if (isset($_REQUEST['user']) and $_REQUEST['user'] != '') {
@@ -82,7 +82,7 @@ if (isset($_REQUEST['user']) and $_REQUEST['user'] != '') {
 $today_month = date('m') ;
 $today_day = date('d') ;
 
-$base_url = 'https://' . $_SERVER['HTTP_HOST'] . dirname($_SERVER['SCRIPT_NAME']) . '/' ;
+$base_url = cleanHTML('https://' . $_SERVER['HTTP_HOST'] . dirname($_SERVER['SCRIPT_NAME']) . '/') ; // Both come from the request: escaped as $base_url is only printed into HTML attributes
 
 $christmas_theme = ( ! isset($_REQUEST['kiosk']) and (($today_month == '12' && $today_day >= '20') || ($today_month == '01' && $today_day <= '02'))) ;
 if($userId==66) $christmas_theme=false;
@@ -170,7 +170,7 @@ var
 		bookingTypeOnHold = <?= BOOKING_ON_HOLD ?> ;
 
 function pilotSelectChanged() {
-        window.location.href = '<?=$_SERVER['PHP_SELF']?>?user=' + document.getElementById('pilotSelect').value + 
+        window.location.href = '<?=$_SERVER['SCRIPT_NAME']?>?user=' + document.getElementById('pilotSelect').value + 
 			'<?= ((isset($_REQUEST['previous'])) ? '&previous' : '')?>' ;
 }
 </script>
@@ -250,7 +250,7 @@ if (isset($_REQUEST['user']) and ($_REQUEST['user'] != '') and (ctype_digit($_RE
       Rue de la Sauvenière, 122<br/>
       B-4900 SPA</p>
     <p class="fw-light">This page was printed by <?="$userFullName ($userName)"?> on <?=date('l jS \o\f F Y')?>.</p>
-    <p class="fw-light">URL: <?="https://$_SERVER[HTTP_HOST]$_SERVER[REQUEST_URI]"?></p>
+    <p class="fw-light">URL: <?=cleanHTML("https://$_SERVER[HTTP_HOST]$_SERVER[REQUEST_URI]")?></p>
   </div><!-- col -->
   <hr/>
 </div><!-- row -->

@@ -497,7 +497,7 @@ if (isset($flight_id) and $flight_id != 0) {
 
 <div id="menuContact" class="tab-pane fade <?=($contact_active) ? 'show active' : ''?>">
 
-<form action="<?=$_SERVER['PHP_SELF']?>" method="post" autocomplete="off">
+<form action="<?=$_SERVER['SCRIPT_NAME']?>" method="post" autocomplete="off">
 
 <div class="row">
 	<div class="mb-3 col-3 col-sm-2">
@@ -726,7 +726,7 @@ while ($row_pax = mysqli_fetch_array($result_pax)) {
 		case 'S': $role = 'Elève' ; break ;
 		case 'P': $role = 'Simple passager' ; break ;
 	}
-	print("<form id=\"form_$row_pax[p_id]\" action=\"$_SERVER[PHP_SELF]\">
+	print("<form id=\"form_$row_pax[p_id]\" action=\"$_SERVER[SCRIPT_NAME]\">
 		<input type=\"hidden\" name=\"pax_id\" value=\"$row_pax[p_id]\">
 		<input type=\"hidden\" name=\"flight_id\" value=\"$flight_id\">
 		<input type=\"hidden\" name=\"modify_pax\" value=\"modify_pax\">
@@ -746,7 +746,7 @@ while ($row_pax = mysqli_fetch_array($result_pax)) {
 }
 
 for ($i = $known_pax_count+1; $i <= $row_flight['f_pax_cnt']; $i++) {
-	print("<form id=\"form_add_$i\" action=\"$_SERVER[PHP_SELF]\">
+	print("<form id=\"form_add_$i\" action=\"$_SERVER[SCRIPT_NAME]\">
 			<input type=\"hidden\" name=\"flight_id\" value=\"$flight_id\">
 			<input type=\"hidden\" name=\"add_pax\" value=\"add_pax\">
 			<input type=\"hidden\" name=\"open_pax\" value=\"true\">
@@ -786,14 +786,14 @@ $result = mysqli_query($mysqli_link, "SELECT * FROM $table_flights_ledger JOIN $
 $total_paid = 0 ;
 while ($row = mysqli_fetch_array($result)) {
 	print("<tr>
-		<td><button onclick=\"location.href='" . $_SERVER['PHP_SELF'] . "?deletePayment=$row[fl_id]&flight_id=$flight_id&pay_open=Y'\" class=\"btn btn-danger\" title=\"Enlever ce paiement\"><span class=\"bi bi-x-lg\"></span></button></td>
+		<td><button onclick=\"location.href='" . $_SERVER['SCRIPT_NAME'] . "?deletePayment=$row[fl_id]&flight_id=$flight_id&pay_open=Y'\" class=\"btn btn-danger\" title=\"Enlever ce paiement\"><span class=\"bi bi-x-lg\"></span></button></td>
 		<td>$row[fl_date]</td><td>$row[fl_amount]</td><td>" . db2web($row['fl_reference']) . "</td>
         <td>" . db2web($row['fl_odoo_payment_id']) . "</td>
 		<td>" . db2web("$row[first_name] $row[last_name]") . "</td></tr>\n") ;
 	$total_paid += $row['fl_amount'] ;
 }
 // add line to add payment
-print("<form action=\"" . $_SERVER['PHP_SELF'] . "?\">
+print("<form action=\"" . $_SERVER['SCRIPT_NAME'] . "?\">
 	<input type=\"hidden\" name=\"flight_id\" value=\"$flight_id\">
 	<input type=\"hidden\" name=\"pay_open\" value=\"Y\">
 	<tr>
@@ -825,7 +825,7 @@ else
 ?>
 </div><!-- row -->
 
-<form action="<?=$_SERVER['PHP_SELF']?>" method="GET" class="row g-2 align-items-center mb-3">
+<form action="<?=$_SERVER['SCRIPT_NAME']?>" method="GET" class="row g-2 align-items-center mb-3">
 <input type="hidden" name="flight_id" value="<?=$flight_id?>">
 <input type="hidden" name="pilot_open" value="true">
 		<div class="col-auto">
@@ -905,11 +905,11 @@ function show_reservation($date, $header) {
 		if ($row['r_type'] == BOOKING_MAINTENANCE) // Cannot link to a maintenance booking ;-)
 			print("<td></td></tr>\n") ;
 		else if ($row_flight['f_booking'] == $row['r_id']) // Is the flight already linked to this existing booking ?
-			print("<td><a href=\"$_SERVER[PHP_SELF]?flight_id=$_REQUEST[flight_id]&unlink_from=$row[r_id]\"><span class=\"bi bi-scissors\" style=\"color: red;\" title=\"Découpler cette réservation de ce vol\"></span></a></td></tr>\n") ;
+			print("<td><a href=\"$_SERVER[SCRIPT_NAME]?flight_id=$_REQUEST[flight_id]&unlink_from=$row[r_id]\"><span class=\"bi bi-scissors\" style=\"color: red;\" title=\"Découpler cette réservation de ce vol\"></span></a></td></tr>\n") ;
 		else if ($row['f_reference'] != '')
 			print("<td><span class=\"bi bi-link-45deg\" style=\"color: pink;\" title=\"Cette réservation est déjà associée à un vol\"></span></td></tr>\n") ;
 		else // Flight is not linked yet to a booking
-			print("<td><a href=\"$_SERVER[PHP_SELF]?flight_id=$_REQUEST[flight_id]&link_to=$row[r_id]\"><span class=\"bi bi-link-45deg\" title=\"Lier cette réservation à ce vol\"></span></a></td></tr>\n") ;
+			print("<td><a href=\"$_SERVER[SCRIPT_NAME]?flight_id=$_REQUEST[flight_id]&link_to=$row[r_id]\"><span class=\"bi bi-link-45deg\" title=\"Lier cette réservation à ce vol\"></span></a></td></tr>\n") ;
 	}
 	print("</table></div>
 	</div><!-- row -->\n" ) ;

@@ -44,7 +44,7 @@ if (! isset($_REQUEST['confirm'])) {
     $folio_start = $folio_start->sub(new DateInterval('P1M')) ;
     $folio_end = new DateTime($first_date, new DateTimeZone('UTC')) ;
 ?>
-<form action="<?=$_SERVER['PHP_SELF']?>" class="row g-3">
+<form action="<?=$_SERVER['SCRIPT_NAME']?>" class="row g-3">
 <input type="hidden" name="confirm" value="y">
 <div class="col-md-3">
     <label for="invoiceDueDateId" class="form-label">Date d'échéance:</label>

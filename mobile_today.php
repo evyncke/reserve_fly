@@ -77,9 +77,9 @@ else
 <div class="page-header">
 <h2>&#128241; Réservations</h2>
 <ul class="pagination justify-content-center">
-	<li class="page-item"><a class="page-link" href="<?=$_SERVER['PHP_SELF'] . '?date=' . $day_before?>"><?=$day_before_nice?></a></li>
+	<li class="page-item"><a class="page-link" href="<?=$_SERVER['SCRIPT_NAME'] . '?date=' . $day_before?>"><?=$day_before_nice?></a></li>
 	<li class="page-item"><a class="page-link active" href="#"><?=$today_nice?></a></li>
-	<li class="page-item"><a class="page-link" href="<?=$_SERVER['PHP_SELF'] . '?date=' . $day_after?>"><?=$day_after_nice?></a></li>
+	<li class="page-item"><a class="page-link" href="<?=$_SERVER['SCRIPT_NAME'] . '?date=' . $day_after?>"><?=$day_after_nice?></a></li>
 </ul> <!-- pagination -->
 </div> <!-- page-header -->
 
@@ -209,8 +209,8 @@ setInterval(function() {
 }, 900000); // 900,000 ms = 15 minutes
 
 // Swipe previous / next
-document.addEventListener('swiped-left', function(e) {location.href='<?=$_SERVER['PHP_SELF'] . '?date=' . $day_after?>'}) ;
-document.addEventListener('swiped-right', function(e) {location.href='<?=$_SERVER['PHP_SELF'] . '?date=' . $day_before?>'}) ;
+document.addEventListener('swiped-left', function(e) {location.href='<?=$_SERVER['SCRIPT_NAME'] . '?date=' . $day_after?>'}) ;
+document.addEventListener('swiped-right', function(e) {location.href='<?=$_SERVER['SCRIPT_NAME'] . '?date=' . $day_before?>'}) ;
 </script>
 </div> <!-- container-->
 </body>

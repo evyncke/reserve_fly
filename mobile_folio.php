@@ -16,6 +16,24 @@
 
 */
 
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsInstructor */
+/** @var bool $userIsBoardMember */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsStudent */
+/** @var bool $userIsPilot */
+/** @var bool $userIsMechanic */
+/** @var bool $userIsManualManager */
+/** @var bool $userIsFlightManager */
+/** @var bool $userIsFlightPilot */
+/** @var bool $userIsAdministrator */
+/** @var bool $userNoFlight */
+/** @var string $userName  */
+/** @var string $userFullName  */
+/** @var string $favicon */
+
 require_once "dbi.php" ; 
 MustBeLoggedIn() ;
 require_once 'mobile_header5.php' ;
@@ -170,7 +188,7 @@ function findMember(a, m) {
 }
 
 function selectChanged() {
-        window.location.href = '<?=$_SERVER['PHP_SELF']?>?user=' + document.getElementById('pilotSelect').value + 
+        window.location.href = '<?=$_SERVER['SCRIPT_NAME']?>?user=' + document.getElementById('pilotSelect').value + 
 			'<?= ((isset($_REQUEST['previous'])) ? '&previous' : '')?>' ;
 }
 </script>
@@ -240,11 +258,11 @@ $fmt = datefmt_create(
 		<a class="nav-link" aria-current="page" href="<?="mobile_invoices.php?user=$userId"?>">Factures récentes</a>
 	</li>
 	<li class="nav-item">
-		<a class="nav-link<?=$previous_active?>" aria-current="page" href="<?="$_SERVER[PHP_SELF]?previous&user=$userId"?>">Folio du mois précédent
+		<a class="nav-link<?=$previous_active?>" aria-current="page" href="<?="$_SERVER[SCRIPT_NAME]?previous&user=$userId"?>">Folio du mois précédent
 			<br/><?=datefmt_format($fmt, $previous_month_pager)?></a>
   	</li>
 	  <li class="nav-item">
-		<a class="nav-link<?=$current_active?>" aria-current="page" href="<?="$_SERVER[PHP_SELF]?user=$userId"?>">Folio de ce mois
+		<a class="nav-link<?=$current_active?>" aria-current="page" href="<?="$_SERVER[SCRIPT_NAME]?user=$userId"?>">Folio de ce mois
 			<br/><?=datefmt_format($fmt,$this_month_pager)?></a>
   	</li>
 </ul> <!-- tabs -->

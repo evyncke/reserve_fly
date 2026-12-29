@@ -80,7 +80,7 @@ emit_trailer() ;
 print($content) ;
 
 if (false and $user_id == 62) 
-	@smtp_mail('eric@vyncke.org', "$_SERVER[PHP_SELF]", "La page s'est executée
+	@smtp_mail('eric@vyncke.org', "$_SERVER[SCRIPT_NAME]", "La page s'est executée
 HTTP request scheme: $_SERVER[REQUEST_SCHEME]
 HTTP request URI: $_SERVER[REQUEST_URI]
 HTTP query: $_SERVER[QUERY_STRING]

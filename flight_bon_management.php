@@ -187,7 +187,7 @@ function submitDisableBon(PHP_Self, action) {
 <h3>Gestion des bons cadeaux <?=$title?></h3>
 </div><!-- page header -->
 
-<form class="row g-2 align-items-center mb-3" action="<?=$_SERVER['PHP_SELF']?>">
+<form class="row g-2 align-items-center mb-3" action="<?=$_SERVER['SCRIPT_NAME']?>">
 	<input type="hidden" name="completed" value="<?=$completed?>"/>
 	<div class="col-auto">
 		<div class="form-check">
@@ -209,7 +209,7 @@ function submitDisableBon(PHP_Self, action) {
 	</div><!-- col -->
 </form>
 <?php
-print("<input type=\"submit\" value=\"Désactiver bons\" id=\"id_SubmitDisableBon\" onclick=\"submitDisableBon('$_SERVER[PHP_SELF]','disable')\")>
+print("<input type=\"submit\" value=\"Désactiver bons\" id=\"id_SubmitDisableBon\" onclick=\"submitDisableBon('$_SERVER[SCRIPT_NAME]','disable')\")>
     <br>");
 ?>
 <div class="table-responsive"><table class="table table-striped table-hover" id="allFlights">
@@ -239,7 +239,7 @@ while ($row = mysqli_fetch_array($result)) {
 	$pay =  ($row['payment'] > 0) ? "<span class=\"bi bi-currency-euro\" style=\"color: green;\" title=\"Vol déjà payé\"></span>" :
 		" <a href=\"flight_create.php?flight_id=$row[f_id]&pay_open=true\"><span class=\"bi bi-currency-euro\" style=\"color: red;\" title=\"Indiquer le paiement\"></span></a> " ;
     $expired=$row['f_expired'];
-    $deactiveAction="<a class=\"tooltip\" href=\"javascript:void(0);\" onclick=\"deactiveBonFunction('$_SERVER[PHP_SELF]','deactive','$referenceID','$reference')\">&#x2714;Déactiver Bon<span class='tooltiptext'>Click pour déactiver le bon</span></a>";
+    $deactiveAction="<a class=\"tooltip\" href=\"javascript:void(0);\" onclick=\"deactiveBonFunction('$_SERVER[SCRIPT_NAME]','deactive','$referenceID','$reference')\">&#x2714;Déactiver Bon<span class='tooltiptext'>Click pour déactiver le bon</span></a>";
 
 	$is_gift = ($row['f_gift'] != 0) ? '&nbsp;<span class="bi bi-gift" style="color: red;" title="Bon cadeau"></span>' : '' ;
 	$type = ($row['f_type'] == 'D') ? 'découverte' : 'initiation' ;

@@ -16,6 +16,24 @@
 
 */
 
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsInstructor */
+/** @var bool $userIsBoardMember */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsStudent */
+/** @var bool $userIsPilot */
+/** @var bool $userIsMechanic */
+/** @var bool $userIsManualManager */
+/** @var bool $userIsFlightManager */
+/** @var bool $userIsFlightPilot */
+/** @var bool $userIsAdministrator */
+/** @var bool $userNoFlight */
+/** @var string $userName  */
+/** @var string $userFullName  */
+/** @var string $favicon */
+
 require_once "dbi.php" ;
 
 MustBeLoggedIn() ;
@@ -72,7 +90,7 @@ if (isset($_REQUEST['action']) and $_REQUEST['action'] == 'create') {
 <h3>Create an New Aircraft Technical Log (ATL) entry</h3>
 
 <div class="row">
-<form action="<?=$_SERVER['PHP_SELF']?>" method="POST" role="form" class="form-horizontal" enctype="multipart/form-data">
+<form action="<?=$_SERVER['SCRIPT_NAME']?>" method="POST" role="form" class="form-horizontal" enctype="multipart/form-data">
 <div class="row mb-3">
 	<label for="planeSelect" class="col-form-label col-sm-4 col-md-2">Aircraft:</label>
 	<div class="col-sm-4 col-md-2">
@@ -115,7 +133,7 @@ if (isset($_REQUEST['action']) and $_REQUEST['action'] == 'create') {
 <h2>Aircraft Technical Log (ATL)</h2>
 
 <div class="row">
-    <form action="<?=$_SERVER['PHP_SELF']?>" method="get" role="form" class="form-horizontal">
+    <form action="<?=$_SERVER['SCRIPT_NAME']?>" method="get" role="form" class="form-horizontal">
         <input type="hidden" name="plane" value="<?=$plane?>">
         <label><input type="checkbox" name="closed"<?=$closed?> onchange="this.form.submit();"> Include closed entries</label>
     </form>

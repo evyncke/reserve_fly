@@ -16,6 +16,24 @@
 
 */
 
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsInstructor */
+/** @var bool $userIsBoardMember */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsStudent */
+/** @var bool $userIsPilot */
+/** @var bool $userIsMechanic */
+/** @var bool $userIsManualManager */
+/** @var bool $userIsFlightManager */
+/** @var bool $userIsFlightPilot */
+/** @var bool $userIsAdministrator */
+/** @var bool $userNoFlight */
+/** @var string $userName  */
+/** @var string $userFullName  */
+/** @var string $favicon */
+
 require_once "dbi.php" ;
 MustBeLoggedIn() ;
 
@@ -188,7 +206,7 @@ function valueOfField(suffix, name) {
 }
 
 function saveButton(action, owner, id) {
-	var formURL = '<?=$_SERVER['PHP_SELF']?>' ;
+	var formURL = '<?=$_SERVER['SCRIPT_NAME']?>' ;
 	var plane = document.getElementById('plane' + action.charAt(0).toUpperCase() + action.slice(1)).value ;
 	for (var i = 0; i < clubPlanes.length; i++) {
 		if (clubPlanes[i] == plane.trim().replace('-', '').toUpperCase()) {
@@ -214,7 +232,7 @@ function saveButton(action, owner, id) {
 }
 
 function selectChanged() {
-	window.location.href = '<?=$_SERVER['PHP_SELF']?>?user=' + document.getElementById('pilotSelect').value + '&period=' + document.getElementById('periodSelect').value  ;
+	window.location.href = '<?=$_SERVER['SCRIPT_NAME']?>?user=' + document.getElementById('pilotSelect').value + '&period=' + document.getElementById('periodSelect').value  ;
 }
 
 function initMyLog() {
@@ -428,8 +446,8 @@ while ($row = mysqli_fetch_array($result)) {
 			$row['instructor_name'] = 'SELF=FI' ;
 		print("<tr>
 			<td class=\"logCell\">
-				<a href=\"$_SERVER[PHP_SELF]?action=edit&id=$row[l_id]&owner=$owner\" title=\"Modifier cette ligne\"><i class=\"bi bi-pencil-square\"></i></a>
-				<a href=\"$_SERVER[PHP_SELF]?action=delete&id=$row[l_id]&owner=$owner\" title=\"Effacer cette ligne\"><i class=\"bi bi-trash-fill\"></i></a>
+				<a href=\"$_SERVER[SCRIPT_NAME]?action=edit&id=$row[l_id]&owner=$owner\" title=\"Modifier cette ligne\"><i class=\"bi bi-pencil-square\"></i></a>
+				<a href=\"$_SERVER[SCRIPT_NAME]?action=delete&id=$row[l_id]&owner=$owner\" title=\"Effacer cette ligne\"><i class=\"bi bi-trash-fill\"></i></a>
 			</td>
 			<td class=\"logCell\">$row[date]</td>
 			<td class=\"logCell\">$row[l_from]</td>

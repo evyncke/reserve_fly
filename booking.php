@@ -160,7 +160,7 @@ function displayMETAR() {
 }
 
 function redirect(id, auth) {
-	window.location.href = '<?=$_SERVER['PHP_SELF']?>' + '?id=' + id + '&auth=' + auth ;
+	window.location.href = '<?=$_SERVER['SCRIPT_NAME']?>' + '?id=' + id + '&auth=' + auth ;
 }
 
 function logbookClick () {
@@ -260,10 +260,10 @@ if ($booking['instructor_name'] != '') {
 <ul class="pager col-xs-12">
 <?php
 if ($previous_id != '') {
-	print("<li class=\"previous\"><a href=\"$_SERVER[PHP_SELF]?id=$previous_id&auth=$previous_auth\">Réservation précédente</a></li>\n") ;
+	print("<li class=\"previous\"><a href=\"$_SERVER[SCRIPT_NAME]?id=$previous_id&auth=$previous_auth\">Réservation précédente</a></li>\n") ;
 }
 if ($next_id != '') {
-	print("<li class=\"next\"><a href=\"$_SERVER[PHP_SELF]?id=$next_id&auth=$next_auth\">Réservation suivante</a></li>\n") ;
+	print("<li class=\"next\"><a href=\"$_SERVER[SCRIPT_NAME]?id=$next_id&auth=$next_auth\">Réservation suivante</a></li>\n") ;
 } 
 ?>
 </ul>

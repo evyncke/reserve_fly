@@ -336,7 +336,7 @@ foreach ($documents as $document) {
 
 <div class="row">
 <hr>
-<form method="POST" action="<?=$_SERVER['PHP_SELF']?>" enctype="multipart/form-data" role="form" class="form-inline">
+<form method="POST" action="<?=$_SERVER['SCRIPT_NAME']?>" enctype="multipart/form-data" role="form" class="form-inline">
 <input type="hidden" name="student" value="<?=$student->jom_id?>">
 <input type="hidden" name="action" value="upload">
 <div class="mb-3">

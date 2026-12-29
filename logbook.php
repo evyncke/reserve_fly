@@ -31,5 +31,5 @@ $auth = (isset($_REQUEST['auth'])) ? $_REQUEST['auth'] : '' ;
 if (! is_numeric($id)) journalise($userId, 'F', "Logbook: wrong booking id: $id") ;
 
 journalise($userId, "I", "Utilisation de l'ancienne page, referer = $_SERVER[HTTP_REFERER]") ;
-header("Location: https://" .  $_SERVER['HTTP_HOST'] . dirname($_SERVER['PHP_SELF']) . "/IntroCarnetVol.php?auth=$auth&id=$id") ;
+header("Location: https://" .  $_SERVER['HTTP_HOST'] . dirname($_SERVER['SCRIPT_NAME']) . "/IntroCarnetVol.php?auth=$auth&id=$id") ;
 ?>

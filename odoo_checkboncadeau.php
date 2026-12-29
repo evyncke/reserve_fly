@@ -16,6 +16,24 @@
 
 */
 
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsInstructor */
+/** @var bool $userIsBoardMember */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsStudent */
+/** @var bool $userIsPilot */
+/** @var bool $userIsMechanic */
+/** @var bool $userIsManualManager */
+/** @var bool $userIsFlightManager */
+/** @var bool $userIsFlightPilot */
+/** @var bool $userIsAdministrator */
+/** @var bool $userNoFlight */
+/** @var string $userName  */
+/** @var string $userFullName  */
+/** @var string $favicon */
+
 ob_start("ob_gzhandler");
 require_once 'flight_header.php' ;
 require_once "dbi.php" ;
@@ -114,7 +132,7 @@ $searchText="";
 print("<input class=\"form-control\" id=\"id_SearchInput\" type=\"text\" placeholder=\"Search..\" value=\"$searchText\">");
 ?>
 <p></p>
-<form action="<?=$_SERVER['PHP_SELF']?>" id="checkboncadeau_form">
+<form action="<?=$_SERVER['SCRIPT_NAME']?>" id="checkboncadeau_form">
 <table class="table table-striped table-responsive table-hover" id="allFlights">
     <thead>
        <tr><th>#</th><th>#Odoo Id</th><th>Date</th><th>Compte</th><th>Communication</th><th>Ref. in Flight</th><th>Ref. in Odoo</th><th>Client in Odoo</th><th>Value in Flight</th><th>Value in Odoo</th></tr>
@@ -205,7 +223,7 @@ foreach($result as $f=>$desc) {
             $idText=$CheckMark." ".$idText;
         }
         else{
-            //$idText="<a class=\"tooltip\" href=\"javascript:void(0);\" onclick=\"linkFunction('$_SERVER[PHP_SELF]','Block')\">&#x2714; ".$idText."<span class='tooltiptext'>Click pour LIER</span></a>";
+            //$idText="<a class=\"tooltip\" href=\"javascript:void(0);\" onclick=\"linkFunction('$_SERVER[SCRIPT_NAME]','Block')\">&#x2714; ".$idText."<span class='tooltiptext'>Click pour LIER</span></a>";
             $idText=$idText;
         }
    
@@ -286,7 +304,7 @@ foreach($result as $f=>$desc) {
                     // On autorise l'utilisateur à lier le paiement à odoo
                     $var1=$referenceIDMap[$flightReference];
                     $var3=$ledgerIdMap[$flightReference];
-                    print("<td $styleRed><a href=\"javascript:void(0);\" onclick=\"linkPaymentFunction('$_SERVER[PHP_SELF]', '$var1', '$id', '$var3')\">Lier Odoo&Flight</a><br>avec<br>
+                    print("<td $styleRed><a href=\"javascript:void(0);\" onclick=\"linkPaymentFunction('$_SERVER[SCRIPT_NAME]', '$var1', '$id', '$var3')\">Lier Odoo&Flight</a><br>avec<br>
                     <a href=\"flight_create.php?flight_id=$referenceIDMap[$flightReference]\">$flightReference</a></td>");
                 }
                 else if (array_key_exists($flightReference, $referenceIDFlightMap)) {
@@ -294,7 +312,7 @@ foreach($result as $f=>$desc) {
                     $varRef=$flightReference." ".$partner." (odoo)";
                     $varRef=str_replace("'"," ",$varRef);
                     $varDate=$date;
-                    print("<td $styleRed><a href=\"javascript:void(0);\" onclick=\"createPaymentFunction('$_SERVER[PHP_SELF]', '$var1', '$id', '$credit', '$varDate', '$varRef')\">Créer paiement</a><br>dans<br>
+                    print("<td $styleRed><a href=\"javascript:void(0);\" onclick=\"createPaymentFunction('$_SERVER[SCRIPT_NAME]', '$var1', '$id', '$credit', '$varDate', '$varRef')\">Créer paiement</a><br>dans<br>
                     <a href=\"flight_create.php?flight_id=$referenceIDFlightMap[$flightReference]\">$flightReference</a></td>");
                 }
                 else {

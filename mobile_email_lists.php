@@ -69,7 +69,7 @@ const copyToClipboard = async () => {
 } else { // display the form
 ?>
 <div class="row ms-3">
-<form action="<?=$_SERVER['PHP_SELF']?>" method="GET" role="form">
+<form action="<?=$_SERVER['SCRIPT_NAME']?>" method="GET" role="form">
 <div class="mb-3">
 <label for="groupId" class="form-label">Groupe</label>
 <select id="groupId" class="col-form-select col-1" name="group">

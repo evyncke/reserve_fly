@@ -46,7 +46,7 @@ foreach($result as $record)
 <p>Liste des membres actifs du club ayant une entreprise à laquelle facturer. Pour changer, demander à Éric ou Patrick
      (tables <?=$table_company ?> et <?=$table_company_member?>).</p>
 
-<form action="<?=$_SERVER['PHP_SELF']?>" id="company_form">
+<form action="<?=$_SERVER['SCRIPT_NAME']?>" id="company_form">
     <input type="hidden" name="save_company" value="true">
 <table class="table table-hover table-responsive table-bordered">
     <thead>

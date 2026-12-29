@@ -41,9 +41,9 @@ if (!$userIsAdmin and !$userIsBoardMember and !$userIsInstructor) journalise($us
 </p>
 <p>Autre bases de données disponibles:
     <ul>
-    <li><a href="<?=$_SERVER['PHP_SELF']?>?odoo=default">par défaut</a>;</li>
-    <li><a href="<?=$_SERVER['PHP_SELF']?>?odoo=spa-aviation">spa-aviation.odoo.com</a>;</li>
-    <li><a href="<?=$_SERVER['PHP_SELF']?>?odoo=spa-aviation-test-19">spa-aviation-test-19.odoo.com</a> (tests janvier 2026);</li>
+    <li><a href="<?=$_SERVER['SCRIPT_NAME']?>?odoo=default">par défaut</a>;</li>
+    <li><a href="<?=$_SERVER['SCRIPT_NAME']?>?odoo=spa-aviation">spa-aviation.odoo.com</a>;</li>
+    <li><a href="<?=$_SERVER['SCRIPT_NAME']?>?odoo=spa-aviation-test-19">spa-aviation-test-19.odoo.com</a> (tests janvier 2026);</li>
     </ul>
 </body>
 </html>

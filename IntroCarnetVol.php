@@ -184,9 +184,9 @@ if ($userIsAdmin or $userIsInstructor) {
 			$crew = ($instructor == '') ? $pilot : "$pilot/$instructor" ;
 			$comment = db2web($row['r_comment']) ;
 			$auth = md5($row['r_id'] . $shared_secret) ;
-			print("<tr><td><a href=\"$_SERVER[PHP_SELF]?id=$row[r_id]&auth=$auth\">$row[r_start]</a></td><td>$row[r_plane]</td><td>$crew</td><td>$comment</td>
-				<td>&nbsp;<button type=\"button\" value=\"Fill\" onclick=\"window.location.href='$_SERVER[PHP_SELF]?id=$row[r_id]&auth=$auth';\">&#9998; Ajouter des segments</button>&nbsp;
-				&nbsp;<button style=\"background-color: salmon; color: white;\" value=\"Del\" onclick=\"window.location.href='$_SERVER[PHP_SELF]?id=$row[r_id]&auth=$auth&bookingtable=1';\">&#128465; Annuler la réservation</button>&nbsp;</td>
+			print("<tr><td><a href=\"$_SERVER[SCRIPT_NAME]?id=$row[r_id]&auth=$auth\">$row[r_start]</a></td><td>$row[r_plane]</td><td>$crew</td><td>$comment</td>
+				<td>&nbsp;<button type=\"button\" value=\"Fill\" onclick=\"window.location.href='$_SERVER[SCRIPT_NAME]?id=$row[r_id]&auth=$auth';\">&#9998; Ajouter des segments</button>&nbsp;
+				&nbsp;<button style=\"background-color: salmon; color: white;\" value=\"Del\" onclick=\"window.location.href='$_SERVER[SCRIPT_NAME]?id=$row[r_id]&auth=$auth&bookingtable=1';\">&#128465; Annuler la réservation</button>&nbsp;</td>
 				</tr>\n") ;
 	
 		}
@@ -268,18 +268,18 @@ $next_auth = md5($next_id . $shared_secret) ;
 print('<table width="100%" border-spacing="0px">');
 print('<tr><td width="33%" style="text-align: left;">');
 if ($previous_id != '') {
-	print("&lt;&lt;&lt; <a href=\"$_SERVER[PHP_SELF]?id=$previous_id&auth=$previous_auth\">R&eacute;servation pr&eacute;c&eacute;dente</a>\n") ;
+	print("&lt;&lt;&lt; <a href=\"$_SERVER[SCRIPT_NAME]?id=$previous_id&auth=$previous_auth\">R&eacute;servation pr&eacute;c&eacute;dente</a>\n") ;
 }
-print("</td><td width=\"33%\" style=\"text-align: center;\"><a href=\"$_SERVER[PHP_SELF]\">Vol sans r&eacute;servation</a>");
+print("</td><td width=\"33%\" style=\"text-align: center;\"><a href=\"$_SERVER[SCRIPT_NAME]\">Vol sans r&eacute;servation</a>");
 print('</td><td style="text-align: right;">');
 if ($next_id != '') {
-	print("<a href=\"$_SERVER[PHP_SELF]?id=$next_id&auth=$next_auth\">R&eacute;servation suivante</a> &gt;&gt;&gt;\n") ;
+	print("<a href=\"$_SERVER[SCRIPT_NAME]?id=$next_id&auth=$next_auth\">R&eacute;servation suivante</a> &gt;&gt;&gt;\n") ;
 } 
 else {
 	if(!$bookingid) {
 		$next_id = $bookingidForPrevious ;
 		$next_auth = md5($bookingidForPrevious . $shared_secret) ;
-		print("<a href=\"$_SERVER[PHP_SELF]?id=$next_id&auth=$next_auth\">Dernière R&eacute;servation</a>\n");
+		print("<a href=\"$_SERVER[SCRIPT_NAME]?id=$next_id&auth=$next_auth\">Dernière R&eacute;servation</a>\n");
 	}
 }
 print('</td></tr>');
@@ -390,7 +390,7 @@ if($bookingid) {
 		<td>$start_UTC</td>
 		<td>$row[r_to]</td>
 		<td>$end_UTC</td>
-		<td>&nbsp;<button type=\"button\" value=\"Del\" onclick=\"redirectBookingDelete('$_SERVER[PHP_SELF]',$bookingid,'$auth');\">&#128465; Annuler la réservation</button>
+		<td>&nbsp;<button type=\"button\" value=\"Del\" onclick=\"redirectBookingDelete('$_SERVER[SCRIPT_NAME]',$bookingid,'$auth');\">&#128465; Annuler la réservation</button>
 		</td>
 		</tr>
 		</tbody>
@@ -870,8 +870,8 @@ if($bookingid) {
 				<td>$row[l_day_landing]</td>
 				<td>$crew_Count / $row[l_pax_count]</td>
 				<td>$remark</td>
-				<td><button type=\"button\" value=\"Del\" onclick=\"redirectLogbookDelete('$_SERVER[PHP_SELF]',$bookingid,$logid,'$auth','$row[l_audit_time]');\">&#128465; Effacer</button>&nbsp;	
-				<button type=\"button\" value=\"Edit\" onclick=\"window.location.href='$_SERVER[PHP_SELF]?edit=1&id=$bookingid&logid=$logid';\">&#9998;&nbsp; Editer</button>&nbsp;");
+				<td><button type=\"button\" value=\"Del\" onclick=\"redirectLogbookDelete('$_SERVER[SCRIPT_NAME]',$bookingid,$logid,'$auth','$row[l_audit_time]');\">&#128465; Effacer</button>&nbsp;	
+				<button type=\"button\" value=\"Edit\" onclick=\"window.location.href='$_SERVER[SCRIPT_NAME]?edit=1&id=$bookingid&logid=$logid';\">&#9998;&nbsp; Editer</button>&nbsp;");
 			//<button type=\"button\" value=\"QRCode\" onclick=\"displayQRCode();\">&#xf029; QRCode</button>"
 				if($dtoFlightId>0) {
 					print("&nbsp;<button type=\"button\" value=\"DTO\" onclick=\"window.location.href='" . SITE_URL . "dto.flight.php?flight=$dtoFlightId';\">DTO</button>");
@@ -1112,7 +1112,7 @@ else {
 }
 print("</script>\n");
 ?>
-<form action="<?=$_SERVER['PHP_SELF']?>" method="GET" onkeydown="return event.key != 'Enter';" autocomplete="off">
+<form action="<?=$_SERVER['SCRIPT_NAME']?>" method="GET" onkeydown="return event.key != 'Enter';" autocomplete="off">
 <p> </p>
 <table width="100%" style="margin-left: auto; margin-right: auto;" > 
 <tbody>
@@ -1333,7 +1333,7 @@ else {
 </table>
 <p><center><input type="submit" id="id_submitButton" value="Enregistrer le vol" name="action"/>&nbsp;
 <?php
-print("<button type=\"button\" value=\"Fill\" onclick=\"window.location.href='$_SERVER[PHP_SELF]?id=$bookingid&auth=$auth';\">Annuler</button>");
+print("<button type=\"button\" value=\"Fill\" onclick=\"window.location.href='$_SERVER[SCRIPT_NAME]?id=$bookingid&auth=$auth';\">Annuler</button>");
 ?>
 </center></p>
 </form>

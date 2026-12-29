@@ -122,7 +122,7 @@ function printIdp($idp, $authUrl, $note = '') {
 	</thead>
 	<tbody>
 		<tr><td><i class="bi bi-facebook"></i> Facebook</td>
-		<?php printIdp('Facebook', $facebookAuthUrl, "<a href='$_SERVER[PHP_SELF]?deactivate=facebook'>Désactiver</a>"); ?></tr>
+		<?php printIdp('Facebook', $facebookAuthUrl, "<a href='$_SERVER[SCRIPT_NAME]?deactivate=facebook'>Désactiver</a>"); ?></tr>
 		<tr><td><i class="bi bi-google"></i> Google</td>
 		<?php printIdp('Google', $googleAuthUrl, $gmail_msg); ?></tr>
 		<tr><td><i class="bi bi-linkedin"></i> LinkedIn</td>

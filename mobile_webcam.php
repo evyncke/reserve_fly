@@ -69,8 +69,8 @@ function refreshWebcam() {
 refreshWebcam() ;
 setInterval(refreshWebcam, 1000 * 4) ; // Refresh every 4 seconds
 // Swipe to change to next webcam
-document.addEventListener('swiped-left', function(e) {location.href='<?=$_SERVER['PHP_SELF'] . '?cam=' . $previous_cam?>' }) ;
-document.addEventListener('swiped-right', function(e) {location.href='<?=$_SERVER['PHP_SELF'] . '?cam=' . $next_cam?>' }) ;
+document.addEventListener('swiped-left', function(e) {location.href='<?=$_SERVER['SCRIPT_NAME'] . '?cam=' . $previous_cam?>' }) ;
+document.addEventListener('swiped-right', function(e) {location.href='<?=$_SERVER['SCRIPT_NAME'] . '?cam=' . $next_cam?>' }) ;
 
 </script>
 </div> <!-- container-fluid -->

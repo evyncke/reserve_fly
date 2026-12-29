@@ -22,6 +22,24 @@ Runway: 5 -> 05
 
 */
 
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsInstructor */
+/** @var bool $userIsBoardMember */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsStudent */
+/** @var bool $userIsPilot */
+/** @var bool $userIsMechanic */
+/** @var bool $userIsManualManager */
+/** @var bool $userIsFlightManager */
+/** @var bool $userIsFlightPilot */
+/** @var bool $userIsAdministrator */
+/** @var bool $userNoFlight */
+/** @var string $userName  */
+/** @var string $userFullName  */
+/** @var string $favicon */
+
 require_once "dbi.php" ;
 $plane = (isset($_REQUEST['plane'])) ? mysqli_real_escape_string($mysqli_link, strtoupper($_REQUEST['plane'])) : 'OO-ALD' ;
 $body_attributes = 'style="height: 100%; min-height: 100%; width:100%;" onload="init();mobile_performance_page_loaded();"' ;
@@ -41,7 +59,7 @@ print("var default_plane=\"$plane\";\n");
 print("</script>\n");
 ?>
 <h2 class="d-none d-md-block">Aircraft Performance</h2>
-<form action="<?=$_SERVER['PHP_SELF']?>" method="GET" role="form" class="form-horizontal">
+<form action="<?=$_SERVER['SCRIPT_NAME']?>" method="GET" role="form" class="form-horizontal">
 <!--div class="row m-0-xs"-->
     <label for="id_plane_select" class="col-form-label">&nbsp;Plane:</label>
     <select id="id_plane_select" class="col-form-select" name="plane_select"></select>

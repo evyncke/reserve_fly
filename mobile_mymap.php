@@ -18,7 +18,7 @@
 
 require_once "dbi.php" ;
 if ($userId == 0 and !isset($_REQUEST['auth'])) {
-	header("Location: " . SITE_URL . "mobile_login.php?cb=" . urlencode($_SERVER['PHP_SELF'] . '?' . $_SERVER['QUERY_STRING']) , TRUE, 307) ;
+	header("Location: " . SITE_URL . "mobile_login.php?cb=" . urlencode($_SERVER['SCRIPT_NAME'] . '?' . $_SERVER['QUERY_STRING']) , TRUE, 307) ;
 	exit ;
 }
 
@@ -167,7 +167,7 @@ if ($userId != 0) { // Only logged-in user can change the options
 En tant que membre connecté(e), vous pouvez voir les vols des autres membres: 
 <select id="pilotSelect" onchange="mymapSelectChanged();">
 <option value="all">Tous les membres</option>
-</select>. A partager via ce <a href=<?=$_SERVER['PHP_SELF'] . "?user=$pilot&period=$period&auth=" . md5($pilot . $period . $shared_secret)?>>lien</a>
+</select>. A partager via ce <a href=<?=$_SERVER['SCRIPT_NAME'] . "?user=$pilot&period=$period&auth=" . md5($pilot . $period . $shared_secret)?>>lien</a>
 avec des non-membres y compris réseaux sociaux.
 </div><!-- row -->
 <?php

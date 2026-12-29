@@ -21,7 +21,7 @@ MustBeLoggedIn() ;
 
 $header_postamble = "<script>
 function onChange() {
-	window.location.href = '$_SERVER[PHP_SELF]?n=' + document.getElementsByName('n')[0].value +
+	window.location.href = '$_SERVER[SCRIPT_NAME]?n=' + document.getElementsByName('n')[0].value +
 		'&days=' + document.getElementsByName('days')[0].value +
 		'&class=' + document.getElementsByName('class')[0].value +
 		'&plane=' + document.getElementsByName('plane')[0].value ;
