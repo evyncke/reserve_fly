@@ -16,20 +16,36 @@
 
 */
 
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsInstructor */
+/** @var bool $userIsBoardMember */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsStudent */
+/** @var bool $userIsPilot */
+/** @var bool $userIsMechanic */
+/** @var bool $userIsManualManager */
+/** @var bool $userIsFlightManager */
+/** @var bool $userIsFlightPilot */
+/** @var bool $userIsAdministrator */
+/** @var bool $userNoFlight */
+/** @var string $userName  */
+/** @var string $userFullName  */
+
 require_once "dbi.php" ;
 
 // Needs to be done before anything is sent...
 if (isset($_REQUEST['invoice']) and $_REQUEST['invoice'] == 'delay') {
-    $hours = ($membership_year == date('Y')) ? 1 : 24 ; // 1 hour if for this year else 24 hours
-    setcookie('membership', 'ignore', time() + ($hours * 60 * 60), "/"); 
+    $minutes = ($membership_year == date('Y')) ? 5 : 24*60 ; // 5 minutes if for this year else 24 hours
+    setcookie('membership', 'ignore', time() + ($minutes * 60), "/"); 
     // Is there a call back URL ? 
     // Also clean it a bit... to avoid a // in the redirection URL
     $cb = (isset($_REQUEST['cb'])) ? urldecode($_REQUEST['cb']) : 'mobile_welcome.php' ;
     if (str_starts_with($cb, '/'))
         $cb = substr($cb, 1) ;
-    // TODO avoid using hardcoded domain name
     header("Location: https://" . SITE_HOST . "/$cb", TRUE, 307) ; 
-    journalise($userId, "I", "Membership reminder delayed by $hours hour(s)") ;
+    journalise($userId, "I", "Membership reminder delayed by $minutes minutes") ;
     exit ;
 }
 
@@ -158,7 +174,7 @@ communication structurée <?=$reference?>.</p>
 // Prepare the radio button state...
 $fullMembershipState = '' ;
 $membershipState = '' ;
-if (!$userIsInstructor and ($userIsStudent or $userIsPilot)) 
+if ($userIsInstructor or $userIsStudent or $userIsPilot) 
     $fullMembershipState = ' checked' ;
 else
     $membershipState = ' checked' ;
@@ -191,7 +207,7 @@ avec un de nos avions. Veuillez choisir une des trois options possibles ci-desso
 <?php
 if ($membership_year == date('Y')) {
 ?>
-<button type="submit" class="btn btn-secondary" name="invoice" value="delay">Ignorer pendant une heure</button>
+<button type="submit" class="btn btn-secondary" name="invoice" value="delay">Ignorer pendant 5 minutes/button>
 <?php
 } else {  
 ?>
