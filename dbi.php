@@ -104,8 +104,8 @@ $nav_membership_price = 200.0 ; //2025
 $nav_casual_membership_price = 20.0 ; //2026 (Then 70+20=90)
 $membership_analytic_account = 25  ;//account.analytic.account == cotication club
 
-$theoretical_tuition_price = 700;
-$theoretical_tuition_product = 108; //product.product == Minerval Théorique 
+$theoretical_tuition_price = 750;
+$theoretical_tuition_product = 123; //product.product == Minerval Théorique 
 $ecole_analytic_account=43; //account.analytic.account == aeroclub ecole
 
 // Whether to send emails to the manager when a booking is created or modified
