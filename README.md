@@ -4,7 +4,7 @@ Plane reservation for flight club including a mobile interface, pilote/plane log
 
 The interface language is in French.
 
-The authentication part is currently only supporting Joomla.
+The authentication part is based on (encrypted) passwords, or OAuth (Google, ...), or WebAuth passkeys.
 
 ## dbi.php
 
