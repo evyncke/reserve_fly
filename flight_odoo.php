@@ -16,6 +16,24 @@
 
 */
 
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsInstructor */
+/** @var bool $userIsBoardMember */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsStudent */
+/** @var bool $userIsPilot */
+/** @var bool $userIsMechanic */
+/** @var bool $userIsManualManager */
+/** @var bool $userIsFlightManager */
+/** @var bool $userIsFlightPilot */
+/** @var bool $userIsAdministrator */
+/** @var bool $userNoFlight */
+/** @var string $userName  */
+/** @var string $userFullName  */
+/** @var string $favicon */
+
 require_once 'flight_header.php' ;
 require_once 'odoo.class.php' ;
 
@@ -43,7 +61,7 @@ foreach($result as $client) {
 }
 
 // Country being Belgium, France, ...
-function GetOdooCountry($country) {
+function GetOdooCountry(string $country): string|null {
     global $odooClient ;
     static $cache = array() ;
 
@@ -61,7 +79,7 @@ function GetOdooCountry($country) {
     return null ;
 }
 
-function geoCode($address) {
+function geoCode(string $address): bool|array {
     global $gmap_api_key, $userId ;
 
     return false ; // Eric's API was too expensive
@@ -103,10 +121,10 @@ while ($row = mysqli_fetch_array($result)) {
     // Canonicalize address/country as some entries are not too correct
     if (preg_match('/(.+) Belgique$/', $row['p_city'], $matches)) {
         $row['p_country'] = 'Belgique' ;
-        $row['p_city'] = $matches[1] ;
+        $row['p_city'] = mysqli_real_escape_string($mysqli_link, $matches[1]) ;
         mysqli_query($mysqli_link, "UPDATE $table_pax SET p_city = '$matches[1]', p_country = 'Belgique'
             WHERE p_id = $row[p_id]")
-            or journalise($userId, "E", "Cannot update country/city for $row[p_id] $email: " . mysqli_error($mysqli_link)) ;
+            or journalise($userId, "E", "Cannot update country/city $row[p_country]/$row[p_city] for $row[p_id] $email: " . mysqli_error($mysqli_link)) ;
     }
     print("<tr><td>" . db2web("<b>$row[p_lname]</b> $row[p_fname]") . 
         " <a href=\"flight_create.php?flight_id=$row[f_id]\">$row[f_reference]</a></td>

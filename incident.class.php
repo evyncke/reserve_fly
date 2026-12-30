@@ -1,6 +1,6 @@
 <?php
 /*
-   Copyright 2023-2024 Eric Vyncke
+   Copyright 2023-2026 Eric Vyncke
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -19,14 +19,14 @@
 require_once('dbi.php') ;
 
 class IncidentEvent {
-    public $eventId ;
-    public $incident ;
-    public $date;
-    public $whoFirstName ;
-    public $whoLastName ;
-    public $text ;
-    public $status ;
-    public $statusFrench ;
+    public int $eventId ;
+    public Incident $incident ;
+    public string $date;
+    public string $whoFirstName ;
+    public string $whoLastName ;
+    public string $text ;
+    public string $status ;
+    public string $statusFrench ;
 
     function __construct($row = NULL) {
         if ($row) {
@@ -51,7 +51,7 @@ class IncidentEvent {
         }
     }
 
-    function getById($id) {
+    function getById(int $id) {
         global $mysqli_link, $table_incident, $table_incident_history, $table_person, $userId ;
         $result = mysqli_query($mysqli_link, "SELECT * 
                 FROM $table_incident_history
@@ -75,8 +75,10 @@ class IncidentEvent {
             $remark = mysqli_real_escape_string($mysqli_link, web2db($this->text)) ;
             $id = $this->incident->id ;
             $this->status = strtolower($this->status) ;
+            $status = mysqli_real_escape_string($mysqli_link, $this->status) ;
+            $id = (int) $id ;
             mysqli_query($mysqli_link, "INSERT INTO $table_incident_history(ih_incident, ih_text, ih_status, ih_who, ih_when)
-                VALUES($id, '$remark','$this->status', $userId, CURRENT_TIMESTAMP())")
+                VALUES($id, '$remark','$status', $userId, CURRENT_TIMESTAMP())")
                 or journalise($userId, "F", "Cannot insert into $table_incident_history: " . mysqli_error($mysqli_link)) ;
             $this->eventId = mysqli_insert_id($mysqli_link) ;
             return $this->eventId ;
@@ -85,13 +87,13 @@ class IncidentEvent {
 }
 
 class IncidentEvents implements Iterator {
-    public $plane ;
-    public $incidentId ;
-    private $row ;
-    private $count ;
-    private $result ;
+    public string $plane ;
+    public int $incidentId ;
+    private array|null|false $row ; // mysqli_fetch_assoc() returns null (or false) after the last row
+    private int $count ;
+    private mysqli_result $result ;
 
-    function __construct ($incidentId) {
+    function __construct (int $incidentId) {
         global $mysqli_link, $table_incident_history, $table_incident, $table_person, $userId ;
 
         $this->incidentId = $incidentId ; 
@@ -101,8 +103,10 @@ class IncidentEvents implements Iterator {
             JOIN $table_person ON ih_who = jom_id 
             WHERE i_id = $incidentId
             ORDER BY ih_when ASC" ;
-        $this->result = mysqli_query($mysqli_link, $sql) 
+        // Use a local variable: assigning 'false' directly to the typed property would raise a TypeError before journalise() is called
+        $result = mysqli_query($mysqli_link, $sql) 
                 or journalise($userId, "F", "Erreur systeme a propos de l'access aux événements liés à l'incident $this->incidentId: " . mysqli_error($mysqli_link)) ;
+        $this->result = $result ;
         $this->count = mysqli_num_rows($this->result) ;
         $this->row = mysqli_fetch_assoc($this->result) ;
     }
@@ -265,17 +269,18 @@ class Incident {
     function save() {
         global $mysqli_link, $table_incident, $userId ;
         $severity = mysqli_real_escape_string($mysqli_link, web2db($this->severity)) ;
+        $plane = mysqli_real_escape_string($mysqli_link, $this->plane) ;
         $logId = ($this->logId > 0) ? $this->logId : 'NULL' ;
         if ($this->id) {
              mysqli_query($mysqli_link, "UPDATE $table_incident
-                SET i_plane = '$this->plane', i_severity = '$severity', i_log = $logId
+                SET i_plane = '$plane', i_severity = '$severity', i_log = $logId
                     WHERE i_id = $this->id")
                 or journalise($userId, "F", "Cannot update $table_incident: " . mysqli_error($mysqli_link)) ;
             journalise($userId, "I", "Incident $this->id updated: severity = $severity") ;
             return $this->id ;
         } else {
              mysqli_query($mysqli_link, "INSERT INTO $table_incident(i_plane, i_severity, i_log)
-                VALUES('$this->plane', '$severity', $logId)")
+                VALUES('$plane', '$severity', $logId)")
                 or journalise($userId, "F", "Cannot insert into $table_incident: " . mysqli_error($mysqli_link)) ;
             $this->id = mysqli_insert_id($mysqli_link) ;
             journalise($userId, "I", "Incident #$this->id created: severity = $severity") ;
@@ -287,9 +292,9 @@ class Incident {
 class Incidents implements Iterator {
     public $plane ;
     public $planeType ;
-    private $row ;
-    private $count ;
-    private $result ;
+    private array|null|false $row ; // mysqli_fetch_assoc() returns null (or false) after the last row
+    private int $count ;
+    private mysqli_result $result ;
 
     function __construct ($plane = NULL, $status = NULL) {
         global $mysqli_link, $table_incident_history, $table_incident, $table_person, $table_planes, $userId ;
@@ -297,12 +302,12 @@ class Incidents implements Iterator {
         if ($plane == NULL) 
             $planeCondition = '' ;
         else 
-            $planeCondition = " AND i_plane = '$plane' " ;
+            $planeCondition = " AND i_plane = '" . mysqli_real_escape_string($mysqli_link, $plane) . "' " ;
         $this->plane = $plane ;
         if ($status == NULL)
             $statusCondition = '' ;
         else
-            $statusCondition = " AND le.ih_status IN ('" . implode("','", $status) . "') " ;
+            $statusCondition = " AND le.ih_status IN ('" . implode("','", array_map(fn($s) => mysqli_real_escape_string($mysqli_link, $s), $status)) . "') " ;
         $sql = "SELECT *, DATEDIFF(CURRENT_TIMESTAMP(), fe.ih_when) AS days_pending, i.i_log,
                 fe.ih_id AS first_id, DATE(fe.ih_when) AS first_when, fe.ih_text AS first_text, fe.ih_status AS first_status, fe.ih_who AS first_who, fep.first_name AS first_first_name, fep.last_name AS first_last_name,
                 le.ih_id AS last_id, DATE(le.ih_when) AS last_when, le.ih_text AS last_text, le.ih_status AS last_status, le.ih_who AS last_who, lep.first_name AS last_first_name, lep.last_name AS last_last_name
@@ -317,8 +322,10 @@ class Incidents implements Iterator {
                 le.ih_id = (SELECT MAX(h.ih_id) FROM $table_incident_history AS h WHERE h.ih_incident = i.i_id)
                 $planeCondition $statusCondition
             ORDER BY fe.ih_when DESC" ;
-        $this->result = mysqli_query($mysqli_link, $sql) 
+        // Use a local variable: assigning 'false' directly to the typed property would raise a TypeError before journalise() is called
+        $result = mysqli_query($mysqli_link, $sql) 
                 or journalise($userId, "F", "Erreur systeme à propos de l'access aux incidents $table_incident pour l'avion $this->plane: " . mysqli_error($mysqli_link)) ;
+        $this->result = $result ;
         $this->count = mysqli_num_rows($this->result) ;
         $this->row = mysqli_fetch_assoc($this->result) ;
     }

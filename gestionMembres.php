@@ -15,6 +15,25 @@
    limitations under the License.
 
 */
+
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsInstructor */
+/** @var bool $userIsBoardMember */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsStudent */
+/** @var bool $userIsPilot */
+/** @var bool $userIsMechanic */
+/** @var bool $userIsManualManager */
+/** @var bool $userIsFlightManager */
+/** @var bool $userIsFlightPilot */
+/** @var bool $userIsAdministrator */
+/** @var bool $userNoFlight */
+/** @var string $userName  */
+/** @var string $userFullName  */
+/** @var string $favicon */
+
 require_once 'dbi.php';
 require_once 'odooFlight.class.php';
 require_once 'mobile_tools.php';
@@ -44,7 +63,7 @@ if (isset($_REQUEST['search']) and $_REQUEST['search'] != '') {
 if (isset($_REQUEST['deletemember']) && $_REQUEST['deletemember']=="true") {
 	$personid="";
 	if (isset($_REQUEST['personid']) and $_REQUEST['personid'] != '') {
-		$personid=$_REQUEST['personid'];
+		$personid=(int) $_REQUEST['personid'];
 	}
 	if(!$userIsBoardMember) {
 		print("<p class=\"text-danger\"><b>Vous n'êtes pas autorisés à supprimer un membre.<br/>Seuls les membres de l'OA peuvent supprimer un membre !</b></p>");
@@ -69,19 +88,20 @@ if (isset($_REQUEST['block']) or isset($_REQUEST['unblock'])) {
 	}
 	else {
 		if (isset($_REQUEST['personid']) and $_REQUEST['personid'] != '') {
-			$listpersonid=$_REQUEST['personid'];
+			$listpersonid=(int) $_REQUEST['personid'];
 		}
 		else if (isset($_REQUEST['listpersonid']) and $_REQUEST['listpersonid'] != '') {
-			$listpersonid=$_REQUEST['listpersonid'];
+			$listpersonid=(int) $_REQUEST['listpersonid'];
 		}
 		else {
 			journalise($userId, "F", "No member selected wile trying to block/unblock a member") ;
+			exit ; // Useless except to appease some syntax checkers
 		}
 		$personids=explode(",",$listpersonid);
 		
 		if (isset($_REQUEST['unblock']) and $_REQUEST['unblock'] == 'true') {
 			for($i = 0; $i < sizeof($personids) ; $i++) {
-				$personid=$personids[$i];
+				$personid=(int) $personids[$i];
 				$result = mysqli_query($mysqli_link, "select * from $table_blocked where b_jom_id=$personid")
 					or journalise($userId, 'F', "Impossible to know whether a person $personid is already blocked: " . mysqli_error($mysqli_link)) ;
 
@@ -106,8 +126,8 @@ if (isset($_REQUEST['block']) or isset($_REQUEST['unblock'])) {
 		}
 		if (isset($_REQUEST['block']) and $_REQUEST['block'] == 'true') {
 			$reason=urldecode($_REQUEST['reason']);
-			$reason=web2db($reason);
-			$reasonWeb=db2web($reason);
+			$reason=mysqli_real_escape_string($mysqli_link, web2db($reason));
+			$reasonWeb=cleanHTML(db2web($reason));
 			for($i = 0; $i < sizeof($personids) ; $i++) {
 				$personid=$personids[$i];
 				
@@ -694,7 +714,7 @@ datediff(current_date(), b_when) as days_blocked
 // Tools in PHP
 
 // Change a user of group
-function GM_SetMemberGroup($personId, $memberType, $checked) 
+function GM_SetMemberGroup(int $personId, string $memberType, string $checked) : void
 {
 	global $joomla_member_group,$joomla_student_group,$joomla_pilot_group,$joomla_effectif_group,$joomla_flying_casual_group;
 	global $userId;
@@ -718,6 +738,7 @@ function GM_SetMemberGroup($personId, $memberType, $checked)
 			break;
 		default:
 			journalise($userId, "F", "Unknown group, $memberType, for checkbox toggling: " . $_REQUEST['checkboxId']) ;
+			exit ; // Useless except for some syntax checkers ;-)
 			break;
 	}
 	if ($checked == 'true') {
@@ -766,7 +787,7 @@ function GM_SetMemberGroup($personId, $memberType, $checked)
 }
 
 // Check the type of a person
-function GM_IsMemberType($personId, $memberType)
+function GM_IsMemberType(int $personId, string $memberType): bool
 {
 
 	global $joomla_member_group,$joomla_student_group,$joomla_pilot_group,$joomla_effectif_group,$joomla_flying_student_group,$joomla_theory_student_group;

@@ -39,7 +39,7 @@ require_once "dbi.php" ;
 MustBeLoggedIn() ;
 
 if (isset($_REQUEST['plane']) and $_REQUEST['plane'] != '') {
-    $plane = strtoupper(trim($_REQUEST['plane'])) ;
+    $plane = strtoupper(cleanInput($_REQUEST['plane'])) ;
 } else {
     $plane = NULL ;
 }
@@ -60,7 +60,7 @@ else
 
 if (isset($_REQUEST['action']) and $_REQUEST['action'] == 'create') {
     $incident = new Incident() ;
-    $incident->plane = strtoupper($_REQUEST['plane']) ;
+    $incident->plane = strtoupper(cleanInput($_REQUEST['plane'] ?? '')) ;
     $incident->severity = strtoupper($_REQUEST['severity']) ;
     $incident->save() ;
     $event = new IncidentEvent() ;
@@ -68,7 +68,7 @@ if (isset($_REQUEST['action']) and $_REQUEST['action'] == 'create') {
     $event->status = 'opened' ;
     $event->text = $_REQUEST['remark'] ;
     $event->save() ;
-    $rPlane=strtoupper($_REQUEST['plane']) ;
+    $rPlane=cleanHTML(strtoupper(cleanInput($_REQUEST['plane'] ?? ''))) ;
     $rRemark= $_REQUEST['remark'] ;
     $incident_id=$incident->id;
     print("<h2 style=\"color: red;\">Incident $incident->id created: Plane: $rPlane Remark:$rRemark</h2>");
@@ -134,7 +134,7 @@ if (isset($_REQUEST['action']) and $_REQUEST['action'] == 'create') {
 
 <div class="row">
     <form action="<?=$_SERVER['SCRIPT_NAME']?>" method="get" role="form" class="form-horizontal">
-        <input type="hidden" name="plane" value="<?=$plane?>">
+        <input type="hidden" name="plane" value="<?=cleanHTML($plane)?>">
         <label><input type="checkbox" name="closed"<?=$closed?> onchange="this.form.submit();"> Include closed entries</label>
     </form>
 </div><!-- row -->

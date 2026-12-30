@@ -88,16 +88,17 @@ require_once __DIR__.'/mobile_tools.php' ;
 $maxFileSizeString=MemoryToString($atl_maxFileSize);
 
 if (isset($_REQUEST['incident']) and $_REQUEST['incident'] != '' and is_numeric($_REQUEST['incident'])) {
-    $incident_id = trim($_REQUEST['incident']) ;
+    $incident_id = (int) trim($_REQUEST['incident']) ;
     $incident = new Incident() ;
     $incident->getById($incident_id) ;
 } else {
     if(isset($_REQUEST['incident'])) {
-        journalise($userId, "F", "Bad value fir  parameter incident='$incident'") ;
+        journalise($userId, "F", "Bad value fir  parameter incident='$_REQUEST[incident]'") ;
     }
     else {
         journalise($userId, "F", "missing parameter incident") ;
     }
+    exit ; // Useless except to appease some syntax checkers
 }       
  
 
@@ -115,7 +116,7 @@ if (isset($_REQUEST['action']) and $_REQUEST['action'] == 'add' and isset($_REQU
         case 'closed':
         case 'duplicate':
         case 'rejected': $event->status = $_REQUEST['status'] ; break ;
-        default: journalise($userId, "F", "Missing or wrong value for status=$_REQUEST[staus]") ;
+        default: journalise($userId, "F", "Missing or wrong value for status=$_REQUEST[status]") ; exit ;
     } ;
     $event->text = trim($_REQUEST['remark']) ;
     $event->save() ;
@@ -123,7 +124,7 @@ if (isset($_REQUEST['action']) and $_REQUEST['action'] == 'add' and isset($_REQU
 
 if (isset($_REQUEST['action']) and $_REQUEST['action'] == 'addFiles' ) {
     if(CheckFileSize($_FILES, "associatedATLFiles",  $atl_maxFileSize)) {
-        $ATLId=$_REQUEST['incident'];
+        $ATLId=(int) $_REQUEST['incident'];
         //print("Action addfile: $ATLId");
         UploadFiles($_FILES, "associatedATLFiles", $atl_uploadfiles_path,GetATLPrefixName($ATLId), $atl_maxNumberOfPixels);
     }
@@ -133,8 +134,8 @@ if (isset($_REQUEST['action']) and $_REQUEST['action'] == 'addFiles' ) {
     }
 }
 if (isset($_REQUEST['action']) and $_REQUEST['action'] == 'deleteFile' ) {
-    $ATLId=$_REQUEST['incident']; 
-    $fileName=$_REQUEST['file'];
+    $ATLId=(int) $_REQUEST['incident']; 
+    $fileName=cleanInput($_REQUEST['file']);
     //print("Action deletefile: incident $ATLId file=$fileName");
     if(DeleteUploadedFile($atl_uploadfiles_path,GetATLPrefixName($ATLId),$fileName)) {
         print("<span style=\"color: red;\"> The file $fileName is deleted !</span><br>");
@@ -189,7 +190,7 @@ if ($userIsBoardMember or $userIsInstructor or $userIsMechanic) {
 	<label for="statusSelect" class="col-form-label col-sm-4 col-md-2">New status:</label>
 	<div class="col-sm-4 col-md-3">
         <select id="statusSelect" class="form-select" name="status" onchange="selectSeverity();">
-            <option value="select" 'selected'>Select a status</option>
+            <option value="select" selected>Select a status</option>
             <option value="opened">Opened</option>
             <option value="inprogressnoaog">In progress NO AOG</option>
             <option value="inprogressaog">In progress AOG</option>
