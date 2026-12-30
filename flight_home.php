@@ -15,14 +15,32 @@
    limitations under the License.
 
 */
+
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsInstructor */
+/** @var bool $userIsBoardMember */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsStudent */
+/** @var bool $userIsPilot */
+/** @var bool $userIsMechanic */
+/** @var bool $userIsManualManager */
+/** @var bool $userIsFlightManager */
+/** @var bool $userIsFlightPilot */
+/** @var bool $userIsAdministrator */
+
 require_once 'flight_header.php' ;
 if (isset($_REQUEST['action']) and $_REQUEST['action'] == 'delete' and isset($_REQUEST['flight_id']) and is_numeric($_REQUEST['flight_id'])) {
-	$flight_id = trim($_REQUEST['flight_id']) ;
+	if (!$userIsFlightManager and !$userIsAdmin) {
+		journalise($userId, "F", "Not authorized to delete a flight.") ;
+		exit ; // Useless except to appease some syntax checkers
+	}
+	$flight_id = (int) $_REQUEST['flight_id'] ;
 	if ($flight_id <= 0) die("Invalid flight_id ($flight_id)") ;
 	$result = mysqli_query($mysqli_link, "UPDATE $table_flight SET f_date_cancelled = SYSDATE() WHERE f_id = $flight_id")
 		or die("Cannot cancel flight $flight_id: " . mysqli_error($mysqli_link)) ;
 	journalise($userId, "W", "Flight $flight_id cancelled") ;
-
 }
 ?>
 
