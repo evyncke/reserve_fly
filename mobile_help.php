@@ -1,6 +1,6 @@
 <?php
 /*
-   Copyright 2025 Eric Vyncke
+   Copyright 2025-2026 Eric Vyncke
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -15,6 +15,10 @@
    limitations under the License.
 
 */
+
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+
 require_once "dbi.php" ;
 require_once 'mobile_header5.php' ;
 require_once 'Parsedown.php' ;
@@ -34,15 +38,19 @@ if ($userId != 62) journalise($userId, "I", "Help topic: " . htmlspecialchars($t
 ?>
 <div class="container">
 <div class="row">
+<div class="col-12">
 <?php
+// Help files are trusted repository content that may contain raw HTML (Bootstrap icons): Parsedown safe mode must stay off
 $Parsedown = new Parsedown();
-// $Parsedown->setSafeMode(true);
-$text = file_get_contents("help/$topic.md") 
-    or journalise($userId, "F", "Cannot read help file help/" . htmlspecialchars($topic, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . ".md") ;
+$helpFile = __DIR__ . "/help/$topic.md" ;
+$text = is_file($helpFile) ? file_get_contents($helpFile) : false ;
+if ($text === false)
+    journalise($userId, "F", "Cannot read help file help/$topic.md") ;
 echo $Parsedown->text($text) ;
 ?>
+</div><!-- col -->
 </div><!-- row -->
 </div><!-- container -->
-<h5>(<?= SITE_HOST ?>)</h5>
+<h5 class="text-center text-muted">(<?= cleanHTML(SITE_HOST) ?>)</h5>
 </body>
 </html>
