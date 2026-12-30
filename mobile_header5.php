@@ -29,10 +29,12 @@
 /** @var bool $userIsFlightManager */
 /** @var bool $userIsFlightPilot */
 /** @var bool $userIsAdministrator */
+
 /** @var bool $userNoFlight */
 /** @var string $userName  */
 /** @var string $userFullName  */
 /** @var string $favicon */
+/** @var array $runways_qfu */
 
 ob_start("ob_gzhandler");
 
