@@ -16,20 +16,32 @@
 
 */
 
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsInstructor */
+/** @var bool $userIsBoardMember */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsStudent */
+/** @var bool $userIsPilot */
+/** @var bool $userIsMechanic */
+/** @var bool $userIsManualManager */
+/** @var bool $userIsFlightManager */
+/** @var bool $userIsFlightPilot */
+/** @var bool $userIsAdministrator */
+
+/** @var string $userFullName  */
+
 require_once "dbi.php" ;
-if ($userId == 0 and !isset($_REQUEST['auth'])) {
-	header("Location: " . SITE_URL . "mobile_login.php?cb=" . urlencode($_SERVER['SCRIPT_NAME'] . '?' . $_SERVER['QUERY_STRING']) , TRUE, 307) ;
-	exit ;
-}
 
 $sql_filter = [] ;
 
 if (isset($_REQUEST['user']) && is_numeric($_REQUEST['user'])) {
-	$pilot = $_REQUEST['user'] ;
+	$pilot = (int) $_REQUEST['user'] ;
 	$result = mysqli_query($mysqli_link, "select name from $table_users where id = $pilot") 
-		or die("Cannot read the pilot name " . mysqli_error($mysqli_link)) ;
+		or journalise($userId, "F", "Cannot read the pilot name " . mysqli_error($mysqli_link)) ;
 	$row = mysqli_fetch_array($result) 
-		or die("Unknown pilot") ;
+		or journalise($userId, "F", "Unknown pilot: $pilot") ;
 	$pilot_name = db2web($row['name']) ;
 	$pilot_arg = $pilot ;
 	$sql_filter[] = "(l_pilot = $pilot or l_instructor = $pilot)" ;
@@ -52,9 +64,17 @@ if (isset($_REQUEST['period'])) {
 		case '1y': $sql_filter[] = 'l_start > date_sub(now(), interval 1 year)' ; $period_string = '1 an' ; break ;
 		case '3m': $sql_filter[] = 'l_start > date_sub(now(), interval 3 month)' ; $period_string = '3 mois' ; break ;
 		case '1m': $sql_filter[] = 'l_start > date_sub(now(), interval 1 month)' ; $period_string = '1 mois' ; break ;
+		default: $period = 'always' ; $period_string = 'toujours' ;
 	}	
 } else {
 	$period = 'always' ; $period_string = 'toujours' ;
+}
+
+// Either using auth in the URL or must be logged in
+// (the former test 'isset(auth) or auth != md5' was always false: anybody could view any map)
+if ($userId == 0 and !(isset($_REQUEST['auth']) and is_string($_REQUEST['auth']) and hash_equals(md5($pilot . $period . $shared_secret), $_REQUEST['auth']))) {
+	header("Location: " . SITE_URL . "mobile_login.php?cb=" . urlencode($_SERVER['SCRIPT_NAME'] . '?' . $_SERVER['QUERY_STRING']) , TRUE, 307) ;
+	exit ;
 }
 
 $header_postamble = '<!-- Load the MAP BOX scripts & CSS -->
@@ -70,9 +90,7 @@ if ($userId != 62 and ! isset($_REQUEST['kiosk'])) journalise($userId, 'I', "Map
 
 $sql_filters = implode(' and ', $sql_filter) ;
 if ($sql_filters != '') $sql_filters = "where $sql_filters" ;
-
 ?>
-
 <script>
 // The flights coordinates
 var flightFeatureCollection = [
@@ -86,7 +104,8 @@ $sql = "select upper(l_from) as l_from, upper(l_to) as l_to,
 	$sql_filters
 	" ;
 
-$result = mysqli_query($mysqli_link, $sql) or die("Erreur systeme a propos de l'access au carnet de route: " . mysqli_error($mysqli_link)) ;
+$result = mysqli_query($mysqli_link, $sql) 
+	or journalise($userId, "F", "Erreur système à propos de l'accès au carnet de route: " . mysqli_error($mysqli_link)) ;
 $first = TRUE ;
 $featured_airports = array() ;
 while ($row = mysqli_fetch_array($result)) {
@@ -104,7 +123,8 @@ while ($row = mysqli_fetch_array($result)) {
 			$featured_airports[$l_to]['landing']++ ;
 	if ($row['l_to'] == $row['l_from']) continue ; // No need to draw a line when takeoff landing are in the same airfield
 	if ($row['f_longitude'] == '' or $row['t_longitude'] == '') continue ; // Some log entries do not have any valid coordinates
-	print("\t// from $row[l_from] ($row[f_name]) to $row[l_to] ($row[t_name])\n") ;
+	// Airport names come from the database: keep them on one line and harmless inside a JS comment
+	print("\t// from " . preg_replace('/[^A-Za-z0-9 ,.\'-]/', '?', $row['l_from'] . ' (' . $row['f_name'] . ') to ' . $row['l_to'] . ' (' . $row['t_name'] . ')') . "\n") ;
 	if ($first)
 		$first = FALSE ;
 	else
@@ -129,11 +149,11 @@ foreach ($featured_airports as $code => $airport) {
 		print(",\n") ;
 	print("\t{ type : 'Feature',
 		properties : {
-			title : '$code',
+			title : " . json_encode((string) $code, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ",
 			icon : 'airport',
 			takeoff : $airport[takeoff],
 			landing : $airport[landing],
-			comment : '" . addslashes($airport['name']) . "'
+			comment : " . json_encode((string) $airport['name'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE) . "
 		},
 		geometry : {
 			type : 'Point', 
@@ -149,14 +169,14 @@ foreach ($featured_airports as $code => $airport) {
 <div class="container-fluid">
 
 <div class="page-header">
-<h2>Les vols de <?=$pilot_name?> sur une carte depuis <?=$period_string?></h2>
+<h2>Les vols de <?=cleanHTML($pilot_name)?> sur une carte depuis <?=cleanHTML($period_string)?></h2>
 </div><!-- page-header -->
 
 <?php
 if ($userId != 0) { // Only logged-in user can change the options
 ?>
-<div class="XXXrow"><!-- control are taking a full row in this case...-->
-	Période: <select id="periodSelect" onchange="mymapSelectChanged();">
+<div class="mb-2"><!-- controls are taking a full row in this case...-->
+	<label for="periodSelect">Période:</label> <select id="periodSelect" onchange="mymapSelectChanged();">
 	<option value="always">depuis toujours</option>
 	<option value="2y">2 ans</option>
 	<option value="1y">1 an</option>
@@ -165,11 +185,12 @@ if ($userId != 0) { // Only logged-in user can change the options
 </select>.
 
 En tant que membre connecté(e), vous pouvez voir les vols des autres membres: 
+<label for="pilotSelect" class="visually-hidden">Membre</label>
 <select id="pilotSelect" onchange="mymapSelectChanged();">
 <option value="all">Tous les membres</option>
-</select>. A partager via ce <a href=<?=$_SERVER['SCRIPT_NAME'] . "?user=$pilot&period=$period&auth=" . md5($pilot . $period . $shared_secret)?>>lien</a>
+</select>. A partager via ce <a href="<?=cleanHTML($_SERVER['SCRIPT_NAME'] . "?user=$pilot&period=$period&auth=" . md5($pilot . $period . $shared_secret))?>">lien</a>
 avec des non-membres y compris réseaux sociaux.
-</div><!-- row -->
+</div><!-- controls -->
 <?php
 } // If (not logged in)
 ?>
