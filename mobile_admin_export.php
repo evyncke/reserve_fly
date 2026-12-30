@@ -15,6 +15,21 @@
    limitations under the License.
 
 */
+
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsInstructor */
+/** @var bool $userIsBoardMember */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsStudent */
+/** @var bool $userIsPilot */
+/** @var bool $userIsMechanic */
+/** @var bool $userIsManualManager */
+/** @var bool $userIsFlightManager */
+/** @var bool $userIsFlightPilot */
+/** @var bool $userIsAdministrator */
+
 require_once 'dbi.php' ;
 
 MustBeLoggedIn() ;
@@ -59,6 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' and ($_POST['action'] ?? '') == 'export
 		@unlink($sql_path) ;
 		@unlink($zip_path) ;
 		journalise($userId, "F", 'Cannot create temporary SQL backup file: ' . $sql_path) ;
+		exit ;
 	}
 	fwrite($sql_file, "-- RAPCS SQL backup v1\n") ;
 	fwrite($sql_file, "SET FOREIGN_KEY_CHECKS=0;\n") ;
@@ -95,6 +111,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' and ($_POST['action'] ?? '') == 'export
 		@unlink($sql_path) ;
 		@unlink($zip_path) ;
 		journalise($userId, "F", 'Cannot create ZIP backup archive.') ;
+		exit ;
 	}
 	$zip_added = $zip->addFile($sql_path, $sql_filename) ;
 	$zip_closed = $zip->close() ;
@@ -102,6 +119,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' and ($_POST['action'] ?? '') == 'export
 		@unlink($sql_path) ;
 		@unlink($zip_path) ;
 		journalise($userId, "F", 'Cannot create ZIP backup archive.') ;
+		exit ;
 	}
 	header('Content-Type: application/zip') ;
 	header('Content-Disposition: attachment; filename="rapcs-database-' . $timestamp . '.zip"') ;

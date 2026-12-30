@@ -15,12 +15,29 @@
    limitations under the License.
 
 */
+
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsInstructor */
+/** @var bool $userIsBoardMember */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsStudent */
+/** @var bool $userIsPilot */
+/** @var bool $userIsMechanic */
+/** @var bool $userIsManualManager */
+/** @var bool $userIsFlightManager */
+/** @var bool $userIsFlightPilot */
+/** @var bool $userIsAdministrator */
+
 require_once 'dbi.php' ;
 
 MustBeLoggedIn() ;
 
-if (!($userIsAdmin or $userIsBoardMember))
+if (!($userIsAdmin or $userIsBoardMember)) {
 	journalise($userId, "F", "This admin page is reserved to administrators") ;
+	exit ;
+}
 
 if (session_status() !== PHP_SESSION_ACTIVE)
 	session_start() ;
@@ -36,12 +53,12 @@ function sqlBackupTablePattern(): string {
 
 function sqlBackupArchiveEntry(ZipArchive $zip, string &$error_message): string|false {
 	if ($zip->numFiles != 1) {
-		$error_message = 'L’archive doit contenir exactement un fichier SQL.' ;
+		$error_message = 'L\'archive doit contenir exactement un fichier SQL.' ;
 		return false ;
 	}
 	$entry_name = $zip->getNameIndex(0) ;
 	if (!is_string($entry_name) or basename($entry_name) != $entry_name or str_contains($entry_name, '\\') or !str_ends_with(strtolower($entry_name), '.sql')) {
-		$error_message = 'L’archive ne contient pas un fichier SQL valide.' ;
+		$error_message = 'L\'archive ne contient pas un fichier SQL valide.' ;
 		return false ;
 	}
 	return $entry_name ;
@@ -50,7 +67,7 @@ function sqlBackupArchiveEntry(ZipArchive $zip, string &$error_message): string|
 function validateSqlBackup(string $filename, string &$error_message): bool {
 	$zip = new ZipArchive() ;
 	if (@$zip->open($filename) !== true) {
-		$error_message = 'Le fichier n’est pas une archive ZIP lisible.' ;
+		$error_message = 'Le fichier n\'est pas une archive ZIP lisible.' ;
 		return false ;
 	}
 	$entry_name = sqlBackupArchiveEntry($zip, $error_message) ;
@@ -61,7 +78,7 @@ function validateSqlBackup(string $filename, string &$error_message): bool {
 	$sql_file = $zip->getStream($entry_name) ;
 	if (!$sql_file) {
 		$zip->close() ;
-		$error_message = 'Impossible de lire le fichier SQL de l’archive.' ;
+		$error_message = 'Impossible de lire le fichier SQL de l\'archive.' ;
 		return false ;
 	}
 
@@ -108,7 +125,7 @@ function validateSqlBackup(string $filename, string &$error_message): bool {
 	}
 	$archive_ok = fclose($sql_file) and $zip->close() ;
 	if (!$created_tables or count($created_tables) != count($dropped_tables) or !$archive_ok) {
-		$error_message = 'L’archive ZIP est incomplète ou ne contient aucune table.' ;
+		$error_message = 'L\'archive ZIP est incomplète ou ne contient aucune table.' ;
 		return false ;
 	}
 	return true ;
@@ -122,7 +139,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST' and ($_POST['action'] ?? '') == 'import
 	} elseif (($_POST['confirm'] ?? '') != 'yes') {
 		$message = 'Confirmez explicitement le remplacement des tables avant de continuer.' ;
 	} elseif (!isset($_FILES['backup']) or $_FILES['backup']['error'] != UPLOAD_ERR_OK or !is_uploaded_file($_FILES['backup']['tmp_name'])) {
-		$message = 'Le fichier n’a pas été reçu correctement.' ;
+		$message = 'Le fichier n\'a pas été reçu correctement.' ;
 	} else {
 		$error_message = '' ;
 		if (!validateSqlBackup($_FILES['backup']['tmp_name'], $error_message)) {
@@ -183,7 +200,7 @@ require_once 'mobile_header5.php' ;
 <main class="container py-3">
   <h1 class="h3">Import de la base de données</h1>
   <div class="alert alert-warning" role="alert">
-    L’import remplace les tables incluses dans l’export. Cette opération peut laisser la base partiellement restaurée si une erreur survient.
+    L'import remplace les tables incluses dans l'export. Cette opération peut laisser la base partiellement restaurée si une erreur survient.
   </div>
 <?php if ($message != '') { ?>
   <div class="alert alert-<?=$message_type?>" role="alert"><?=htmlspecialchars($message, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')?></div>
