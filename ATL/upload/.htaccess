@@ -1,0 +1,7 @@
+DirectoryIndex disabled
+Options -Indexes
+
+# Uploaded files are pictures, PDF, MP3 and MP4: never execute them, whatever their name
+<FilesMatch "(?i)\.(php[0-9]*|phtml|pht|phar|phps|shtml?|cgi|pl|py|sh)(\.|$)">
+    Require all denied
+</FilesMatch>

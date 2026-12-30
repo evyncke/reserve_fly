@@ -654,6 +654,34 @@ function cleanHTML(string|null $s): string {
 		return htmlspecialchars($s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+// Function IsAllowedUpload : returns true when an uploaded file is a picture, a PDF, a MP3 or a MP4 file, whatever its name pretends
+// =====================
+// $theTmpName: the temporary file, $theFileName: the original file name (kept unchanged by the callers)
+// The extension must be in the allow-list, the content (libmagic) must match it, and no inner extension such as
+// 'x.php.png' is accepted (Apache may execute any file whose name has a .php part).
+function IsAllowedUpload(string $theTmpName, string $theFileName): bool
+{
+	$allowed = array(
+		'jpg' => array('image/jpeg'), 'jpeg' => array('image/jpeg'), 'jpe' => array('image/jpeg'),
+		'png' => array('image/png'), 'gif' => array('image/gif'), 'webp' => array('image/webp'),
+		'bmp' => array('image/bmp', 'image/x-ms-bmp'), 'tif' => array('image/tiff'), 'tiff' => array('image/tiff'),
+		'heic' => array('image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence'),
+		'heif' => array('image/heic', 'image/heif', 'image/heic-sequence', 'image/heif-sequence'),
+		'pdf' => array('application/pdf'),
+		'mp3' => array('audio/mpeg'), 'mp4' => array('video/mp4', 'audio/mp4', 'application/mp4')) ;
+	$parts = explode('.', strtolower($theFileName)) ;
+	if (count($parts) < 2 or $parts[0] === '' and count($parts) < 3) return false ; // No extension
+	$extension = array_pop($parts) ;
+	if (! isset($allowed[$extension])) return false ;
+	foreach ($parts as $part) // Executable (or server side include) extension anywhere in the name
+		if (preg_match('/^(php\d*|phtml|pht|phar|phps|shtml?|cgi|pl|py|sh|asp|aspx|jsp|htaccess)$/', $part)) return false ;
+	if (strpbrk($theFileName, "\0/\\") !== false) return false ;
+	$finfo = finfo_open(FILEINFO_MIME_TYPE) ;
+	if ($finfo === false) return false ;
+	$mime = finfo_file($finfo, $theTmpName) ; // The finfo object is freed automatically
+	return in_array($mime, $allowed[$extension], true) ;
+}
+
 $smtp_from_included = $smtp_from ?? null ; // auth.php may have set it as a local variable (dbi.php included in a function), 'global' below would hide it
 global $smtp_info, $smtp_from, $mime_preferences, $mail ; // Ensure that this variable is really global even when dbi.php was included in a function... (e.g, wpcode in Wordpress)
 

@@ -15,6 +15,21 @@
    limitations under the License.
 
 */
+
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsInstructor */
+/** @var bool $userIsBoardMember */
+/** @var bool $userIsAdmin */
+/** @var bool $userIsStudent */
+/** @var bool $userIsPilot */
+/** @var bool $userIsMechanic */
+/** @var bool $userIsManualManager */
+/** @var bool $userIsFlightManager */
+/** @var bool $userIsFlightPilot */
+/** @var bool $userIsAdministrator */
+
 // This PHP script is fully integrated as a component of Joomla
 require_once "dbi.php" ;
 
@@ -26,7 +41,7 @@ require_once "dbi.php" ;
 // returns true if size of all files are OK
 
 
-function MT_getName($joomID) {
+function MT_getName(int $joomID): string {
 	global $mysqli_link, $table_person;
 	$sql="SELECT first_name,last_name FROM $table_person WHERE jom_id= $joomID";
 	$result = mysqli_query($mysqli_link, $sql) ;
@@ -37,7 +52,7 @@ function MT_getName($joomID) {
 	return $name;
 }
 
-function CheckFileSize($theFilesRequest, $theInputFileName, $theMaxFileSize) 
+function CheckFileSize(array $theFilesRequest, string $theInputFileName, int $theMaxFileSize) : bool
 {
 	$totalSize=0;
 	foreach ($theFilesRequest[$theInputFileName]["error"] as $key => $error) {
@@ -64,8 +79,9 @@ function CheckFileSize($theFilesRequest, $theInputFileName, $theMaxFileSize)
 // $theUploadFolder: the upload folder name
 // $theFilePrefix: the uploaded file name starts with the prefix
 // returns the file name
-function UploadFile($theFileRequest, $theInputFileName, $theUploadFolder, $theFilePrefix, $theMaxNumberOfPixels) 
+function UploadFile(array $theFileRequest, string $theInputFileName, string $theUploadFolder, string $theFilePrefix, int $theMaxNumberOfPixels) : string 
 {
+	global $userId ;
 	$returnValue="";
 	/* $ERROR values
 	0 => 'There is no error, the file uploaded with success',
@@ -88,6 +104,11 @@ function UploadFile($theFileRequest, $theInputFileName, $theUploadFolder, $theFi
 		$tmp_name = $theFileRequest[$theInputFileName]["tmp_name"];
 		//print_r($tmp_name);
 		$name=basename($theFileRequest[$theInputFileName]["name"]);
+		if (! IsAllowedUpload($tmp_name, $name)) {
+			print("<p style=\"color: red;\">UploadFile: the file " . cleanHTML($name) . " is refused: only pictures (jpg, png, gif, webp, bmp, tiff, heic), PDF, MP3 and MP4 files are accepted.</p>");
+			journalise($userId, "W", "Upload refused for file name " . cleanInput($name)) ;
+			return $returnValue ;
+		}
 		//moveAndResizePicture($tmp_file, $upload_fileName, $maxImageSize)
 		//if(move_uploaded_file($tmp_name, $theUploadFolder."/".$theFilePrefix.$name)) {
 		if(moveAndResizePicture($tmp_name, $theUploadFolder."/".$theFilePrefix.$name, $theMaxNumberOfPixels)) {
@@ -110,8 +131,9 @@ function UploadFile($theFileRequest, $theInputFileName, $theUploadFolder, $theFi
 // $theInputFileName: the input type=file name
 // $theUploadFolder: the upload folder name
 // $theFilePrefix: the uploaded file name starts with the prefix
-function UploadFiles($theFilesRequest, $theInputFileName, $theUploadFolder, $theFilePrefix, $theMaxNumberOfPixels) 
+function UploadFiles(array $theFilesRequest, string $theInputFileName, string $theUploadFolder, string $theFilePrefix, int $theMaxNumberOfPixels) : bool
 {
+	global $userId ;
 	$returnValue=false;
 	/* $ERROR values
 	0 => 'There is no error, the file uploaded with success',
@@ -129,6 +151,11 @@ function UploadFiles($theFilesRequest, $theInputFileName, $theUploadFolder, $the
 			$tmp_name = $theFilesRequest[$theInputFileName]["tmp_name"][$key];
 			//print_r($tmp_name);
 			$name=basename($theFilesRequest[$theInputFileName]["name"][$key]);
+			if (! IsAllowedUpload($tmp_name, $name)) {
+				print("<p style=\"color: red;\">UploadFiles: the file " . cleanHTML($name) . " is refused: only pictures (jpg, png, gif, webp, bmp, tiff, heic), PDF, MP3 and MP4 files are accepted.</p>");
+				journalise($userId, "W", "Upload refused for file name " . cleanInput($name)) ;
+				continue ;
+			}
 			//moveAndResizePicture($tmp_file, $upload_fileName, $maxImageSize)
 			//if(move_uploaded_file($tmp_name, $theUploadFolder."/".$theFilePrefix.$name)) {
 			if(moveAndResizePicture($tmp_name, $theUploadFolder."/".$theFilePrefix.$name, $theMaxNumberOfPixels)) {
@@ -150,7 +177,7 @@ function UploadFiles($theFilesRequest, $theInputFileName, $theUploadFolder, $the
 
 // Function UploadErrorString : returns the description of the upload error
 // ==========================
-function UploadErrorString($theError) 
+function UploadErrorString(int $theError) : string 
 {
 	$error="";
 	switch ($theError) {
@@ -188,7 +215,7 @@ function UploadErrorString($theError)
 // =====================
 // $theUploadFolder: the upload folder name
 // $theFilePrefix: the uploaded file name starts with the prefix
-function HasUploadedFiles($theUploadFolder, $theFilePrefix) {
+function HasUploadedFiles(string $theUploadFolder, string $theFilePrefix) : bool {
 	$files = scandir($theUploadFolder);
 	foreach ($files as $file) {
 		$pos=strpos($file,$theFilePrefix);
@@ -203,7 +230,7 @@ function HasUploadedFiles($theUploadFolder, $theFilePrefix) {
 // =====================
 // $theUploadFolder: the upload folder name
 // $theFilePrefix: the uploaded file name starts with the prefix
-function GetUploadedFileNames($theUploadFolder, $theFilePrefix) 
+function GetUploadedFileNames(string $theUploadFolder, string $theFilePrefix) :array
 {
 	$files = scandir($theUploadFolder);
 	$uploadFileNames=array();
@@ -224,10 +251,15 @@ function GetUploadedFileNames($theUploadFolder, $theFilePrefix)
 // $theFileName: the file name (Without prefix)
 // return true if the file is deleted
 
-function DeleteUploadedFile($theUploadFolder, $theFilePrefix, $theFileName) 
+function DeleteUploadedFile(string $theUploadFolder, string $theFilePrefix, string $theFileName) : bool
 {
+	$theFileName = basename($theFileName) ; // No path traversal: only a file name inside the upload folder
+	if ($theFileName === '' or $theFileName === '.' or $theFileName === '..')
+		return false ;
 	$file=$theUploadFolder."/".$theFilePrefix.$theFileName;
 	//print("DeleteUploadedFile: file=$file<br>");
+	if (! is_file($file)) // Also refuses directories and symbolic links to nowhere
+		return false ;
 	return unlink($file);
 }
 
@@ -242,7 +274,7 @@ function DeleteUploadedFile($theUploadFolder, $theFilePrefix, $theFileName)
 // Array["date"]
 // Array["extension"]
 // Array["type"] : "picture" or extension for others
-function GetUploadedFileInfo($theUploadFolder, $theFilePrefix, $theFileName) 
+function GetUploadedFileInfo(string $theUploadFolder, string $theFilePrefix, string $theFileName) : array
 {
 	$fileInfo=array();
 	$filePath=$theUploadFolder."/".$theFilePrefix.$theFileName;
@@ -272,14 +304,14 @@ function IsPictureFile(string $theFileNameExtension): bool
 
 //  Function: GetATLPrefixName : Returns the prefix from a incident id
 //  ========
-function GetATLPrefixName($theIncidentId) 
+function GetATLPrefixName(int $theIncidentId) : string
 {
 	return "ATL_".$theIncidentId."_";
 }
 
 //  Function: MemoryToString : Returns the memory size as a string
 //  ========
-function MemoryToString($theMemorySize) 
+function MemoryToString(int $theMemorySize) : string 
 {
 	$size=$theMemorySize;
 	if($size<1024) {

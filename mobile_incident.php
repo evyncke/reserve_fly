@@ -134,11 +134,14 @@ if (isset($_REQUEST['action']) and $_REQUEST['action'] == 'addFiles' ) {
     }
 }
 if (isset($_REQUEST['action']) and $_REQUEST['action'] == 'deleteFile' ) {
-    $ATLId=(int) $_REQUEST['incident']; 
-    $fileName=cleanInput($_REQUEST['file']);
+    if (! ($userIsBoardMember or $userIsInstructor or $userIsMechanic))
+        journalise($userId, "F", "You do not have the permission for this action") ;
+    $ATLId=$incident_id ; // Already validated as an integer
+    $fileName=basename(cleanInput($_REQUEST['file'] ?? '')) ;
     //print("Action deletefile: incident $ATLId file=$fileName");
     if(DeleteUploadedFile($atl_uploadfiles_path,GetATLPrefixName($ATLId),$fileName)) {
-        print("<span style=\"color: red;\"> The file $fileName is deleted !</span><br>");
+        journalise($userId, "I", "ATL #$ATLId: file $fileName deleted") ;
+        print("<span style=\"color: red;\"> The file " . cleanHTML($fileName) . " is deleted !</span><br>");
     }
 }
 ?>
@@ -285,11 +288,11 @@ if ($userIsBoardMember or $userIsInstructor or $userIsMechanic) {
             else {
                 print("<td style=\"text-align: Center;\"><a href=\"$filePath\"><i class=\"bi bi-file-earmark\" style=\"font-size:36px;\"></i></a></td>");
             }
-           print("<td><a href=\"$filePath\">$fileName</a></td>
+           print("<td><a href=\"$filePath\">" . cleanHTML($fileName) . "</a></td>
            <td>$fileType</td>
            <td>$fileDate</td>
            <td>$fileSize</td>
-           <td><a class=\"tooltip\" href=\"$_SERVER[SCRIPT_NAME]?action=deleteFile&incident=$incident_id&file=$fileName\">&#128465;<span class='tooltiptext'>Click pour supprimer le fichier</span></a></td>
+           <td><a class=\"tooltip\" href=\"$_SERVER[SCRIPT_NAME]?action=deleteFile&incident=$incident_id&file=" . rawurlencode($fileName) . "\">&#128465;<span class='tooltiptext'>Click pour supprimer le fichier</span></a></td>
            </tr>\n") ; 
         }
    }
