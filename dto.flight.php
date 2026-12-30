@@ -40,8 +40,10 @@ require_once 'dto.class.php' ;
 
 if (isset($_REQUEST['flight']))
     if ($_REQUEST['flight'] == 'all' and isset($_REQUEST['student']) and is_numeric($_REQUEST['student'])) {
-        if (! ($userIsBoardMember or $userIsInstructor or $userId == $_REQUEST['student']))
+        if (! ($userIsBoardMember or $userIsInstructor or $userId == $_REQUEST['student'])) {
             journalise($userId, "F", "Vous devez être administrateur, instructeur, ou être l'élève pour voir cette page.") ;
+            exit ;
+        }
         $flights = new Flights($_REQUEST['student']) ;
     } else if (is_numeric($_REQUEST['flight']) and $_REQUEST['flight'] != '') {
         $flight_id = (int) $_REQUEST['flight'] ;
@@ -49,9 +51,12 @@ if (isset($_REQUEST['flight']))
         $flight->getById($flight_id) ;
         if (! $flight->id) {
             journalise($userId, "F", "The flight #$flight_id does not exist") ;
+            exit ;
         }
-        if (! ($userIsBoardMember or $userIsInstructor or $userId == $flight->student))
+        if (! ($userIsBoardMember or $userIsInstructor or $userId == $flight->student)) {
             journalise($userId, "F", "Vous devez être administrateur, instructeur, ou être l'élève pour voir ce vol.") ;
+            exit ;
+        }
         $flights = array($flight) ;
     }  else {
         journalise($userId, 'F', "Invalid parameter flight=$_REQUEST[flight].") ;
@@ -65,33 +70,37 @@ else
     $action = NULL ;
 
 // Check if header data needs to be updated
-if ($action == 'header') {
-    $flight->remark = $_REQUEST['remark'] ;
+if ($action == 'header' and $userIsInstructor) {
+    $flight->remark = cleanInput($_REQUEST['remark']) ;
     $flight->flightType = cleanInput($_REQUEST['type'] ?? '') ;
     $flight->sessionGrade = cleanInput($_REQUEST['grading'] ?? '') ;
     $flight->save() ;
     journalise($userId, "I", "Flight #$flight_id for $flight->studentLastName updated.") ;
-} else if ($action == 'exercice') {
+} else if ($action == 'exercice' and $userIsInstructor) {
     if (!isset($_REQUEST['exercice']))
         journalise($userId, "F", "Missing parameter exercice") ;
     $exercice = new StudentExercice() ;
     $exercice->getByFlightExercice($flight_id, cleanInput($_REQUEST['exercice'])) ;
     // apply changes
-    if (!isset($_REQUEST['grade']))
+    if (!isset($_REQUEST['grade'])) {
         journalise($userId, "F", "Missing parameter grade") ;
-    if (!isset($_REQUEST['value']))
+        exit ;
+    }
+    if (!isset($_REQUEST['value'])) {
         journalise($userId, "F", "Missing parameter grade") ;
+        exit ;
+    }
     switch ($_REQUEST['grade']) {
         case 'demo': $grade = 'demo' ; break ;
         case 'trained': $grade = 'trained' ; break ;
         case 'acquired': $grade = 'acquired' ; break ;
         case 'yes': $grade = 'yes' ; break ;
-        default: journalise($userId, "F", "Wrong value for grade=$_REQUEST[grade]") ;
+        default: journalise($userId, "F", "Wrong value for grade=$_REQUEST[grade]") ; exit ;
     }
     switch ($_REQUEST['value']) {
         case 'set': $exercice->grade[$grade] = $grade ; break ;
         case 'unset': unset($exercice->grade[$grade]) ; break ;
-        default: journalise($userId, "F", "Invalid value for value=$_REQUEST[value]") ;
+        default: journalise($userId, "F", "Invalid value for value=$_REQUEST[value]") ; exit ;
     }
     $exercice->save() ;
 }
