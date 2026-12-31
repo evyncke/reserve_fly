@@ -105,7 +105,7 @@ if ($row_blocked) {
 }
 
 // Check whether membership fee is paid
-if ($membership_year == date('Y') and (!isset($row_fee) or $row_fee['bkf_payment_date'] == '')) {
+if (!$userIsInstructor and $membership_year == date('Y') and (!isset($row_fee) or $row_fee['bkf_payment_date'] == '')) {
 	$response['error'] .= "Vous n'êtes pas en règle de cotisation." ;
 	$blocked_user = true ;
 	$blocked_msg = "<p>Vous n'êtes pas en règle de cotisation." ;
