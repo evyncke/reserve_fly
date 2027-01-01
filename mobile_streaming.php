@@ -1,6 +1,6 @@
 <?php
 /*
-   Copyright 2013-2026 Eric Vyncke
+   Copyright 2013-2027 Eric Vyncke
 
    Licensed under the Apache License, Version 2.0 (the "License");
    you may not use this file except in compliance with the License.
@@ -15,6 +15,10 @@
    limitations under the License.
 
 */
+
+/** @var int $userId */
+/** @var mysqli $mysqli_link */
+/** @var bool $userIsAdmin */
 
 require_once "dbi.php" ;
 MustBeLoggedIn() ;
@@ -44,19 +48,21 @@ if ($webcam == '-both') {
   </div>
 </div>  
 <script>
+  // CMCD (CTA-5004): one session id per page view, sent as a CMCD= query argument on every playlist/segment request
+  var cmcdSid = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) { var r = Math.random() * 16 | 0; return (c == 'x' ? r : (r & 3 | 8)).toString(16); });
   if (Hls.isSupported()) {
     var video1 = document.getElementById('hls-video-1');
     var video2 = document.getElementById('hls-video-2');
-    var hls1 = new Hls();
-    var hls2 = new Hls();
+    var hls1 = new Hls({cmcd: {sessionId: cmcdSid, contentId: 'apron', useHeaders: false}});
+    var hls2 = new Hls({cmcd: {sessionId: cmcdSid, contentId: 'hangars', useHeaders: false}});
     hls1.loadSource('https://nav.vyncke.org/rapcs/stream-apron.m3u8?nhls=<?=$userId?>');
     hls2.loadSource('https://nav.vyncke.org/rapcs/stream-hangars.m3u8?nhls=<?=$userId?>');
     hls1.attachMedia(video1);
     hls2.attachMedia(video2);
   } else if (video1.canPlayType('application/vnd.apple.mpegurl')) {
     // Fallback pour Safari
-    video1.src = 'https://nav.vyncke.org/rapcs/stream-apron.m3u8?hls=<?=$userId?>';
-    video2.src = 'https://nav.vyncke.org/rapcs/stream-hangars.m3u8?hls=<?=$userId?>';
+    video1.src = 'https://nav.vyncke.org/rapcs/stream-apron.m3u8?nhls=<?=$userId?>';
+    video2.src = 'https://nav.vyncke.org/rapcs/stream-hangars.m3u8?nhls=<?=$userId?>';
   } else {
     alert("Ce navigateur ne supporte pas HLS");
   }
@@ -100,17 +106,43 @@ if ($fireworks) { // top right corner of the video; clicks go through to the pla
 ?>
 </div>
 <script>
+  // CMCD (CTA-5004): one session id per page view, sent as a CMCD= query argument on every playlist/segment request
+  var cmcdSid = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) { var r = Math.random() * 16 | 0; return (c == 'x' ? r : (r & 3 | 8)).toString(16); });
   if (Hls.isSupported()) {
     var video = document.getElementById('hls-video');
-    var hls = new Hls();
+    var hls = new Hls({cmcd: {sessionId: cmcdSid, contentId: '<?=trim($webcam, '-')?>', useHeaders: false}});
     hls.loadSource('https://nav.vyncke.org/rapcs/stream<?=$webcam?>.m3u8?nhls=<?=$userId?>');
     hls.attachMedia(video);
   } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
     // Fallback pour Safari
-    video.src = 'https://nav.vyncke.org/rapcs/stream<?=$webcam?>.m3u8?hls=<?=$userId?>';
+    video.src = 'https://nav.vyncke.org/rapcs/stream<?=$webcam?>.m3u8?nhls=<?=$userId?>';
   } else {
     alert("Ce navigateur ne supporte pas HLS");
   }
+</script>
+<?php
+}
+if ($webcam != '-sowaer') { // Viewer counter written every minute by /home/rapcs/rapcs_viewers.py, refreshed here every 15 seconds
+?>
+<p id="viewerCount" class="text-muted small mt-2" hidden></p>
+<script>
+  (function() {
+    var stream = <?= ($webcam == '-both') ? 'null' : "'stream" . $webcam . "'" ?>; // null = total of all streams
+    var el = document.getElementById('viewerCount');
+    function refreshViewers() {
+      fetch('https://nav.vyncke.org/rapcs/viewers.json?_=' + Date.now(), {cache: 'no-store'})
+        .then(function(r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function(d) {
+          var n = (stream === null) ? d.viewers : ((d.streams && d.streams[stream]) || 0);
+          el.textContent = 'Spectateur(s) en ce moment : ' + n + ' (maximum aujourd\u2019hui : ' + d.max_today +
+            ', mis \u00e0 jour \u00e0 ' + new Date(d.updated_epoch * 1000).toLocaleTimeString('fr-BE') + ')';
+          el.hidden = false;
+        })
+        .catch(function() { el.hidden = true; }); // counter unavailable: just hide it
+    }
+    refreshViewers();
+    setInterval(refreshViewers, 15000);
+  })();
 </script>
 <?php
 }
