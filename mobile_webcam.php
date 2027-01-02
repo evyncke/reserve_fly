@@ -54,6 +54,33 @@ if ($cam == 0 and $fireworks) { // top right corner; the clicks go through to th
 }
 ?>
 </figure>
+<?php
+// Viewer counter (written every minute by /home/rapcs/rapcs_viewers.py), only for our own rapcs snapshots
+if (preg_match('#nav\.vyncke\.org/rapcs/snapshot-([^/?]+)\.jpe?g#', $webcam_uris[$cam], $snapshot_match)) {
+?>
+<p id="viewerCount" class="text-muted small" hidden></p>
+<script>
+  (function() {
+    var camera = '<?=$snapshot_match[1]?>' ;
+    var el = document.getElementById('viewerCount') ;
+    function refreshViewers() {
+      fetch('https://nav.vyncke.org/rapcs/viewers.json?_=' + Date.now(), {cache: 'no-store'})
+        .then(function(r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function(d) {
+          var n = (d.snapshots && d.snapshots[camera]) || 0 ;
+          el.textContent = 'Spectateur(s) de cette image durant la dernière minute : ' + n + ' (maximum aujourd\u2019hui, toutes images : ' + (d.max_today_snapshots || 0) +
+            ', mis \u00e0 jour \u00e0 ' + new Date(d.updated_epoch * 1000).toLocaleTimeString('fr-BE') + ')' ;
+          el.hidden = false ;
+        })
+        .catch(function() { el.hidden = true ; }) ; // counter unavailable: just hide it
+    }
+    refreshViewers() ;
+    setInterval(refreshViewers, 15000) ;
+  })() ;
+</script>
+<?php
+}
+?>
 </div> <!-- container-->
 
 <script>
